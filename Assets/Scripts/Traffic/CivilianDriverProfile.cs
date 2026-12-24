@@ -20,6 +20,7 @@ namespace MetroPolice.Traffic
         [Header("Identity")]
         [SerializeField] private string driverName = "Jordan Miller";
         [SerializeField] private string dateOfBirth = "1994-06-18";
+        [SerializeField] private string licenseNumber = "D-1048-5521";
         [SerializeField] private DriverLicenseStatus licenseStatus = DriverLicenseStatus.Valid;
 
         [Header("Vehicle documents")]
@@ -33,6 +34,13 @@ namespace MetroPolice.Traffic
         [SerializeField] private bool vehicleFlagged;
 
         public string DriverName => driverName;
+        public string DateOfBirth => dateOfBirth;
+        public string LicenseNumber => licenseNumber;
+        public DriverLicenseStatus LicenseStatus => licenseStatus;
+        public bool RegistrationValid => registrationValid;
+        public bool InsuranceValid => insuranceValid;
+        public string VehicleDescription => vehicleDescription;
+        public string PlateNumber => plateNumber;
         public bool ActiveWarrant => activeWarrant;
         public bool VehicleFlagged => vehicleFlagged;
 
