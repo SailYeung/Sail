@@ -38,7 +38,8 @@ namespace MetroPolice.Vehicles
         [SerializeField] private LayerMask placementGroundMask = ~0;
 
         public bool IsOpen { get; private set; }
-        public string HeldEquipmentId { get; private set; }\n        public bool IsHoldingEquipment(string id) => heldObject != null && HeldEquipmentId == id;
+        public string HeldEquipmentId { get; private set; }
+        public bool IsHoldingEquipment(string id) => heldObject != null && HeldEquipmentId == id;
         public event Action<bool> TrunkStateChanged;
         public event Action<string, int> EquipmentChanged;
         public event Action<string> InteractionMessage;
@@ -155,9 +156,9 @@ namespace MetroPolice.Vehicles
             if (heldObject == null || string.IsNullOrEmpty(HeldEquipmentId)) return false;
             if (!equipmentById.TryGetValue(HeldEquipmentId, out TrunkEquipment item)) return false;
 
-            if (item.id != "traffic_cone")
+            if (item.id != "traffic_cone" && item.id != "road_flare" && item.id != "portable_work_light")
             {
-                Notify("This equipment cannot be placed on the ground.");
+                Notify("This equipment cannot be deployed on the ground.");
                 return false;
             }
 
@@ -179,7 +180,8 @@ namespace MetroPolice.Vehicles
             Destroy(heldObject);
             heldObject = null;
             HeldEquipmentId = null;
-            Notify(item.id == "traffic_cone" ? "Traffic cone placed." :\n                item.id == "road_flare" ? "Road flare deployed." : "Portable work light deployed.");
+            Notify(item.id == "traffic_cone" ? "Traffic cone placed." :
+                item.id == "road_flare" ? "Road flare deployed." : "Portable work light deployed.");
             return true;
         }
 
