@@ -24,6 +24,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | Animation bridge | Shared Mecanim parameter driver for movement and suspect states | Real humanoid Avatar, Animator Controller and animation clips |
 | Pedestrians | NavMesh wandering and flee response to nearby emergency patrol vehicles | Pedestrian prefabs, population spawning/pooling, authored NavMesh and animation |
 | Mobile HUD | Joystick/look/action components, minimap, route/closure overlays and vehicle enter/exit visibility switching | Build the actual Canvas/prefab, wire all buttons and verify screen layouts |
+| Prototype scene | Editor menu builder creates a graybox street scene and wires movement joystick, camera-look area and sprint button | Run builder in Unity, resolve import/editor errors, then add vehicle/minimap/police interaction prefabs |
 
 ## Map and character production
 
@@ -31,7 +32,7 @@ This audit distinguishes committed source code from assets and runtime work that
 - The generator includes curved arterials, neighborhood loops, cul-de-sacs, a diagonal express corridor, one-way civic access, building masses, sidewalks, props and a rigged officer proportion proxy.
 - RoadNetwork.json now supports directed connections and turnRestrictions metadata; the runtime graph uses edge-state routing to enforce turn restrictions.
 - A Blender GitHub Actions workflow is configured to generate the `.blend`, combined city `.glb`, nine district `.glb` files, officer proxy and road graph, then upload them as an artifact.
-- The Blender workflow is being executed in GitHub Actions. The first run exposed and fixed a shared-material cleanup bug; the retry must complete and its artifact must be inspected before generated binaries can be considered validated.
+- The latest Blender workflow run is still pending completion/inspection; generated binaries must not be considered validated until the workflow succeeds and the artifact is inspected.
 - The officer is still a primitive-based rigged proportion proxy. It is not a photorealistic finished human model.
 - The city is still a greybox. It is not a detailed, finished open-world environment.
 
@@ -39,7 +40,7 @@ This audit distinguishes committed source code from assets and runtime work that
 
 ### Required asset work
 1. Run the Blender workflow and inspect the generated artifact for mesh errors, road seams, normals, scale and GLB import.
-2. Create or import the Unity 6 URP project structure, scenes, prefabs, materials, colliders and lighting.
+2. Open Unity 6 and run the graybox scene builder; resolve any editor/import issues.
 3. Replace the officer proxy with a production humanoid mesh; create civilian, driver and suspect variants on the shared skeleton.
 4. Author/import idle, walk, jog, run, hands-up, turn, kneel, detained, escort and seated animation clips; configure the Animator Controller.
 5. Create patrol vehicle and civilian vehicle models, collision geometry, lights, siren audio and wheel visuals.
