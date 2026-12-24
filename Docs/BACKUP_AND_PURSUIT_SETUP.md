@@ -1,0 +1,22 @@
+# Backup and pursuit prototype
+
+## Backup units
+- `BackupUnitAI.cs`: NavMesh-based unit response, arrival, follow-player, hold-position, and return states.
+- `BackupRequestManager.cs`: spawns and manages a capped number of AI units.
+
+### Scene setup
+1. Create a backup vehicle/officer prefab with a `NavMeshAgent` and `BackupUnitAI`.
+2. Bake a NavMesh across the test road and scene access routes.
+3. Add `BackupRequestManager` to a scene manager object.
+4. Assign the prefab, at least one safe spawn point, player Transform, and a return point.
+5. Connect UI buttons to `RequestBackupToPlayer()`, `OrderAllUnitsToFollow()`, `OrderAllUnitsToHold()`, and `StandDownAllUnits()`.
+6. For a specific incident location, call `RequestBackup(worldPosition)`.
+
+## Pursuit
+- `PursuitManager.cs` tracks the suspect vehicle, elapsed time, target distance, approximate speed risk, stopped/resumed state, termination, and clear.
+- Connect a vehicle AI's refusal-to-yield event to `StartPursuit(suspectVehicle)`.
+- Connect the player's confirmed stop interaction to `ConfirmTargetStopped()`.
+- The player or scenario logic explicitly calls `TerminatePursuit(reason)` or `ClearPursuit()`.
+
+## Prototype limits
+Backup navigation and pursuit risk are scaffolding only. NavMeshAgent is not production vehicle AI. Pursuit risk currently uses speed and distance as simple indicators; it does not assess pedestrians, intersections, weather, road geometry, or collision probability. No automated tactical manoeuvres are implemented. Add scene-specific testing before enabling these systems in the open world.
