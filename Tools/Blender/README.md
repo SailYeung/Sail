@@ -68,3 +68,7 @@ The current generator creates a 3 × 3 layout of adjacent 320 m × 260 m distric
 The repository includes `.github/workflows/generate-blender-blockout.yml`. It installs Blender on an Ubuntu runner, executes the generator, checks that the combined scene, nine district GLBs, officer proxy and road graph exist, validates the road graph JSON, then uploads all generated files as the `metro-police-blender-blockout` workflow artifact. Trigger it from GitHub Actions with **Run workflow**, or update the generator/workflow files to trigger the path-based push workflow. Generated binaries are artifacts, not committed source files.
 
 The road graph validator is `Tools/Blender/validate_road_network.py`. It checks JSON structure, finite coordinates, valid directed connections and valid turn-restriction node triples. It does not validate driveability, NavMesh, lane geometry or grade-separated intersections.
+
+
+### One-way road metadata
+The generator now supports an optional fourth boolean in each road tuple. When true, graph edges are emitted only in the authored point order and road markings avoid the two-way double-yellow centreline. The first blockout includes one one-way civic access connector. The JSON also contains `turnRestrictions`, initially empty; authored restrictions use `{fromNode, viaNode, toNode}` triples.
