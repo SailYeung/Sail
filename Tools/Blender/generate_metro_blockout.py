@@ -16,10 +16,15 @@ def clear_scene():
             if block.users == 0:
                 datablocks.remove(block)
 
-def mat(name, color, rough=0.8):
+def mat(name, color, rough=0.8, metallic=0.0):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*color, 1)
-    m.roughness = rough
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (*color, 1)
+        bsdf.inputs["Roughness"].default_value = rough
+        bsdf.inputs["Metallic"].default_value = metallic
     return m
 
 ASPHALT = mat("Road | asphalt", (0.075,0.085,0.095))
@@ -113,31 +118,57 @@ def build_city():
     bpy.context.scene.render.resolution_x=1400; bpy.context.scene.render.resolution_y=1000
     bpy.context.scene.render.resolution_percentage=70
 
+def ellipsoid(name, loc, scale, material):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=loc)
+    o=bpy.context.object; o.name=name; o.scale=scale
+    bpy.ops.object.shade_smooth()
+    if material: o.data.materials.append(material)
+    return o
+
+def tapered_limb(name, a, b, r1, r2, material):
+    direction=Vector(b)-Vector(a)
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r1, radius2=r2, depth=direction.length, location=(Vector(a)+Vector(b))*0.5)
+    o=bpy.context.object; o.name=name
+    o.rotation_euler=direction.to_track_quat('Z','Y').to_euler()
+    if material: o.data.materials.append(material)
+    bevel=o.modifiers.new("Soft edge bevel","BEVEL"); bevel.width=0.02; bevel.segments=3
+    o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
+    return o
+
 def build_officer_proxy():
-    # Stylized proportion proxy, not a finished realistic character.
-    origin=Vector((0,0,0))
+    # Approx. 1.78m adult proportions; anatomical blockout, not final character art.
     parts=[]
-    def part(name, loc, scale, material):
-        o=cube(name,loc,scale,material,0.04); parts.append(o); return o
-    # Feet, legs, torso, head and arms. Human height approx 1.8m.
-    part("Officer boot L",(-0.13,-0.05,0.09),(0.22,0.38,0.18),BLACK)
-    part("Officer boot R",(0.13,-0.05,0.09),(0.22,0.38,0.18),BLACK)
-    part("Officer leg L",(-0.13,0,0.52),(0.22,0.25,0.78),DARK)
-    part("Officer leg R",(0.13,0,0.52),(0.22,0.25,0.78),DARK)
-    part("Officer torso",(0,0,1.25),(0.58,0.32,0.62),DARK)
-    part("Officer duty belt",(0,0,0.98),(0.62,0.36,0.09),BLACK)
-    part("Officer arm L",(-0.39,0,1.24),(0.19,0.22,0.58),DARK)
-    part("Officer arm R",(0.39,0,1.24),(0.19,0.22,0.58),DARK)
-    part("Officer head",(0,0,1.77),(0.25,0.24,0.30),SKIN)
-    part("Officer cap",(0,0,1.94),(0.31,0.28,0.10),DARK)
-    part("Officer badge",(0.16,-0.168,1.39),(0.08,0.025,0.11),BADGE)
-    # Join proxy pieces for simple single-object import; preserve material slots.
+    def add(o): parts.append(o)
+    add(ellipsoid("Pelvis",(0,0,0.94),(0.19,0.13,0.17),DARK))
+    add(ellipsoid("Chest",(0,0,1.31),(0.255,0.145,0.30),DARK))
+    add(ellipsoid("Abdomen",(0,0,1.08),(0.19,0.13,0.19),DARK))
+    add(ellipsoid("Neck",(0,0,1.59),(0.075,0.075,0.11),SKIN))
+    add(ellipsoid("Head",(0,-0.005,1.73),(0.105,0.105,0.135),SKIN))
+    add(ellipsoid("Nose",(0,-0.105,1.73),(0.025,0.035,0.04),SKIN))
+    for side,label in [(-1,"L"),(1,"R")]:
+        add(ellipsoid("Ear "+label,(side*0.108,0,1.74),(0.025,0.035,0.045),SKIN))
+        add(ellipsoid("Shoulder "+label,(side*0.265,0,1.48),(0.105,0.12,0.12),DARK))
+        add(tapered_limb("Upper arm "+label,(side*0.29,0,1.45),(side*0.34,0,1.18),0.085,0.065,DARK))
+        add(ellipsoid("Elbow "+label,(side*0.34,0,1.18),(0.065,0.065,0.065),DARK))
+        add(tapered_limb("Forearm "+label,(side*0.34,0,1.17),(side*0.35,-0.02,0.94),0.065,0.045,DARK))
+        add(ellipsoid("Hand "+label,(side*0.35,-0.035,0.90),(0.05,0.035,0.075),SKIN))
+        add(ellipsoid("Thigh "+label,(side*0.105,0,0.72),(0.105,0.115,0.24),DARK))
+        add(ellipsoid("Knee "+label,(side*0.105,0,0.48),(0.075,0.085,0.085),DARK))
+        add(tapered_limb("Lower leg "+label,(side*0.105,0,0.46),(side*0.105,0,0.15),0.075,0.055,DARK))
+        add(ellipsoid("Boot "+label,(side*0.105,-0.055,0.085),(0.075,0.15,0.07),BLACK))
+    add(cube("Duty belt",(0,-0.005,0.99),(0.43,0.30,0.065),BLACK,0.025))
+    add(cube("Radio",(0.19,-0.17,1.13),(0.055,0.045,0.15),BLACK,0.012))
+    add(cube("Badge",(0.13,-0.151,1.40),(0.055,0.018,0.075),BADGE,0.01))
+    add(cube("Chest pocket L",(-0.13,-0.145,1.37),(0.10,0.018,0.09),DARK,0.012))
+    add(cube("Chest pocket R",(0.13,-0.145,1.37),(0.10,0.018,0.09),DARK,0.012))
+    add(ellipsoid("Cap crown",(0,-0.005,1.875),(0.12,0.115,0.055),DARK))
+    add(cube("Cap visor",(0,-0.085,1.86),(0.19,0.12,0.018),BLACK,0.012))
     bpy.ops.object.select_all(action='DESELECT')
     for p in parts: p.select_set(True)
     bpy.context.view_layer.objects.active=parts[0]
     bpy.ops.object.join()
-    officer=bpy.context.object; officer.name="MP_Officer_Proxy"
-    officer["asset_status"]="Blockout proxy only; replace with production humanoid mesh and rig"
+    officer=bpy.context.object; officer.name="MP_Officer_Proportion_Proxy"
+    officer["asset_status"]="Anatomical proportion proxy; not rigged or final photorealistic art"
     return officer
 
 def export_selected(path, objects):
