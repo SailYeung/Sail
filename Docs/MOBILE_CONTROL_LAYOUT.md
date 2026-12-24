@@ -41,3 +41,8 @@ The character movement control is a **single virtual joystick**, not a four-dire
 - Call SetWaypoint(targetTransform) for a moving callout/mission target, SetWaypointPosition(worldPosition) for a fixed destination, and ClearWaypoint() when the objective is completed or cancelled.
 - The marker rotates toward the destination direction. Keep its visual footprint small so it does not obscure road detail.
 - This is a destination indicator only; it does not yet calculate a street-following route or turn-by-turn directions.
+
+
+## Vehicle HUD switching
+
+Add `VehicleHudVisibilityController` to the HUD root. Assign `VehicleInteractionManager`, the enter and exit vehicle controls, and optional on-foot/driving control groups. It listens to `VehicleOccupancyChanged` and switches visibility automatically. Wire the enter/exit UI Buttons to `EnterVehicle()` and `ExitVehicle()` respectively; the controller only manages visibility and does not perform the interaction itself.
