@@ -50,7 +50,7 @@ The renderer projects world route points through the minimap camera and draws a 
 ## Current limitations
 - This is waypoint-graph routing, not automatic road extraction.
 - Generated junction connections are derived from geometric segment crossings; inspect the exported graph for missed grade-separated crossings or false at-grade intersections.
-- It does not yet account for traffic, closures, turn restrictions, road classes or vehicle size.
+- The standard route method does not account for traffic or vehicle size. The closure-aware route method excludes edges intersecting active road-closure zones and respects the graph's directed connection lists. Turn restrictions, road classes, elevation-separated junctions and lane-level movement rules are not yet represented.
 - The minimap route polyline and spoken/turn-by-turn guidance are not yet wired to this graph.
 - Unity scene setup, route correctness and Android performance have not yet been tested in-engine.
 
@@ -128,3 +128,25 @@ For each four-way junction:
 6. Test each approach separately: north/south green while east/west is red; transition through yellow; all-red clearance; then east/west green. Confirm no two conflicting groups display green simultaneously.
 
 **Important limits:** the current controller is a fixed-time two-phase controller. It does not yet provide protected left-turn arrows, pedestrian phases, vehicle-actuated detection, emergency pre-emption, adaptive timing, or lane-specific turn phases. A multi-lane intersection with separate turn movements needs additional signal groups and conflict-phase logic rather than placing every signal in only two arrays.
+
+
+## Closure-aware routing and police roadblocks
+
+- TryFindRouteAvoidingClosures(start, destination, result) uses Dijkstra search while rejecting graph edges that intersect active RoadClosureBarrier detection zones.
+- Connections are directional. A one-way street must have a forward connection only; reciprocal links represent a two-way street.
+- PoliceRoadblockDeploymentController consumes two trunk traffic cones, places them across a lane, and creates a solid closure volume with a visual tape span.
+- CivilianRoadTrafficAI attempts a closure-aware reroute when a closure blocks its forward path. On success it uses a small configurable lateral offset from the graph centreline and follows the detour to its route destination. If no route exists, it remains stopped.
+- Closure registry revisions allow a vehicle to retry when the active closure set changes. The AI suppresses the original closure stop check while following a successful detour to prevent a stop/turn deadlock.
+- RoadClosureMinimapOverlay projects active closure locations onto the minimap.
+
+### Required scene wiring
+
+1. Assign the same loaded RoadNavigationGraph to each civilian vehicle's Road Graph field.
+2. Ensure the graph JSON has valid node indices and directional connections.
+3. Add RoadClosureMinimapOverlay to a RectTransform stretched over the minimap RawImage. Assign the minimap camera, RawImage and marker root.
+4. Add PoliceRoadblockDeploymentController to the officer/interaction manager. Assign the trunk controller, officer transform and ground mask.
+5. Test with a small graph that has two alternative routes: close one edge, verify the NPC selects the other; close both, verify it stops safely.
+
+### Limits
+
+This is road-level rerouting, not lane-level path planning. The lane offset is a simple lateral shift, not a validated lane change or merge. The current procedural road export is mostly two-way; one-way roads need directed links. No-left-turn/no-U-turn restrictions, intersection reservations, emergency vehicle yield paths, dynamic congestion costs and overpass elevation metadata are not implemented. Verify that closure colliders and NPC vehicle colliders use compatible physics layers.
