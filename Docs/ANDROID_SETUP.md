@@ -56,3 +56,16 @@ The GitHub repository currently contains source scripts and design documentation
 4. The repository currently has scripts and project settings but no committed playable scene, prefabs or URP Renderer asset. Create/import those before expecting a playable build.
 5. Keep Active Input Handling on **Both** while the current scripts still use legacy editor keyboard input and EventSystem pointer interfaces. The mobile joystick itself reads touch pointer events.
 6. After scenes and assets are configured, add the playable scene to Build Profiles and follow the Android settings above.
+
+
+## One-click Android ARM64 APK build
+
+The repository includes an Editor build menu at **METRO POLICE → Configure Android ARM64 Build** and **METRO POLICE → Build Android ARM64 APK**.
+
+1. In Unity Hub, install Unity 6.0.33f1 with **Android Build Support**, including Android SDK & NDK Tools and OpenJDK.
+2. Import the generated FBX assets, create prefabs, build the officer prototype animations, and build the graybox prototype scene.
+3. Run **METRO POLICE → Validate Active Prototype Scene** and fix any reported missing references.
+4. Run **METRO POLICE → Configure Android ARM64 Build**. Unity switches the active target to Android; wait for the target switch/reimport to finish.
+5. Run **METRO POLICE → Build Android ARM64 APK**. The output path is `Builds/Android/METRO_POLICE.apk`.
+
+The build script sets landscape orientation, IL2CPP, ARM64 only, minimum Android API 26, automatic target API, Linear color space and a unique application identifier. A local Unity Editor, licensed build environment and Android toolchain are still required. This repository has not yet produced or tested an APK; the script is a reproducible build entry point, not proof of a successful device build.
