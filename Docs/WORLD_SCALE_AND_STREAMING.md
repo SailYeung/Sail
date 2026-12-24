@@ -1,0 +1,37 @@
+# METRO POLICE — World Scale and Streaming Plan
+
+## Current verified prototype size
+The current Blender blockout generator creates a compact test district with a ground footprint of **320 m × 260 m = 83,200 m² (0.0832 km²)**. This is a first-pass environment blockout for validating street layout, pedestrian space, building placement, lighting and asset scale. It is not the final open-world boundary.
+
+## Final world scope
+The final city boundary is intentionally **not fixed yet**. Do not treat the prototype footprint as the complete game map, and do not silently hard-code a final city size before driving, navigation, streaming and Android performance tests.
+
+The intended world composition is:
+- Downtown / central business district
+- Residential neighborhoods
+- Commercial corridors
+- Industrial and port areas
+- Connected highways and interchanges
+- Airport and surrounding service roads
+- Outskirts and smaller towns
+
+## Recommended world construction
+Build the world from reusable, measured chunks rather than one enormous scene:
+- Use a consistent world unit: 1 Unity unit = 1 metre.
+- Author environment chunks on a regular grid; keep road connections aligned at chunk boundaries.
+- Separate terrain, road network, buildings, street furniture, vegetation and traffic/navigation data.
+- Use additive scene loading or an equivalent addressable streaming pipeline.
+- Load nearby chunks, retain a small forward-driving buffer, and unload distant chunks safely.
+- Use LOD groups, occlusion culling, GPU instancing and pooled traffic/pedestrian actors.
+- Keep collision and navigation meshes simpler than visible geometry.
+- Profile on the target Android device before increasing chunk density or view distance.
+
+## Scale validation gates
+1. Validate the existing 320 m × 260 m district on foot and in a vehicle.
+2. Add adjacent chunks and verify road/pavement continuity at every seam.
+3. Test pursuit driving across multiple chunks without visible loading pauses.
+4. Measure memory, CPU/GPU frame time and sustained frame rate on the target phone.
+5. Expand the world only after the streaming budget is stable.
+
+## Current status and limitations
+The Blender script currently generates a blockout district, not a finished city. No final world boundary, full road graph, production terrain, Unity streaming scene or Android performance benchmark has been completed. The final map size must be selected after a representative multi-district performance test.
