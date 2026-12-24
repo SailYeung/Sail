@@ -188,6 +188,10 @@ namespace MetroPolice.EditorTools
             var rig = cameraObject.AddComponent<ThirdPersonCameraRig>();
             var serialized = new SerializedObject(rig);
             serialized.FindProperty("followTarget").objectReferenceValue = player;
+            var firstPersonTarget = new GameObject("PlayerFirstPersonTarget");
+            firstPersonTarget.transform.SetParent(player, false);
+            firstPersonTarget.transform.localPosition = new Vector3(0f, 1.55f, 0.12f);
+            serialized.FindProperty("firstPersonTarget").objectReferenceValue = firstPersonTarget.transform;
             serialized.FindProperty("controlledCamera").objectReferenceValue = camera;
             serialized.FindProperty("height").floatValue = 1.55f;
             serialized.FindProperty("distance").floatValue = 4.3f;
@@ -426,6 +430,7 @@ namespace MetroPolice.EditorTools
             managerSerialized.FindProperty("exitPoint").objectReferenceValue = exit.transform;
             managerSerialized.FindProperty("vehicleCameraTarget").objectReferenceValue = vehicleCamera.transform;
             managerSerialized.FindProperty("vehicleFirstPersonTarget").objectReferenceValue = firstPerson.transform;
+            managerSerialized.FindProperty("onFootFirstPersonTarget").objectReferenceValue = player.transform.Find("PlayerFirstPersonTarget");
             managerSerialized.FindProperty("cameraRig").objectReferenceValue = cameraRig;
             managerSerialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -437,6 +442,8 @@ namespace MetroPolice.EditorTools
                 new Vector2(0.72f, 0.43f), new Vector2(145f, 95f), "LIGHTS");
             var sirenButton = CreateVehicleButton("SirenButton", drivingGroup.transform,
                 new Vector2(0.58f, 0.43f), new Vector2(145f, 95f), "SIREN");
+            var cameraButton = CreateVehicleButton("CameraModeButton", canvas,
+                new Vector2(0.50f, 0.92f), new Vector2(150f, 82f), "CAMERA");
 
             var bridge = player.AddComponent<MetroPolice.Vehicles.VehicleMobileInputBridge>();
             var bridgeSerialized = new SerializedObject(bridge);
@@ -446,6 +453,8 @@ namespace MetroPolice.EditorTools
             bridgeSerialized.FindProperty("exitButton").objectReferenceValue = exitButton.GetComponent<MobileActionButton>();
             bridgeSerialized.FindProperty("lightsButton").objectReferenceValue = lightsButton.GetComponent<MobileActionButton>();
             bridgeSerialized.FindProperty("sirenButton").objectReferenceValue = sirenButton.GetComponent<MobileActionButton>();
+            bridgeSerialized.FindProperty("cameraModeButton").objectReferenceValue = cameraButton.GetComponent<MobileActionButton>();
+            bridgeSerialized.FindProperty("cameraRig").objectReferenceValue = cameraRig;
             bridgeSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             var visibility = canvas.gameObject.AddComponent<MetroPolice.UI.VehicleHudVisibilityController>();
