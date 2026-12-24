@@ -34,6 +34,7 @@ namespace MetroPolice.Support
 
         private void Update()
         {
+            if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
             if (State == BackupUnitState.EnRoute && !agent.pathPending &&
                 agent.remainingDistance <= arrivalDistance)
             {
@@ -62,18 +63,20 @@ namespace MetroPolice.Support
             }
         }
 
-        public void RespondTo(Vector3 destination, Transform player)
+        public bool RespondTo(Vector3 destination, Transform player)
         {
+            if (agent == null || !agent.enabled || !agent.isOnNavMesh) return false;
             playerTransform = player;
             agent.isStopped = false;
-            agent.SetDestination(destination);
+            if (!agent.SetDestination(destination)) return false;
             SetState(BackupUnitState.EnRoute);
+            return true;
         }
 
         public void FollowPlayer()
         {
             if (State != BackupUnitState.OnScene && State != BackupUnitState.EnRoute) return;
-            if (playerTransform == null) return;
+            if (playerTransform == null || agent == null || !agent.enabled || !agent.isOnNavMesh) return;
             agent.isStopped = false;
             agent.SetDestination(playerTransform.position);
             SetState(BackupUnitState.FollowingPlayer);
@@ -82,15 +85,16 @@ namespace MetroPolice.Support
         public void HoldPosition()
         {
             if (State != BackupUnitState.OnScene && State != BackupUnitState.FollowingPlayer) return;
+            if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
             agent.isStopped = true;
             SetState(BackupUnitState.OnScene);
         }
 
         public void StandDown(Vector3 returnPoint)
         {
+            if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
             agent.isStopped = false;
-            agent.SetDestination(returnPoint);
-            SetState(BackupUnitState.Returning);
+            if (agent.SetDestination(returnPoint)) SetState(BackupUnitState.Returning);
         }
 
         private void SetState(BackupUnitState next)
