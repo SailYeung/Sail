@@ -25,8 +25,10 @@ namespace MetroPolice.Vehicles
 
         private Rigidbody body;
         private bool sirenOn;
+        private bool emergencyLightsOn;
 
         public bool IsSirenOn => sirenOn;
+        public bool AreEmergencyLightsOn => emergencyLightsOn;
 
         private void Awake()
         {
@@ -70,10 +72,10 @@ namespace MetroPolice.Vehicles
 
         public void ToggleEmergencyLights()
         {
-            bool enabledNow = emergencyLights != null && emergencyLights.Length > 0 && !emergencyLights[0].enabled;
-            if (emergencyLights == null) return;
+            if (emergencyLights == null || emergencyLights.Length == 0) return;
+            emergencyLightsOn = !emergencyLightsOn;
             foreach (var light in emergencyLights)
-                if (light != null) light.enabled = enabledNow;
+                if (light != null) light.enabled = emergencyLightsOn;
         }
 
         public void ToggleSiren()
