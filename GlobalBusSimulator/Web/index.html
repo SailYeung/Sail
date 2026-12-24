@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>环球巴士模拟器 · 手机测试版</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;touch-action:none}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.panel{background:#07111dcc;border:1px solid #ffffff25;border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 5px 20px #0005}.speed{font-size:27px;font-weight:800;line-height:1}.small{font-size:11px;color:#c4d0d8}.value{font-size:14px;font-weight:700;margin-top:4px}#status{position:fixed;top:76px;left:50%;transform:translateX(-50%);font-size:12px;color:#eaf4fa;background:#07111dcc;padding:7px 12px;border-radius:20px;white-space:nowrap;pointer-events:none}#controls{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;padding:0 16px;gap:10px;pointer-events:none}.cluster{display:flex;gap:9px;align-items:end;pointer-events:auto}.btn{width:66px;height:66px;border-radius:18px;border:1px solid #ffffff55;background:#102638dd;color:white;font-size:13px;font-weight:700;box-shadow:0 5px 15px #0006;touch-action:none;user-select:none;-webkit-user-select:none}.btn:active,.btn.active{background:#1686c9}.btn.drive{width:76px;height:76px;background:#176c48e8}.btn.brake{background:#9d3434e8}.btn.utility{width:auto;height:40px;padding:0 12px;font-size:12px;border-radius:12px}.rightcol{display:flex;flex-direction:column;gap:8px;align-items:end;pointer-events:auto}#help{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,360px);padding:20px;background:#09131fee;border:1px solid #ffffff33;border-radius:18px;text-align:center;pointer-events:auto}#help h2{margin:0 0 8px;font-size:20px}#help p{font-size:13px;line-height:1.6;color:#c7d2da}#help button{border:0;border-radius:12px;padding:12px 24px;background:#1686c9;color:white;font-weight:800}#loading{position:fixed;inset:0;display:grid;place-items:center;background:#101820;font-size:14px;color:#dce8ef;z-index:5}
+@media(min-width:800px){.btn{width:76px;height:76px}.btn.drive{width:88px;height:88px}}
+</style>
+</head>
+<body>
+<div id="loading">正在载入 3D 巴士场景…</div>
+<div id="hud"><div class="top"><div class="panel"><div class="small">环球巴士模拟器</div><div class="value">城市线路 · 测试版</div></div><div class="panel" style="text-align:right"><div class="speed"><span id="speed">0</span><span style="font-size:12px"> km/h</span></div><div class="small">当前车速</div></div></div></div>
+<div id="status">准备出发 · 请系好安全带</div>
+<div id="controls">
+ <div class="cluster"><button class="btn" data-control="left">◀<br>左转</button><button class="btn" data-control="right">▶<br>右转</button></div>
+ <div class="rightcol"><div class="cluster"><button class="btn utility" id="camera">切换视角</button><button class="btn utility" id="horn">鸣笛</button></div><div class="cluster"><button class="btn brake" data-control="brake">刹车</button><button class="btn drive" data-control="gas">油门</button></div></div>
+</div>
+<div id="help"><h2>欢迎驾驶环球巴士</h2><p>这是手机浏览器早期 3D 原型。按住油门前进，按住刹车减速，左右按钮控制方向。当前使用程序化灰盒车辆与道路，后续再替换为精细模型、真实材质和完整城市。</p><button id="start">开始驾驶</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const loading=document.querySelector('#loading'),speedEl=document.querySelector('#speed'),help=document.querySelector('#help'),statusEl=document.querySelector('#status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9dc5dc);scene.fog=new THREE.Fog(0x9dc5dc,65,220);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,350);
+const renderer=new THREE.WebGLRenderer({antialias:devicePixelRatio<2,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f4ff,0x58604d,2.0));
+const sun=new THREE.DirectionalLight(0xfff1d6,2.2);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const asphalt=mat(0x30383d),sidewalk=mat(0x8c9698),lineMat=mat(0xf2e9c9),glass=new THREE.MeshStandardMaterial({color:0x183847,metalness:.25,roughness:.18}),rubber=mat(0x171a1c),white=mat(0xe8e9e5),yellow=mat(0xf2bd32),red=mat(0xb72d28);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat(0x63775b));ground.rotation.x=-Math.PI/2;ground.position.y=-.13;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(18,240),asphalt);road.rotation.x=-Math.PI/2;road.position.y=-.08;road.receiveShadow=true;scene.add(road);
+for(let z=-110;z<120;z+=12){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.22,5),lineMat);stripe.rotation.x=-Math.PI/2;stripe.position.set(0,-.055,z);scene.add(stripe)}
+for(const x of [-10.2,10.2]){const walk=new THREE.Mesh(new THREE.PlaneGeometry(2.4,240),sidewalk);walk.rotation.x=-Math.PI/2;walk.position.set(x,-.07,0);scene.add(walk)}
+// A lightweight procedural city block; repeated buildings keep the scene inexpensive.
+for(let side of [-1,1])for(let i=0;i<17;i++){const z=-105+i*13+Math.random()*3,h=8+Math.random()*20,w=5+Math.random()*5;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,8+Math.random()*5),mat([0xb9b8ae,0x9baeb5,0xc6b49d,0x8f9b9f][i%4]));b.position.set(side*(16+Math.random()*5),h/2-.1,z);b.castShadow=i%3===0;b.receiveShadow=true;scene.add(b);for(let y=2;y<h-1;y+=3)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2){const win=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.25),glass);win.position.set(b.position.x+xx,y,z+4.01);if(side<0)win.rotation.y=Math.PI;scene.add(win)}}
+const bus=new THREE.Group();scene.add(bus);
+function box(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+box(bus,2.48,2.55,10.7,white,0,1.65,0);
+box(bus,2.5,.42,10.75,red,0,.42,0);
+box(bus,2.52,.28,10.8,yellow,0,2.98,0);
+box(bus,2.35,1.15,3.25,glass,0,2.1,3.5);
+box(bus,2.35,1.3,5.5,glass,0,2.05,-.55);
+box(bus,2.38,1.15,1.55,glass,0,2.05,-4.45);
+box(bus,2.5,.18,1.1,red,0,1.03,5.42);
+for(const x of [-1.27,1.27])for(const z of [-3.6,3.7]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.25,20),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.67,z);wheel.castShadow=true;bus.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.27,16),mat(0x9da6a9,.35,.7));hub.rotation.z=Math.PI/2;hub.position.set(x,.67,z);bus.add(hub)}
+// mirrors and lights
+for(const x of [-1.55,1.55]){box(bus,.12,.12,.85,rubber,x,2.6,4.25);box(bus,.22,.32,.12,mat(0x202b30),x*1.08,2.62,4.05)}
+for(const x of [-.88,.88])box(bus,.48,.22,.08,mat(0xfff0bd,.3),x,1.05,5.42);
+const cabin=box(bus,1.9,.65,1.1,mat(0x28343b),0,1.42,4.25);cabin.rotation.x=-.12;
+const wheelSteer=new THREE.Group();wheelSteer.position.set(-.62,1.85,4.35);bus.add(wheelSteer);const steering=new THREE.Mesh(new THREE.TorusGeometry(.32,.045,8,24),rubber);wheelSteer.add(steering);
+bus.position.set(0,0,8);
+const keys={gas:false,brake:false,left:false,right:false};let velocity=0,steer=0,heading=0,thirdPerson=true,honkUntil=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function bindButton(el,key){const down=e=>{e.preventDefault();keys[key]=true;el.classList.add('active');try{el.setPointerCapture(e.pointerId)}catch{}};const up=e=>{e.preventDefault();keys[key]=false;el.classList.remove('active')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(t=>el.addEventListener(t,up))}
+document.querySelectorAll('[data-control]').forEach(el=>bindButton(el,el.dataset.control));
+document.querySelector('#start').addEventListener('click',()=>{help.style.display='none';statusEl.textContent='线路 001 · 城市道路'});
+document.querySelector('#camera').addEventListener('click',()=>{thirdPerson=!thirdPerson;statusEl.textContent=thirdPerson?'第三人称视角':'驾驶舱视角'});
+document.querySelector('#horn').addEventListener('pointerdown',()=>{honkUntil=performance.now()+650;statusEl.textContent='嘟——'});document.querySelector('#horn').addEventListener('pointerup',()=>{statusEl.textContent='线路 001 · 城市道路'});
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
+if(keys.gas)velocity+=5.8*dt;else if(velocity>0)velocity-=.75*dt;
+if(keys.brake)velocity-=11*dt;velocity=clamp(velocity,-2.8,19);
+const target=(keys.left?1:0)-(keys.right?1:0);steer+=(target-steer)*Math.min(1,dt*5);heading+=steer*velocity*.012*dt;bus.rotation.y=heading;bus.position.x+=Math.sin(heading)*velocity*dt;bus.position.z-=Math.cos(heading)*velocity*dt;
+bus.position.x=clamp(bus.position.x,-6.4,6.4);wheelSteer.rotation.z=-steer*.55;
+const kmh=Math.round(Math.abs(velocity)*3.6);speedEl.textContent=kmh;
+if(thirdPerson){const offset=new THREE.Vector3(0,5.2,11).applyAxisAngle(new THREE.Vector3(0,1,0),heading);const targetCam=bus.position.clone().add(offset);camera.position.lerp(targetCam,.09);camera.lookAt(bus.position.x,bus.position.y+1.6,bus.position.z-1)}
+else{const p=new THREE.Vector3(0,2.35,4.15).applyAxisAngle(new THREE.Vector3(0,1,0),heading);camera.position.copy(bus.position).add(p);const look=new THREE.Vector3(Math.sin(heading),.02,-Math.cos(heading));camera.lookAt(camera.position.clone().add(look.multiplyScalar(18)))}
+renderer.render(scene,camera)}
+requestAnimationFrame(animate);loading.style.display='none';
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
+</script>
+</body></html>
