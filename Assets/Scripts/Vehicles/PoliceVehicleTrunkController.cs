@@ -183,6 +183,16 @@ namespace MetroPolice.Vehicles
             return true;
         }
 
+        public bool ConsumeHeldEquipment(string expectedId)
+        {
+            if (heldObject == null || HeldEquipmentId != expectedId) return false;
+            Destroy(heldObject);
+            heldObject = null;
+            HeldEquipmentId = null;
+            Notify("Used: " + expectedId);
+            return true;
+        }
+
         public int GetRemaining(string id)
         {
             return equipmentById.TryGetValue(id, out TrunkEquipment item) ? item.remaining : 0;
