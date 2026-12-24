@@ -40,6 +40,12 @@ namespace MetroPolice.Support
                 agent.isStopped = true;
                 SetState(BackupUnitState.OnScene);
             }
+            else if (State == BackupUnitState.Returning && !agent.pathPending &&
+                     agent.remainingDistance <= arrivalDistance)
+            {
+                agent.isStopped = true;
+                SetState(BackupUnitState.Available);
+            }
             else if (State == BackupUnitState.FollowingPlayer && playerTransform != null &&
                      Time.time >= nextRefresh)
             {
