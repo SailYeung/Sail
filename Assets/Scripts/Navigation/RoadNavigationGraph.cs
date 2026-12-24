@@ -19,6 +19,64 @@ namespace MetroPolice.Navigation
         }
 
         [SerializeField] private List<Node> nodes = new List<Node>();
+        [Header("Generated road network")]
+        [SerializeField] private TextAsset roadNetworkJson;
+        [SerializeField, Min(1f)] private float maximumSnapDistance = 80f;
+
+        [System.Serializable]
+        private sealed class RoadNetworkData { public RoadNodeData[] nodes; }
+        [System.Serializable]
+        private sealed class RoadNodeData
+        {
+            public float x;
+            public float z;
+            public int[] connections;
+        }
+
+        private Transform generatedRoot;
+
+        private void Awake()
+        {
+            if (roadNetworkJson != null) LoadGeneratedNetwork(roadNetworkJson);
+        }
+
+        public bool LoadGeneratedNetwork(TextAsset source)
+        {
+            if (source == null) return false;
+            RoadNetworkData data;
+            try { data = JsonUtility.FromJson<RoadNetworkData>(source.text); }
+            catch (System.Exception exception)
+            {
+                Debug.LogError("RoadNavigationGraph: Invalid road network JSON: " + exception.Message);
+                return false;
+            }
+            if (data == null || data.nodes == null || data.nodes.Length == 0)
+            {
+                Debug.LogError("RoadNavigationGraph: Road network contains no nodes.");
+                return false;
+            }
+            if (generatedRoot != null) Destroy(generatedRoot.gameObject);
+            generatedRoot = new GameObject("Generated Road Waypoints").transform;
+            generatedRoot.SetParent(transform, false);
+            nodes.Clear();
+            for (int i = 0; i < data.nodes.Length; i++)
+            {
+                RoadNodeData sourceNode = data.nodes[i];
+                GameObject point = new GameObject("RoadNode_" + i.ToString("D4"));
+                point.transform.SetParent(generatedRoot, false);
+                point.transform.localPosition = new Vector3(sourceNode.x, 0f, sourceNode.z);
+                nodes.Add(new Node { point = point.transform });
+            }
+            for (int i = 0; i < data.nodes.Length; i++)
+            {
+                int[] links = data.nodes[i].connections;
+                if (links == null) continue;
+                for (int j = 0; j < links.Length; j++)
+                    if (links[j] >= 0 && links[j] < nodes.Count && links[j] != i)
+                        nodes[i].connections.Add(links[j]);
+            }
+            return true;
+        }
 
         public bool TryFindRoute(Vector3 start, Vector3 destination, List<Vector3> result)
         {
@@ -29,6 +87,9 @@ namespace MetroPolice.Navigation
             int startIndex = FindNearestNode(start);
             int endIndex = FindNearestNode(destination);
             if (startIndex < 0 || endIndex < 0) return false;
+            if (Vector3.Distance(start, nodes[startIndex].point.position) > maximumSnapDistance ||
+                Vector3.Distance(destination, nodes[endIndex].point.position) > maximumSnapDistance)
+                return false;
 
             int count = nodes.Count;
             float[] costs = new float[count];
@@ -63,7 +124,7 @@ namespace MetroPolice.Navigation
                 for (int c = 0; c < node.connections.Count; c++)
                 {
                     int neighbour = node.connections[c];
-                    if (neighbour < 0 || neighbour >= count || neighbour == current) continue;
+                    if (neighbour < 0 || neighbour >= count || neighbour == current || visited[neighbour]) continue;
                     Node next = nodes[neighbour];
                     if (next == null || next.point == null) continue;
 
@@ -75,7 +136,6 @@ namespace MetroPolice.Navigation
                         previous[neighbour] = current;
                     }
                 }
-                visited[current] = true;
             }
 
             if (startIndex != endIndex && previous[endIndex] < 0) return false;
