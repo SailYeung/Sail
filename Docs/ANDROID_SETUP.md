@@ -46,3 +46,13 @@ The GitHub repository currently contains source scripts and design documentation
 - Animator parameters supported by default: Float `Speed`; Bool `Grounded`, `HandsUp`, `Kneeling`, `Detained`, `Escorted`, `Fleeing`. Rename them in the component if the Animator Controller uses different names.
 - The driver only sends state parameters. The actual Mecanim Animator Controller, humanoid clips, avatar mapping and retargeting still need to be authored/imported.
 - Set the third-person camera collision mask to world geometry and exclude the player, vehicle and UI layers to avoid the camera SphereCast hitting the player itself.
+
+
+## Open the Unity project scaffold
+
+1. Install Unity Hub and Unity Editor **6000.0.33f1** with Android Build Support, Android SDK & NDK Tools and OpenJDK.
+2. In Unity Hub choose **Add project from disk** and select the repository root containing `ProjectSettings/ProjectVersion.txt`.
+3. Allow Package Manager to resolve `Packages/manifest.json` (URP 17.0.3, AI Navigation 2.0.8, Input System 1.11.2 and uGUI 2.0.0).
+4. The repository currently has scripts and project settings but no committed playable scene, prefabs or URP Renderer asset. Create/import those before expecting a playable build.
+5. Keep Active Input Handling on **Both** while the current scripts still use legacy editor keyboard input and EventSystem pointer interfaces. The mobile joystick itself reads touch pointer events.
+6. After scenes and assets are configured, add the playable scene to Build Profiles and follow the Android settings above.
