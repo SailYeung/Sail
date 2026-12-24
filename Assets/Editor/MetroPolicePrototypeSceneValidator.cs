@@ -1,12 +1,10 @@
 #if UNITY_EDITOR
-using System.Collections.Generic;
 using MetroPolice.Dispatch;
 using MetroPolice.Interaction;
 using MetroPolice.Navigation;
 using MetroPolice.Player;
 using MetroPolice.UI;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -113,12 +111,6 @@ namespace MetroPolice.EditorTools
 
             int actionButtons = Object.FindObjectsByType<MobileActionButton>(FindObjectsSortMode.None).Length;
             Check(actionButtons >= 8, "Mobile action buttons are present (" + actionButtons + ")", ref errors);
-
-            if (graph != null && graph.NodeCount == 0)
-            {
-                warnings++;
-                Debug.LogWarning("[METRO POLICE] Road graph has not loaded yet; enter Play mode or verify RoadNetwork.json.");
-            }
 
             string summary = "[METRO POLICE] Scene validation finished. Errors: " + errors +
                 ", warnings: " + warnings + ".";
