@@ -15,6 +15,7 @@ The scene builder creates a simple police sedan proxy with:
 - A procedural, synthesized siren tone (no external audio asset required).
 - Touch steering joystick, gas, brake and handbrake controls.
 - Separate enter/exit, emergency lights and siren controls.
+- A shared CAMERA button switches between third-person and first-person views on foot and in the patrol vehicle; exiting restores the officer's first-person camera anchor.
 - Automatic switch between on-foot and driving HUD groups.
 
 ## Prototype limitations
