@@ -18,6 +18,7 @@ namespace MetroPolice.UI
         [SerializeField] private RawImage mapDisplay;
         [SerializeField] private RectTransform playerMarker;
         [SerializeField] private RectTransform waypointMarker;
+        [SerializeField] private MinimapRouteRenderer routeRenderer;
         [SerializeField, Range(0f, 0.2f)] private float markerEdgePadding = 0.08f;
 
         [Header("Map")]
@@ -39,6 +40,8 @@ namespace MetroPolice.UI
             if (mapDisplay != null && minimapCamera != null &&
                 minimapCamera.targetTexture != null)
                 mapDisplay.texture = minimapCamera.targetTexture;
+
+            if (routeRenderer != null) routeRenderer.SetCamera(minimapCamera);
 
             if (playerMarker != null)
                 playerMarker.gameObject.SetActive(showPlayerMarker);
@@ -73,6 +76,16 @@ namespace MetroPolice.UI
         }
 
         public void SetPlayer(Transform target) { player = target; }
+        public void SetRoute(System.Collections.Generic.IList<Vector3> worldPoints)
+        {
+            if (routeRenderer != null) routeRenderer.SetRoute(worldPoints);
+        }
+
+        public void ClearRoute()
+        {
+            if (routeRenderer != null) routeRenderer.ClearRoute();
+        }
+
 
         public void SetWaypoint(Transform target)
         {
