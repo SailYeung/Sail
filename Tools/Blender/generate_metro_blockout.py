@@ -85,6 +85,29 @@ def road_curve(name, points, width, material, z=0.02):
     obj.data.materials.append(material)
     return obj
 
+def road_surface(name, points, width, material, z=0.02, thickness=0.18):
+    # Flat ribbon mesh with a shallow underside; unlike a bevelled curve this
+    # produces a drivable road deck with a predictable top surface.
+    left=offset_polyline(points,width*0.5)
+    right=offset_polyline(points,-width*0.5)
+    count=len(points)
+    verts=[]
+    for x,y in left: verts.append((x,y,z))
+    for x,y in right: verts.append((x,y,z))
+    for x,y in left: verts.append((x,y,z-thickness))
+    for x,y in right: verts.append((x,y,z-thickness))
+    faces=[]
+    for i in range(count-1):
+        faces.append((i,i+1,count+i+1,count+i))
+        faces.append((2*count+i,3*count+i,3*count+i+1,2*count+i+1))
+        faces.append((i,count+i,3*count+i,2*count+i))
+        faces.append((i+1,2*count+i+1,3*count+i+1,count+i+1))
+    faces.extend([(0,count,3*count,2*count),(count-1,2*count-1,4*count-1,3*count-1)])
+    mesh=bpy.data.meshes.new(name+" Mesh")
+    mesh.from_pydata(verts,[],faces); mesh.materials.append(material); mesh.update()
+    obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
+    return obj
+
 def offset_polyline(points, offset):
     result=[]
     for i,(x,y) in enumerate(points):
@@ -214,7 +237,7 @@ def build_city():
         ("East cul-de-sac",[(350,315),(390,300),(425,270),(445,235)],8),
     ]
     for name, points, width in roads:
-        road_curve(name, points, width, ASPHALT, 0.025)
+        road_surface(name, points, width, ASPHALT, 0.025)
         add_road_markings(name, points, width)
 
     road_paths=[r[1] for r in roads]
@@ -251,7 +274,7 @@ def build_city():
             length=math.hypot(dx,dy) or 1
             nx,ny=-dy/length,dx/length
             for side in (-1,1):
-                road_curve("Sidewalk | "+name,[(ax+nx*(width/2+2.2)*side,ay+ny*(width/2+2.2)*side),(bx+nx*(width/2+2.2)*side,by+ny*(width/2+2.2)*side)],3.2,CONCRETE,0.17)
+                road_surface("Sidewalk | "+name,[(ax+nx*(width/2+2.2)*side,ay+ny*(width/2+2.2)*side),(bx+nx*(width/2+2.2)*side,by+ny*(width/2+2.2)*side)],3.2,CONCRETE,0.17,0.16)
         for i in range(1,len(points)-1):
             x,y=points[i]
             cyl("Streetlight pole",(x+width/2+4,y,3.0),0.10,5.8,BLACK,8)
