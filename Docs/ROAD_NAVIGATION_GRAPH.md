@@ -28,7 +28,7 @@ The generated graph samples curved centre-lines at up to approximately 24 m spac
 
 ## Minimap route display
 1. Add a transparent UI object above the minimap RawImage. Match its RectTransform exactly to the RawImage and keep it inside the same clipping/mask hierarchy.
-2. Add `MinimapRouteRenderer` to that object and assign the same orthographic camera used by `MobileMinimapController`.
+2. Add `MinimapRouteRenderer` to that object, then assign it to the **Route Renderer** field on `MobileMinimapController`. The controller supplies its minimap camera automatically.
 3. Keep a reusable route list in the caller and pass the successful route to `SetRoute`. Call `ClearRoute` when navigation is cancelled or the destination is reached.
 
 Example caller flow:
