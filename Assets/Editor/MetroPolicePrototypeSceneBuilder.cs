@@ -457,6 +457,7 @@ namespace MetroPolice.EditorTools
                 wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                 wheel.transform.localScale = new Vector3(0.62f, 0.17f, 0.62f);
                 Object.DestroyImmediate(wheel.GetComponent<Collider>());
+                wheel.AddComponent<BoxCollider>();
                 wheel.GetComponent<Renderer>().sharedMaterial = CreateMaterial(dark);
             }
 
