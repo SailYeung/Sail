@@ -85,6 +85,49 @@ def road_curve(name, points, width, material, z=0.02):
     obj.data.materials.append(material)
     return obj
 
+def offset_polyline(points, offset):
+    result=[]
+    for i,(x,y) in enumerate(points):
+        if i==0:
+            dx,dy=points[1][0]-x,points[1][1]-y
+        elif i==len(points)-1:
+            dx,dy=x-points[i-1][0],y-points[i-1][1]
+        else:
+            d0=(x-points[i-1][0],y-points[i-1][1])
+            d1=(points[i+1][0]-x,points[i+1][1]-y)
+            l0=math.hypot(*d0) or 1; l1=math.hypot(*d1) or 1
+            n0=(-d0[1]/l0,d0[0]/l0); n1=(-d1[1]/l1,d1[0]/l1)
+            nx,ny=n0[0]+n1[0],n0[1]+n1[1]
+            nl=math.hypot(nx,ny) or 1
+            scale=min(abs(offset)*2,abs(offset)/max(0.25,abs((nx/nl)*n0[0]+(ny/nl)*n0[1])))
+            result.append((x+(nx/nl)*scale*(1 if offset>=0 else -1),y+(ny/nl)*scale*(1 if offset>=0 else -1)))
+            continue
+        length=math.hypot(dx,dy) or 1
+        nx,ny=-dy/length,dx/length
+        result.append((x+nx*offset,y+ny*offset))
+    return result
+
+def add_road_markings(name, points, width):
+    # Two-way roads get a double-yellow centreline and white edge lines.
+    # Wider arterials additionally get dashed lane separators.
+    if width >= 12:
+        for offset in (-0.16,0.16):
+            road_curve("Double yellow | "+name,offset_polyline(points,offset),0.12,YELLOW,0.105)
+    edge_offset=max(2.8,width*0.5-0.55)
+    for offset in (-edge_offset,edge_offset):
+        road_curve("Road edge | "+name,offset_polyline(points,offset),0.10,WHITE,0.105)
+    if width >= 16:
+        for offset in (-width*0.25,width*0.25):
+            lane=offset_polyline(points,offset)
+            for (ax,ay),(bx,by) in zip(lane,lane[1:]):
+                length=math.hypot(bx-ax,by-ay)
+                count=max(1,int(length/10))
+                for i in range(0,count,2):
+                    t0=i/count; t1=min(1,(i+1)/count)
+                    road_curve("Dashed white lane | "+name,
+                        [(ax+(bx-ax)*t0,ay+(by-ay)*t0),(ax+(bx-ax)*t1,ay+(by-ay)*t1)],
+                        0.10,WHITE,0.108)
+
 def segment_intersection(a, b, c, d):
     ax,ay=a; bx,by=b; cx,cy=c; dx,dy=d
     rx,ry=bx-ax,by-ay; sx,sy=dx-cx,dy-cy
@@ -172,14 +215,7 @@ def build_city():
     ]
     for name, points, width in roads:
         road_curve(name, points, width, ASPHALT, 0.025)
-        # Dashed centre markings are sampled along the road polyline.
-        if width >= 12:
-            for (ax,ay),(bx,by) in zip(points,points[1:]):
-                length=math.hypot(bx-ax,by-ay)
-                steps=max(1,int(length/15))
-                for i in range(0,steps,2):
-                    t=(i+0.5)/steps
-                    cube("Road centre dash",(ax+(bx-ax)*t,ay+(by-ay)*t,0.11),(3.8,0.16,0.025),YELLOW,0.015)
+        add_road_markings(name, points, width)
 
     road_paths=[r[1] for r in roads]
     build_road_network_data(roads, os.path.join(OUT, "RoadNetwork.json"))
