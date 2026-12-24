@@ -14,14 +14,16 @@ This audit distinguishes committed source code from assets and runtime work that
 | Traffic stop | Stop procedure state machine, civilian driver profile, stop signal and driver interaction flow | Scene references, UI feedback, NPC animation and end-to-end play test |
 | MDT | Fictional plate/license/name lookup | Populate game records and build MDT screen |
 | Suspects | Command/state machine, detention, escort and transport state | Animator clips, NavMesh, vehicle seat and station scene setup |
-| Dispatch | Optional incident generation, accept/decline, response/on-scene/resolve states | Actual incident prefabs, location routing, callout UI and scenario completion |
+| Dispatch | Optional incident generation, accept/decline, response/on-scene/resolve states; accepted incidents can be routed to the minimap | Actual incident prefabs, callout UI and scenario completion |
 | Pursuit | Pursuit state and risk tracking | Suspect driving AI, visual contact/lost-target logic, safe intervention and scene testing |
-| Backup | Up to three NavMesh backup units, follow/hold/return orders | Police NPC prefab, NavMesh and command UI |
+| Backup | Up to three NavMesh backup units, follow/hold/return orders, spawn/NavMesh guards | Police NPC prefab, NavMesh and command UI |
 | Traffic AI | Road graph routes, waypoint driving, signal compliance, following distance and closure response | Lane-aware turns, merging, obstacles, pedestrians and collision testing |
 | Roadblocks | Two-cone placement, solid closure volume, minimap markers and route detours | Prefab/collider layers, placement UI, road graph validation and gameplay testing |
 | Signals | Two-axis signal phases and emergency pre-emption with yellow/all-red clearance | Assign signal heads and test curved approaches, multiple intersections and emergency routes |
 | World streaming | Additive district scene streamer | Actual Unity district scenes, Build Profiles, seam checks and memory profiling |
 | Animation bridge | Shared Mecanim parameter driver for movement and suspect states | Real humanoid Avatar, Animator Controller and animation clips |
+| Pedestrians | NavMesh wandering and flee response to nearby emergency patrol vehicles | Pedestrian prefabs, population spawning/pooling, authored NavMesh and animation |
+| Mobile HUD | Joystick/look/action components, minimap, route/closure overlays and vehicle enter/exit visibility switching | Build the actual Canvas/prefab, wire all buttons and verify screen layouts |
 
 ## Map and character production
 
@@ -29,7 +31,7 @@ This audit distinguishes committed source code from assets and runtime work that
 - The generator includes curved arterials, neighborhood loops, cul-de-sacs, a diagonal express corridor, one-way civic access, building masses, sidewalks, props and a rigged officer proportion proxy.
 - RoadNetwork.json now supports directed connections and turnRestrictions metadata; the runtime graph uses edge-state routing to enforce turn restrictions.
 - A Blender GitHub Actions workflow is configured to generate the `.blend`, combined city `.glb`, nine district `.glb` files, officer proxy and road graph, then upload them as an artifact.
-- The Blender workflow has not been confirmed successful in this audit. No generated binary is claimed as present until a successful workflow run and artifact inspection.
+- The Blender workflow is being executed in GitHub Actions. The first run exposed and fixed a shared-material cleanup bug; the retry must complete and its artifact must be inspected before generated binaries can be considered validated.
 - The officer is still a primitive-based rigged proportion proxy. It is not a photorealistic finished human model.
 - The city is still a greybox. It is not a detailed, finished open-world environment.
 
