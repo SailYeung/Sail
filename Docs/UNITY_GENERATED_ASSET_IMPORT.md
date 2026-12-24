@@ -34,3 +34,6 @@ The package contains:
 - The Unity editor import, avatar mapping, scene execution, Android build and OnePlus 13 runtime have not been verified by this repository automation. Do not treat successful FBX generation as a playable build.
 
 See [PATROL_VEHICLE_PROTOTYPE.md](PATROL_VEHICLE_PROTOTYPE.md) for sedan proxy, mobile driving controls and animation-builder details.
+
+
+After building the prototype scene, run **METRO POLICE → Validate Active Prototype Scene**. The validator reports missing player movement, camera, minimap, vehicle, dispatch and mobile-control references, plus warnings for a missing officer Avatar or Animator Controller.
