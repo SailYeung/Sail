@@ -10,6 +10,7 @@ namespace MetroPolice.Traffic
 
         public TrafficSignalController Signal => signal;
         public float DetectionRadius => detectionRadius;
+        public Vector3 ApproachDirection => transform.forward;
 
         private void OnDrawGizmosSelected()
         {
