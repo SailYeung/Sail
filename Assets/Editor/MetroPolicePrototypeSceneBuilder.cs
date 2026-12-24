@@ -77,12 +77,23 @@ namespace MetroPolice.EditorTools
             go.transform.position = position + Vector3.up * (scale.y * 0.5f);
             go.transform.localScale = scale;
             var renderer = go.GetComponent<Renderer>();
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
+            var shader = FindLitShader();
             var material = new Material(shader);
             float shade = 0.28f + (seed % 4) * 0.07f;
             material.color = new Color(shade, shade * 0.96f, shade * 0.9f);
             renderer.sharedMaterial = material;
+        }
+
+        private static Shader FindLitShader()
+        {
+            // The project scaffold does not yet ship a configured URP pipeline asset.
+            // Match the active render pipeline so the generated scene is not rendered pink.
+            var pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            var shader = pipeline != null
+                ? Shader.Find("Universal Render Pipeline/Lit")
+                : Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Standard");
+            return shader;
         }
 
         private static GameObject CreateCube(string name, Vector3 position, Vector3 scale, Color color)
