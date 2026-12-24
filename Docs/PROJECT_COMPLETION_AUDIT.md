@@ -31,8 +31,10 @@ This audit distinguishes committed source code from assets and runtime work that
 - The Blender source generator describes a 3 × 3 blockout measuring 960 m × 780 m (0.7488 km²).
 - The generator includes curved arterials, neighborhood loops, cul-de-sacs, a diagonal express corridor, one-way civic access, building masses, sidewalks, props and a rigged officer proportion proxy.
 - RoadNetwork.json now supports directed connections and turnRestrictions metadata; the runtime graph uses edge-state routing to enforce turn restrictions.
-- A Blender GitHub Actions workflow is configured to generate the `.blend`, combined city `.glb`, nine district `.glb` files, officer proxy and road graph, then upload them as an artifact.
-- The latest Blender workflow run is still pending completion/inspection; generated binaries must not be considered validated until the workflow succeeds and the artifact is inspected.
+- The Blender GitHub Actions workflow successfully generated and uploaded the `.blend`, combined city `.glb`, nine district `.glb` files, officer proxy and road graph.
+- The generated artifact was downloaded and structurally inspected: 12 GLBs passed glTF 2.0 header/length/JSON checks; the officer proxy contains one skin with 42 joints.
+- The road graph validator passed with 355 nodes and 708 directed edges. There are currently zero authored turn restrictions.
+- Draco compression was unavailable in the runner, but GLB export completed without compression. Unity import, visual quality, district seams and animation deformation remain unverified. See [BLENDER_ARTIFACT_VALIDATION.md](BLENDER_ARTIFACT_VALIDATION.md).
 - The officer is still a primitive-based rigged proportion proxy. It is not a photorealistic finished human model.
 - The city is still a greybox. It is not a detailed, finished open-world environment.
 
