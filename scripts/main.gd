@@ -156,6 +156,9 @@ func _spawn_car(pos: Vector3, color_index: int) -> void:
 	cabin.position = Vector3(0,1.25,-0.25)
 	car.add_child(cabin)
 	if color_index == 3:
+		var side_white := _mat(Color(0.88,0.9,0.92),0.42)
+		_box(car, Vector3(0.07,0.42,1.95), Vector3(-1.12,0.65,0.0), side_white, false)
+		_box(car, Vector3(0.07,0.42,1.95), Vector3(1.12,0.65,0.0), side_white, false)
 		var lightbar := MeshInstance3D.new()
 		var bar_mesh := BoxMesh.new()
 		bar_mesh.size = Vector3(1.25, 0.16, 0.32)
