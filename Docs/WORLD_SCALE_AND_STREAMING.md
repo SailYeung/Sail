@@ -35,3 +35,7 @@ Build the world from reusable, measured chunks rather than one enormous scene:
 
 ## Current status and limitations
 The Blender script currently generates a blockout district, not a finished city. No final world boundary, full road graph, production terrain, Unity streaming scene or Android performance benchmark has been completed. The final map size must be selected after a representative multi-district performance test.
+
+
+## Expanded procedural layout (generator update)
+The Blender generator has been expanded from one 320 m × 260 m test district to a **3 × 3 connected blockout grid**, measuring **960 m × 780 m = 748,800 m² (0.7488 km²)**. The nine district ground tiles meet edge-to-edge. Road centerlines use shared world coordinates so streets continue across district seams. This remains a procedural blockout, not a finished open world or a validated runtime-streaming implementation.
