@@ -64,3 +64,14 @@ This is the trunk inventory and prop interaction foundation. Extinguisher discha
 8. Subscribe to `StatusChanged` for prompts such as first-anchor confirmation and invalid span feedback.
 
 The tape is a visual cordon between two points. It does not physically stop vehicles or pedestrians, create a police perimeter AI state, or automatically block navigation. The current implementation creates a new tape segment for each pair of points; it does not yet support multi-segment connected perimeters or persistence across save/load.
+
+
+## Physical road closure and traffic response
+
+- Add `RoadClosureBarrier` to each deployed roadblock/barrier prefab. The component requires a non-trigger Collider and registers itself while active.
+- Tune **Traffic Detection Radius** to cover the width of the blocked lane and **Detection Distance** to the desired approach scan range.
+- `CivilianRoadTrafficAI` checks active closure markers in front of the vehicle and brakes to a stop before the obstruction. Brake lamps are enabled while waiting.
+- Place barriers across the lane, not parallel to traffic. Use more than one barrier to cover multiple lanes.
+- Remove or disable the barrier object to release the traffic stop.
+
+This is a safe-stop response, not a complete detour planner. Vehicles do not yet select a parallel lane, calculate an alternate road-graph route, or coordinate with other vehicles to turn around. The actual barrier prefab must also have a solid collider to physically prevent passage.
