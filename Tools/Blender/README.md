@@ -49,3 +49,7 @@ The generator now exports `Generated/Officer_Rigged_Proxy.glb` with a first-pass
 
 ### Hand and face proxy controls
 The officer generator now adds separate proxy finger/thumb geometry, two-segment finger bones, thumb bones, and lightweight Jaw/Eye controls. These are structural placeholders for later animation and facial work; they do not provide production-quality hand deformation, facial expressions, or final skinning. The GLB export includes both the skinned mesh and armature.
+
+
+## Connected city blockout
+The current generator creates a 3 × 3 layout of adjacent 320 m × 260 m districts (960 m × 780 m total). Major road coordinates are calculated in shared world space and continue across district edges. This is still a dense visual blockout; validate geometry, navigation, collision and performance in Blender/Unity before treating it as a playable map.
