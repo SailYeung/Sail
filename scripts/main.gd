@@ -12,6 +12,7 @@ var cash := 250
 var mission_stage := 0
 var civilians: Array[Node3D] = []
 var traffic_stop_active := false
+var checked_civilian: Node3D
 var dispatch_message := "单位 1-ADAM-12：待命中"
 var siren_enabled := false
 var police_light_left: MeshInstance3D
@@ -104,7 +105,7 @@ func _build_city() -> void:
 	_spawn_car(Vector3(2, 0.7, 4), 3)
 	_spawn_car(Vector3(-15, 0.7, -18), 1)
 	_spawn_car(Vector3(62, 0.7, 15), 2)
-	_spawn_civilian(Vector3(12, 0, 17), Color(0.55,0.24,0.16))
+	_spawn_civilian(Vector3(7, 0, 7), Color(0.55,0.24,0.16))
 	_spawn_civilian(Vector3(-24, 0, 9), Color(0.18,0.42,0.28))
 	_spawn_civilian(Vector3(48, 0, -12), Color(0.55,0.48,0.18))
 
@@ -214,6 +215,7 @@ func _build_hud() -> void:
 	_add_touch_button("警灯", Vector2(-250, -278), "siren")
 	_add_touch_button("电台", Vector2(-250, -205), "radio")
 	_add_touch_button("拦停", Vector2(-250, -132), "traffic_stop")
+	_add_touch_button("查验", Vector2(-330, -132), "check")
 	_add_touch_button("逮捕", Vector2(-250, -59), "arrest")
 
 func _add_touch_button(label_text: String, offset: Vector2, action: String) -> void:
@@ -238,6 +240,8 @@ func _add_touch_button(label_text: String, offset: Vector2, action: String) -> v
 		b.pressed.connect(_radio_call)
 	elif action == "traffic_stop":
 		b.pressed.connect(_start_traffic_stop)
+	elif action == "check":
+		b.pressed.connect(_check_nearby)
 	elif action == "arrest":
 		b.pressed.connect(_arrest_nearby)
 	elif action == "interact":
@@ -320,6 +324,8 @@ func _spawn_civilian(pos: Vector3, color: Color) -> void:
 	head.material_override = _mat(Color(0.68,0.48,0.34))
 	head.position.y = 1.9
 	npc.add_child(head)
+	npc.set_meta("suspect", civilians.is_empty())
+	npc.set_meta("checked", false)
 	civilians.append(npc)
 
 func _radio_call() -> void:
@@ -344,12 +350,9 @@ func _start_traffic_stop() -> void:
 	else:
 		dispatch_message = "电台：附近没有可拦查车辆，请靠近道路上的车辆。"
 
-func _arrest_nearby() -> void:
-	if not traffic_stop_active:
-		dispatch_message = "电台：请先对附近车辆执行交通拦查。"
-		return
+func _nearest_civilian(max_distance: float) -> Node3D:
 	var nearest: Node3D
-	var best := 5.0
+	var best := max_distance
 	for npc in civilians:
 		if not is_instance_valid(npc):
 			continue
@@ -357,14 +360,42 @@ func _arrest_nearby() -> void:
 		if d < best:
 			best = d
 			nearest = npc
-	if nearest:
-		civilians.erase(nearest)
-		nearest.queue_free()
-		cash += 100
-		traffic_stop_active = false
-		dispatch_message = "处置完成：嫌疑人已控制，获得 $100。"
+	return nearest
+
+func _check_nearby() -> void:
+	var nearest := _nearest_civilian(5.0)
+	if not nearest:
+		dispatch_message = "查验：请靠近行人或驾驶员。"
+		return
+	nearest.set_meta("checked", true)
+	checked_civilian = nearest
+	if nearest.get_meta("suspect", false):
+		dispatch_message = "查验结果：发现可疑人员。确认身份后可执行逮捕。"
 	else:
+		dispatch_message = "查验结果：身份正常，没有发现违法行为。"
+
+func _arrest_nearby() -> void:
+	if not traffic_stop_active:
+		dispatch_message = "电台：请先对附近车辆执行交通拦查。"
+		return
+	var nearest := _nearest_civilian(5.0)
+	if not nearest:
 		dispatch_message = "请靠近驾驶员/行人再执行逮捕。"
+		return
+	if not nearest.get_meta("checked", false):
+		dispatch_message = "请先点击「查验」核实身份。"
+		return
+	if not nearest.get_meta("suspect", false):
+		dispatch_message = "查验无异常：该人员已被释放。"
+		traffic_stop_active = false
+		checked_civilian = null
+		return
+	civilians.erase(nearest)
+	nearest.queue_free()
+	cash += 100
+	traffic_stop_active = false
+	checked_civilian = null
+	dispatch_message = "处置完成：嫌疑人已控制，获得 $100。"
 
 func _toggle_siren() -> void:
 	siren_enabled = not siren_enabled
