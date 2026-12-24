@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using MetroPolice.Navigation;
 
 namespace MetroPolice.Traffic
 {
@@ -32,6 +33,11 @@ namespace MetroPolice.Traffic
         private bool routeFinished;
         private TrafficStopLine[] cachedStopLines;
         private static readonly List<CivilianRoadTrafficAI> ActiveVehicles = new List<CivilianRoadTrafficAI>(64);
+        [Header("Road closure detours")]
+        [SerializeField] private RoadNavigationGraph roadGraph;
+        private Transform detourRoot;
+        private bool detourAttempted;
+
         [Header("Vehicle following")]
         [SerializeField, Min(1f)] private float minimumFollowingGap = 5f;
         [SerializeField, Min(0.2f)] private float timeHeadway = 1.25f;
@@ -66,6 +72,12 @@ namespace MetroPolice.Traffic
 
             bool mustStop = ShouldStopAtSignal();
             bool blockedByClosure = IsBlockedByRoadClosure();
+            if (blockedByClosure && !detourAttempted)
+            {
+                detourAttempted = true;
+                if (TryRerouteAroundClosure()) return;
+            }
+            if (RoadClosureBarrier.ActiveBarriers.Count == 0) detourAttempted = false;
             float targetSpeed = mustStop || blockedByClosure ? 0f : GetFollowingSpeedLimit();
             bool followingBrake = targetSpeed < cruiseSpeed - 0.1f;
             float rate = targetSpeed < currentSpeed ? acceleration * 3f : acceleration;
@@ -103,6 +115,34 @@ namespace MetroPolice.Traffic
             waypointIndex = next;
         }
 
+
+
+        private bool TryRerouteAroundClosure()
+        {
+            if (roadGraph == null || waypoints == null || waypoints.Count == 0) return false;
+            Transform destinationTransform = waypoints[waypoints.Count - 1];
+            if (destinationTransform == null) return false;
+
+            List<Vector3> route = new List<Vector3>();
+            if (!roadGraph.TryFindRouteAvoidingClosures(body.position,
+                destinationTransform.position, route) || route.Count < 2)
+                return false;
+
+            if (detourRoot != null) Destroy(detourRoot.gameObject);
+            detourRoot = new GameObject("Traffic_Detour_Route").transform;
+            for (int i = 0; i < route.Count; i++)
+            {
+                GameObject point = new GameObject("DetourPoint_" + i.ToString("D2"));
+                point.transform.SetParent(detourRoot, false);
+                point.transform.position = route[i];
+            }
+
+            List<Transform> detourPoints = new List<Transform>();
+            for (int i = 0; i < detourRoot.childCount; i++)
+                detourPoints.Add(detourRoot.GetChild(i));
+            SetRoute(detourPoints, false);
+            return true;
+        }
 
         private bool IsBlockedByRoadClosure()
         {
