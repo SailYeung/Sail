@@ -18,7 +18,7 @@ The intended world composition is:
 ## Recommended world construction
 Build the world from reusable, measured chunks rather than one enormous scene:
 - Use a consistent world unit: 1 Unity unit = 1 metre.
-- Author environment chunks on a regular grid; keep road connections aligned at chunk boundaries.
+- Keep environment chunks on a measured streaming grid, but do not force the street network itself into a grid. Use authored road connectors at chunk boundaries and vary local street geometry by district type.
 - Separate terrain, road network, buildings, street furniture, vegetation and traffic/navigation data.
 - Use additive scene loading or an equivalent addressable streaming pipeline.
 - Load nearby chunks, retain a small forward-driving buffer, and unload distant chunks safely.
@@ -33,7 +33,7 @@ Build the world from reusable, measured chunks rather than one enormous scene:
 4. Measure memory, CPU/GPU frame time and sustained frame rate on the target phone.
 5. Expand the world only after the streaming budget is stable.
 
-## Current status and limitations
+## Street network direction\nThe first city generator pass now uses curved arterial corridors, irregular neighborhood connectors, residential loops, cul-de-sacs and a diagonal express corridor instead of a uniform orthogonal street grid. The nine streaming sectors remain rectangular for predictable loading; sector boundaries are a technical partition, not a rule that streets must be straight or orthogonal. Road continuity, intersections, driveability and route graph connectivity still require Blender/Unity validation.\n\n## Current status and limitations
 The Blender script currently generates a blockout district, not a finished city. No final world boundary, full road graph, production terrain, Unity streaming scene or Android performance benchmark has been completed. The final map size must be selected after a representative multi-district performance test.
 
 
