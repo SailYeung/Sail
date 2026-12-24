@@ -23,12 +23,12 @@ Open the .blend file in Blender to inspect and edit the generated scene. Import 
 ## What is included
 - Connected 3 x 3 district blockout, 960m x 780m overall (nine 320m x 260m districts).
 - Mixed street network: sweeping arterials, curving neighborhood connectors, residential loops, cul-de-sacs and a diagonal express corridor.
-- Lane dashes, sidewalks, a marked intersection and parking apron.
+- Flat road-deck and sidewalk ribbon meshes, double-yellow centre lines, white road edges, dashed lane separators on wider arterials, and a parking apron.
 - Irregularly placed placeholder building masses, simple windows, selected sidewalk segments, street lights, park pockets and trees.
 - One stylized officer proportion proxy with original generic materials.
 
 ## Important production status
-These are greybox/proportion assets, not finished game art. The officer proxy has a first-pass armature and placeholder finger/face controls; production skinning and animation are not complete. The city has no detailed interiors, production road markings/signage, road traffic logic, baked lighting or baked NavMesh. The mixed road layout is a first-pass visual blockout; it still needs road-surface junction cleanup, driveability checks and a connected navigation graph. Replace proxy geometry with production models and optimize meshes/materials before release.
+These are greybox/proportion assets, not finished game art. The officer proxy has a first-pass armature and placeholder finger/face controls; production skinning and animation are not complete. The city has no detailed interiors, finished road signage, traffic AI, baked lighting or baked NavMesh. The current lane markings are first-pass procedural geometry; inspect joins, curves and intersections before production. The mixed road layout is a first-pass visual blockout; it still needs road-surface junction cleanup, driveability checks and a connected navigation graph. Replace proxy geometry with production models and optimize meshes/materials before release.
 
 Generated binary exports are intentionally not committed by this script. Keep the source generator in Git; generate the Blender and GLB files locally or in a Blender-enabled CI runner.
 
