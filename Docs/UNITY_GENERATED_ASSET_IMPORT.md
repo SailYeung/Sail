@@ -13,7 +13,7 @@ The package contains:
 ## Import into Unity 6
 
 1. Extract the artifact.
-2. Copy `MetroCity_Blockout.fbx`, `Officer_Proxy.fbx`, the `Districts` folder, and `RoadNetwork.json` into the Unity project's `Assets/Generated/` folder. Keep the district subfolder name.
+2. Copy `MetroCity_Blockout.fbx`, `Officer_Proxy.fbx`, the `Districts` folder, and `RoadNetwork.json` into the Unity project's `Assets/Generated/` folder. Keep the district subfolder name. The prototype scene builder reads this JSON and creates a `RoadNavigationGraph` component automatically.
 3. Let Unity finish importing. `MetroPoliceGeneratedModelImporter` applies native FBX settings automatically and configures the officer model as a Humanoid rig with an Avatar created from the model.
 4. In Unity, choose **METRO POLICE → Import Generated FBX Assets & Create Prefabs**.
 5. Confirm that these prefabs exist:
