@@ -150,3 +150,14 @@ For each four-way junction:
 ### Limits
 
 This is road-level rerouting, not lane-level path planning. The lane offset is a simple lateral shift, not a validated lane change or merge. The current procedural road export is mostly two-way; one-way roads need directed links. No-left-turn/no-U-turn restrictions, intersection reservations, emergency vehicle yield paths, dynamic congestion costs and overpass elevation metadata are not implemented. Verify that closure colliders and NPC vehicle colliders use compatible physics layers.
+
+
+## Directed roads and turn restrictions
+
+- Generated node connections preserve direction. Normal roads export reciprocal connections; one-way roads export only in the authored point order.
+- The Blender blockout now includes a short one-way civic access street and writes an empty turnRestrictions array for the runtime schema.
+- To prohibit a specific movement, add a Turn Restriction entry to the RoadNavigationGraph Inspector: fromNode is the incoming node, viaNode is the intersection node, and toNode is the prohibited outgoing node.
+- Both normal Dijkstra routing and closure-aware routing use the previous/current/next edge state, so a restriction blocks only that movement rather than the entire outgoing road.
+- Closure-aware routing also checks the start and destination connector segments so a route cannot silently snap across a closure at either endpoint.
+
+Node indices refer to the generated RoadNetwork.json order. Re-exporting the Blender road network can change indices; re-check or regenerate restrictions after changing road geometry.
