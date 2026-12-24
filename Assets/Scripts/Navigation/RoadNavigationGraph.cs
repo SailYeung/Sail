@@ -22,9 +22,23 @@ namespace MetroPolice.Navigation
         [Header("Generated road network")]
         [SerializeField] private TextAsset roadNetworkJson;
         [SerializeField, Min(1f)] private float maximumSnapDistance = 80f;
+        [Header("Turn restrictions")]
+        [SerializeField] private List<TurnRestriction> turnRestrictions = new List<TurnRestriction>();
 
         [System.Serializable]
-        private sealed class RoadNetworkData { public RoadNodeData[] nodes; }
+        public sealed class TurnRestriction
+        {
+            public int fromNode;
+            public int viaNode;
+            public int toNode;
+        }
+
+        [System.Serializable]
+        private sealed class RoadNetworkData
+        {
+            public RoadNodeData[] nodes;
+            public TurnRestriction[] turnRestrictions;
+        }
         [System.Serializable]
         private sealed class RoadNodeData
         {
@@ -67,6 +81,9 @@ namespace MetroPolice.Navigation
                 point.transform.localPosition = new Vector3(sourceNode.x, 0f, sourceNode.z);
                 nodes.Add(new Node { point = point.transform });
             }
+            turnRestrictions.Clear();
+            if (data.turnRestrictions != null)
+                turnRestrictions.AddRange(data.turnRestrictions);
             for (int i = 0; i < data.nodes.Length; i++)
             {
                 int[] links = data.nodes[i].connections;
@@ -78,94 +95,32 @@ namespace MetroPolice.Navigation
             return true;
         }
 
-        public bool TryFindRoute(Vector3 start, Vector3 destination, List<Vector3> result)
+        private sealed class RouteState
         {
-            if (result == null) return false;
-            result.Clear();
-            if (nodes == null || nodes.Count == 0) return false;
-
-            int startIndex = FindNearestNode(start);
-            int endIndex = FindNearestNode(destination);
-            if (startIndex < 0 || endIndex < 0) return false;
-            if (Vector3.Distance(start, nodes[startIndex].point.position) > maximumSnapDistance ||
-                Vector3.Distance(destination, nodes[endIndex].point.position) > maximumSnapDistance)
-                return false;
-
-            int count = nodes.Count;
-            float[] costs = new float[count];
-            int[] previous = new int[count];
-            bool[] visited = new bool[count];
-            for (int i = 0; i < count; i++)
-            {
-                costs[i] = float.PositiveInfinity;
-                previous[i] = -1;
-            }
-            costs[startIndex] = 0f;
-
-            for (int step = 0; step < count; step++)
-            {
-                int current = -1;
-                float best = float.PositiveInfinity;
-                for (int i = 0; i < count; i++)
-                {
-                    if (!visited[i] && costs[i] < best)
-                    {
-                        best = costs[i];
-                        current = i;
-                    }
-                }
-
-                if (current < 0) break;
-                if (current == endIndex) break;
-                visited[current] = true;
-
-                Node node = nodes[current];
-                if (node == null || node.point == null || node.connections == null) continue;
-                for (int c = 0; c < node.connections.Count; c++)
-                {
-                    int neighbour = node.connections[c];
-                    if (neighbour < 0 || neighbour >= count || neighbour == current || visited[neighbour]) continue;
-                    Node next = nodes[neighbour];
-                    if (next == null || next.point == null) continue;
-
-                    float candidate = costs[current] +
-                        Vector3.Distance(node.point.position, next.point.position);
-                    if (candidate < costs[neighbour])
-                    {
-                        costs[neighbour] = candidate;
-                        previous[neighbour] = current;
-                    }
-                }
-            }
-
-            if (startIndex != endIndex && previous[endIndex] < 0) return false;
-
-            List<int> reversed = new List<int>();
-            int cursor = endIndex;
-            reversed.Add(cursor);
-            while (cursor != startIndex)
-            {
-                cursor = previous[cursor];
-                if (cursor < 0) return false;
-                reversed.Add(cursor);
-            }
-
-            result.Add(start);
-            for (int i = reversed.Count - 1; i >= 0; i--)
-            {
-                Transform point = nodes[reversed[i]].point;
-                if (point != null) result.Add(point.position);
-            }
-            result.Add(destination);
-            return true;
+            public int previous;
+            public int current;
+            public int parent;
+            public float cost;
+            public bool visited;
         }
 
+        public bool TryFindRoute(Vector3 start, Vector3 destination, List<Vector3> result)
+        {
+            return FindRouteInternal(start, destination, result, false);
+        }
 
         public bool TryFindRouteAvoidingClosures(Vector3 start, Vector3 destination, List<Vector3> result)
         {
+            return FindRouteInternal(start, destination, result, true);
+        }
+
+        private bool FindRouteInternal(Vector3 start, Vector3 destination,
+            List<Vector3> result, bool avoidClosures)
+        {
             if (result == null) return false;
             result.Clear();
             if (nodes == null || nodes.Count == 0) return false;
+
             int startIndex = FindNearestNode(start);
             int endIndex = FindNearestNode(destination);
             if (startIndex < 0 || endIndex < 0) return false;
@@ -174,51 +129,120 @@ namespace MetroPolice.Navigation
                 return false;
 
             var closures = MetroPolice.Traffic.RoadClosureBarrier.ActiveBarriers;
-            int count = nodes.Count;
-            float[] costs = new float[count];
-            int[] previous = new int[count];
-            bool[] visited = new bool[count];
-            for (int i = 0; i < count; i++) { costs[i] = float.PositiveInfinity; previous[i] = -1; }
-            costs[startIndex] = 0f;
-
-            for (int step = 0; step < count; step++)
+            List<RouteState> states = new List<RouteState>();
+            Dictionary<long, int> stateLookup = new Dictionary<long, int>();
+            RouteState initial = new RouteState
             {
-                int current = -1;
-                float best = float.PositiveInfinity;
-                for (int i = 0; i < count; i++)
-                    if (!visited[i] && costs[i] < best) { best = costs[i]; current = i; }
-                if (current < 0 || current == endIndex) break;
-                visited[current] = true;
-                Node node = nodes[current];
-                if (node == null || node.point == null || node.connections == null) continue;
+                previous = -1, current = startIndex, parent = -1,
+                cost = 0f, visited = false
+            };
+            states.Add(initial);
+            stateLookup[StateKey(-1, startIndex)] = 0;
+            int destinationState = -1;
 
-                for (int c = 0; c < node.connections.Count; c++)
+            for (int step = 0; step < 100000; step++)
+            {
+                int currentStateIndex = -1;
+                float bestCost = float.PositiveInfinity;
+                for (int i = 0; i < states.Count; i++)
                 {
-                    int neighbour = node.connections[c];
-                    if (neighbour < 0 || neighbour >= count || neighbour == current || visited[neighbour]) continue;
-                    Node next = nodes[neighbour];
-                    if (next == null || next.point == null ||
-                        EdgeIntersectsClosure(node.point.position, next.point.position, closures)) continue;
-                    float candidate = costs[current] + Vector3.Distance(node.point.position, next.point.position);
-                    if (candidate < costs[neighbour]) { costs[neighbour] = candidate; previous[neighbour] = current; }
+                    RouteState candidate = states[i];
+                    if (!candidate.visited && candidate.cost < bestCost)
+                    {
+                        bestCost = candidate.cost;
+                        currentStateIndex = i;
+                    }
+                }
+
+                if (currentStateIndex < 0) break;
+                RouteState currentState = states[currentStateIndex];
+                currentState.visited = true;
+                if (currentState.current == endIndex)
+                {
+                    destinationState = currentStateIndex;
+                    break;
+                }
+
+                Node currentNode = nodes[currentState.current];
+                if (currentNode == null || currentNode.point == null || currentNode.connections == null)
+                    continue;
+
+                for (int i = 0; i < currentNode.connections.Count; i++)
+                {
+                    int nextIndex = currentNode.connections[i];
+                    if (nextIndex < 0 || nextIndex >= nodes.Count || nextIndex == currentState.current)
+                        continue;
+                    Node nextNode = nodes[nextIndex];
+                    if (nextNode == null || nextNode.point == null) continue;
+                    if (currentState.previous >= 0 &&
+                        IsTurnForbidden(currentState.previous, currentState.current, nextIndex))
+                        continue;
+                    if (avoidClosures && EdgeIntersectsClosure(
+                        currentNode.point.position, nextNode.point.position, closures))
+                        continue;
+
+                    float nextCost = currentState.cost +
+                        Vector3.Distance(currentNode.point.position, nextNode.point.position);
+                    long key = StateKey(currentState.current, nextIndex);
+                    if (stateLookup.TryGetValue(key, out int existingIndex))
+                    {
+                        RouteState existing = states[existingIndex];
+                        if (!existing.visited && nextCost < existing.cost)
+                        {
+                            existing.cost = nextCost;
+                            existing.parent = currentStateIndex;
+                        }
+                    }
+                    else
+                    {
+                        int newIndex = states.Count;
+                        states.Add(new RouteState
+                        {
+                            previous = currentState.current,
+                            current = nextIndex,
+                            parent = currentStateIndex,
+                            cost = nextCost,
+                            visited = false
+                        });
+                        stateLookup[key] = newIndex;
+                    }
                 }
             }
 
-            if (startIndex != endIndex && previous[endIndex] < 0) return false;
-            List<int> reversed = new List<int>();
-            int cursor = endIndex;
-            reversed.Add(cursor);
-            while (cursor != startIndex)
+            if (destinationState < 0) return false;
+            List<int> reversedNodes = new List<int>();
+            int cursor = destinationState;
+            while (cursor >= 0)
             {
-                cursor = previous[cursor];
-                if (cursor < 0) return false;
-                reversed.Add(cursor);
+                reversedNodes.Add(states[cursor].current);
+                cursor = states[cursor].parent;
             }
             result.Add(start);
-            for (int i = reversed.Count - 1; i >= 0; i--)
-                result.Add(nodes[reversed[i]].point.position);
+            for (int i = reversedNodes.Count - 1; i >= 0; i--)
+            {
+                Transform point = nodes[reversedNodes[i]].point;
+                if (point != null) result.Add(point.position);
+            }
             result.Add(destination);
             return true;
+        }
+
+        private static long StateKey(int previous, int current)
+        {
+            return ((long)(previous + 1) << 32) | (uint)current;
+        }
+
+        private bool IsTurnForbidden(int from, int via, int to)
+        {
+            if (turnRestrictions == null) return false;
+            for (int i = 0; i < turnRestrictions.Count; i++)
+            {
+                TurnRestriction restriction = turnRestrictions[i];
+                if (restriction != null && restriction.fromNode == from &&
+                    restriction.viaNode == via && restriction.toNode == to)
+                    return true;
+            }
+            return false;
         }
 
         private static bool EdgeIntersectsClosure(Vector3 a, Vector3 b,
