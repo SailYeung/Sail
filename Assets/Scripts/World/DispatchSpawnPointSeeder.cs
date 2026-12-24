@@ -21,7 +21,7 @@ namespace MetroPolice.World
             {
                 int node = Mathf.RoundToInt((roadGraph.NodeCount - 1) * (i / (float)count));
                 if (!roadGraph.TryGetNodePosition(node, out Vector3 position)) continue;
-                var anchor = new GameObject("CalloutSpawn_" + i.ToString("D2"));
+                var anchor = new GameObject("Metro City Sector " + (i + 1).ToString("D2"));
                 anchor.transform.SetParent(transform, false);
                 anchor.transform.position = position + Vector3.up * 0.15f;
                 points[i] = anchor.transform;
