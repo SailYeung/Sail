@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 using MetroPolice.UI;
 
 namespace MetroPolice.Vehicles
@@ -6,6 +7,8 @@ namespace MetroPolice.Vehicles
     [RequireComponent(typeof(Rigidbody))]
     public class PoliceVehicleController : MonoBehaviour
     {
+        private static readonly List<PoliceVehicleController> Active = new List<PoliceVehicleController>();
+        public static IReadOnlyList<PoliceVehicleController> ActivePatrolVehicles => Active;
         [Header("Input")]
         [SerializeField] private MobileJoystick steeringJoystick;
         [SerializeField] private MobileActionButton throttleButton;
@@ -29,6 +32,17 @@ namespace MetroPolice.Vehicles
 
         public bool IsSirenOn => sirenOn;
         public bool AreEmergencyLightsOn => emergencyLightsOn;
+        public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
+
+        private void OnEnable()
+        {
+            if (!Active.Contains(this)) Active.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            Active.Remove(this);
+        }
 
         private void Awake()
         {
