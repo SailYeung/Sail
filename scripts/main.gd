@@ -1,0 +1,237 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+var player: CharacterBody3D
+var hud: CanvasLayer
+var status_label: Label
+var mission_label: Label
+var cars: Array[CharacterBody3D] = []
+var active_car: CharacterBody3D
+var wanted := 0
+var cash := 250
+var mission_stage := 0
+
+func _ready() -> void:
+	_setup_environment()
+	_build_city()
+	_spawn_player()
+	_build_hud()
+	_update_hud()
+
+func _setup_environment() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.sky_material = ProceduralSkyMaterial.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.68, 0.75, 0.88)
+	env.ambient_light_energy = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_env.environment = env
+	add_child(world_env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _mat(color: Color, rough := 0.85, metallic := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	m.metallic = metallic
+	return m
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, collision := true) -> MeshInstance3D:
+	var body := StaticBody3D.new() if collision else Node3D.new()
+	body.position = pos
+	parent.add_child(body)
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	body.add_child(mi)
+	if collision:
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = size
+		shape.shape = box
+		body.add_child(shape)
+	return mi
+
+func _build_city() -> void:
+	var ground := _mat(Color(0.19, 0.31, 0.24))
+	_box(self, Vector3(520, 1, 520), Vector3(0, -0.55, 0), ground)
+	var road := _mat(Color(0.075, 0.082, 0.09))
+	var sidewalk := _mat(Color(0.48, 0.48, 0.45))
+	for x in range(-4, 5):
+		_box(self, Vector3(13, 0.08, 520), Vector3(x * 58, 0.02, 0), road, false)
+		_box(self, Vector3(2.2, 0.18, 520), Vector3(x * 58 - 7.6, 0.04, 0), sidewalk, false)
+		_box(self, Vector3(2.2, 0.18, 520), Vector3(x * 58 + 7.6, 0.04, 0), sidewalk, false)
+	for z in range(-4, 5):
+		_box(self, Vector3(520, 0.08, 13), Vector3(0, 0.025, z * 58), road, false)
+		_box(self, Vector3(520, 0.18, 2.2), Vector3(0, 0.04, z * 58 - 7.6), sidewalk, false)
+		_box(self, Vector3(520, 0.18, 2.2), Vector3(0, 0.04, z * 58 + 7.6), sidewalk, false)
+	var palette := [Color(0.72,0.55,0.38), Color(0.57,0.62,0.67), Color(0.78,0.72,0.57), Color(0.42,0.52,0.58), Color(0.72,0.43,0.34)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6419
+	for gx in range(-4, 4):
+		for gz in range(-4, 4):
+			if rng.randf() < 0.16:
+				continue
+			var h := rng.randf_range(9, 38)
+			var w := rng.randf_range(19, 31)
+			var d := rng.randf_range(19, 31)
+			var p := Vector3(gx * 58 + rng.randf_range(-8,8), h * 0.5, gz * 58 + rng.randf_range(-8,8))
+			var building := _box(self, Vector3(w,h,d), p, _mat(palette[rng.randi_range(0,palette.size()-1)]))
+			building.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			for floor_i in range(1, int(h / 3.8)):
+				var stripe := _box(self, Vector3(w + 0.08, 0.13, d + 0.08), p + Vector3(0, -h*0.5 + floor_i*3.8, 0), _mat(Color(0.22,0.28,0.32)), false)
+			_add_tree(Vector3(gx*58 + 19, 0, gz*58 + 18), rng)
+	_add_tree(Vector3(-205,0,190), rng)
+	# Coastal water and sandy edge
+	_box(self, Vector3(110, 0.35, 520), Vector3(265, -0.15, 0), _mat(Color(0.04,0.36,0.55),0.22,0.18), false)
+	_box(self, Vector3(16, 0.12, 520), Vector3(205, -0.05, 0), _mat(Color(0.83,0.72,0.52)), false)
+	_spawn_car(Vector3(4, 0.7, 9), 0)
+	_spawn_car(Vector3(-15, 0.7, -18), 1)
+	_spawn_car(Vector3(62, 0.7, 15), 2)
+
+func _add_tree(p: Vector3, rng: RandomNumberGenerator) -> void:
+	var trunk := _mat(Color(0.28,0.17,0.1))
+	var leaves := _mat(Color(0.12,0.32,0.18))
+	_box(self, Vector3(0.7,3.2,0.7), p + Vector3(0,1.6,0), trunk, false)
+	var crown := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = rng.randf_range(1.7,2.5)
+	sphere.height = sphere.radius * 2.0
+	crown.mesh = sphere
+	crown.material_override = leaves
+	crown.position = p + Vector3(0,4.1,0)
+	add_child(crown)
+
+func _spawn_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "Player"
+	player.position = Vector3(0, 1.1, 0)
+	player.set_script(PLAYER_SCRIPT)
+	add_child(player)
+	var cam := Camera3D.new()
+	cam.name = "FollowCamera"
+	cam.position = Vector3(0, 4.5, 8.5)
+	cam.rotation_degrees = Vector3(-17, 0, 0)
+	player.add_child(cam)
+	cam.current = true
+
+func _spawn_car(pos: Vector3, color_index: int) -> void:
+	var car := CharacterBody3D.new()
+	car.name = "StreetCar"
+	car.position = pos
+	car.set_meta("speed", 0.0)
+	add_child(car)
+	var colors := [Color(0.75,0.12,0.08), Color(0.08,0.2,0.65), Color(0.82,0.72,0.18)]
+	var body := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(2.2,0.85,4.2)
+	body.mesh = mesh
+	body.material_override = _mat(colors[color_index],0.32,0.35)
+	body.position.y = 0.55
+	car.add_child(body)
+	var cabin := MeshInstance3D.new()
+	var cabmesh := BoxMesh.new()
+	cabmesh.size = Vector3(1.75,0.75,1.9)
+	cabin.mesh = cabmesh
+	cabin.material_override = _mat(Color(0.12,0.2,0.25),0.18,0.2)
+	cabin.position = Vector3(0,1.25,-0.25)
+	car.add_child(cabin)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.2,1.4,4.2)
+	shape.shape = box
+	shape.position.y = 0.7
+	car.add_child(shape)
+	cars.append(car)
+
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+	var panel := ColorRect.new()
+	panel.color = Color(0.025,0.04,0.06,0.78)
+	panel.position = Vector2(18,18)
+	panel.size = Vector2(300,88)
+	hud.add_child(panel)
+	status_label = Label.new()
+	status_label.position = Vector2(30,25)
+	status_label.add_theme_font_size_override("font_size",22)
+	panel.add_child(status_label)
+	mission_label = Label.new()
+	mission_label.position = Vector2(30,57)
+	mission_label.add_theme_font_size_override("font_size",15)
+	panel.add_child(mission_label)
+	_add_touch_button("↑", Vector2(94, -178), "move_forward")
+	_add_touch_button("↓", Vector2(94, -72), "move_back")
+	_add_touch_button("←", Vector2(38, -125), "move_left")
+	_add_touch_button("→", Vector2(150, -125), "move_right")
+	_add_touch_button("跑", Vector2(222, -178), "sprint")
+	_add_touch_button("跳", Vector2(-175, -115), "jump")
+	_add_touch_button("上车", Vector2(-175, -55), "interact")
+
+func _add_touch_button(label_text: String, offset: Vector2, action: String) -> void:
+	var b := Button.new()
+	b.text = label_text
+	b.custom_minimum_size = Vector2(54,54)
+	b.anchor_left = 1.0 if offset.x < 0 else 0.0
+	b.anchor_right = 1.0 if offset.x < 0 else 0.0
+	b.anchor_top = 1.0
+	b.anchor_bottom = 1.0
+	b.position = offset
+	b.add_theme_font_size_override("font_size",20)
+	b.modulate = Color(1,1,1,0.82)
+	hud.add_child(b)
+	b.button_down.connect(func(): Input.action_press(action))
+	b.button_up.connect(func(): Input.action_release(action))
+
+func _update_hud() -> void:
+	status_label.text = "VICE CITY     $%d   ★ %d" % [cash, wanted]
+	if active_car:
+		mission_label.text = "车辆驾驶中  ·  点击「上车」下车"
+	else:
+		mission_label.text = "自由漫游  ·  靠近车辆点击「上车」"
+	if mission_stage == 0:
+		mission_label.text += "\n任务：找到街边的红色跑车"
+
+func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("interact"):
+		_toggle_vehicle()
+	if active_car and is_instance_valid(active_car):
+		var steer := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
+		var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+		var speed: float = active_car.get_meta("speed")
+		speed = move_toward(speed, throttle * 28.0, delta * (18.0 if throttle != 0 else 10.0))
+		active_car.set_meta("speed", speed)
+		active_car.rotate_y(steer * delta * clamp(abs(speed) / 7.0,0.0,1.6))
+		active_car.velocity = -active_car.global_transform.basis.z * speed
+		active_car.move_and_slide()
+		if player:
+			player.global_position = active_car.global_position + Vector3(0,1.0,0)
+			player.global_rotation.y = active_car.global_rotation.y
+	_update_hud()
+
+func _toggle_vehicle() -> void:
+	if active_car:
+		player.global_position = active_car.global_position + active_car.global_transform.basis.x * 2.2 + Vector3.UP
+		active_car = null
+		player.visible = true
+		return
+	var nearest: CharacterBody3D
+	var best := 5.5
+	for car in cars:
+		var d := player.global_position.distance_to(car.global_position)
+		if d < best:
+			best = d
+			nearest = car
+	if nearest:
+		active_car = nearest
+		player.visible = false
+		mission_stage = 1
