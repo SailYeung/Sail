@@ -1,0 +1,44 @@
+name: Generate Metro Police Blender Blockout
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Tools/Blender/generate_metro_blockout.py"
+      - ".github/workflows/generate-blender-blockout.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Python syntax
+        run: python3 -m py_compile Tools/Blender/generate_metro_blockout.py
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Generate city, districts, road graph and officer proxy
+        run: |
+          blender --background --python-exit-code 1 --python Tools/Blender/generate_metro_blockout.py
+          test -s Tools/Blender/Generated/MetroCity_Blockout.blend
+          test -s Tools/Blender/Generated/MetroCity_Blockout.glb
+          test -s Tools/Blender/Generated/RoadNetwork.json
+          test -s Tools/Blender/Generated/Officer_Proxy.glb
+          test "$(find Tools/Blender/Generated/Districts -name '*.glb' | wc -l)" -eq 9
+
+      - name: Upload generated assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: metro-police-blender-blockout
+          path: Tools/Blender/Generated/
+          if-no-files-found: error
+          retention-days: 14
