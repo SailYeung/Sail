@@ -46,7 +46,7 @@ namespace MetroPolice.Pursuit
 
         public bool StartPursuit(Transform suspectVehicle)
         {
-            if (State == PursuitState.Active)
+            if (State == PursuitState.Active || State == PursuitState.TargetStopped)
             {
                 Notify("A pursuit is already active.");
                 return false;
@@ -68,7 +68,12 @@ namespace MetroPolice.Pursuit
 
         private void Update()
         {
-            if (State != PursuitState.Active || targetVehicle == null || playerVehicle == null) return;
+            if (State != PursuitState.Active) return;
+            if (targetVehicle == null || playerVehicle == null)
+            {
+                TerminatePursuit("Visual target or player vehicle was lost.");
+                return;
+            }
 
             float distance = Vector3.Distance(playerVehicle.position, targetVehicle.position);
             float speed = targetBody != null ? targetBody.velocity.magnitude : 0f;
@@ -93,7 +98,7 @@ namespace MetroPolice.Pursuit
 
         public void ResumePursuit()
         {
-            if (State != PursuitState.TargetStopped) return;
+            if (State != PursuitState.TargetStopped || targetVehicle == null || playerVehicle == null) return;
             SetState(PursuitState.Active);
             Notify("Pursuit resumed.");
         }
