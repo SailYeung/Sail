@@ -1,7 +1,7 @@
 # METRO POLICE — World Scale and Streaming Plan
 
-## Current verified prototype size
-The current Blender blockout generator creates a compact test district with a ground footprint of **320 m × 260 m = 83,200 m² (0.0832 km²)**. This is a first-pass environment blockout for validating street layout, pedestrian space, building placement, lighting and asset scale. It is not the final open-world boundary.
+## Current procedural blockout size
+The generator defines each streaming sector as **320 m × 260 m = 83,200 m² (0.0832 km²)** and arranges nine sectors into a connected **960 m × 780 m = 0.7488 km²** blockout. This is a first-pass greybox, not a finished or runtime-validated open-world boundary. The sector footprint is a streaming unit, not the size of the entire game world.
 
 ## Final world scope
 The final city boundary is intentionally **not fixed yet**. Do not treat the prototype footprint as the complete game map, and do not silently hard-code a final city size before driving, navigation, streaming and Android performance tests.
