@@ -48,7 +48,7 @@ namespace MetroPolice.Traffic
             if (routeFinished || waypoints == null || waypoints.Count == 0) return;
             AdvanceWaypointIfReached();
 
-            bool mustStop = ShouldStopAtSignal(out float distanceToLine);
+            bool mustStop = ShouldStopAtSignal();
             float targetSpeed = mustStop ? 0f : cruiseSpeed;
             float rate = targetSpeed < currentSpeed ? acceleration * 2.5f : acceleration;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * Time.fixedDeltaTime);
@@ -85,9 +85,9 @@ namespace MetroPolice.Traffic
             waypointIndex = next;
         }
 
-        private bool ShouldStopAtSignal(out float nearestDistance)
+        private bool ShouldStopAtSignal()
         {
-            nearestDistance = float.PositiveInfinity;
+            float nearestDistance = float.PositiveInfinity;
             Vector3 origin = body.position + Vector3.up * 0.7f;
             bool shouldStop = false;
 
@@ -95,6 +95,7 @@ namespace MetroPolice.Traffic
             foreach (TrafficStopLine line in cachedStopLines)
             {
                 if (line == null || line.Signal == null) continue;
+                if ((stopLineLayer.value & (1 << line.gameObject.layer)) == 0) continue;
                 Vector3 offset = line.transform.position - origin;
                 float distance = offset.magnitude;
                 if (distance > Mathf.Min(signalLookAhead, line.DetectionRadius) ||
