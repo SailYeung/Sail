@@ -20,6 +20,7 @@ var siren_enabled := false
 var police_light_left: MeshInstance3D
 var police_light_right: MeshInstance3D
 var siren_clock := 0.0
+var stopped_car_checked := false
 
 func _ready() -> void:
 	_setup_environment()
@@ -145,7 +146,8 @@ func _spawn_car(pos: Vector3, color_index: int) -> void:
 	car.set_meta("is_police", color_index == 3)
 	car.set_meta("ai_traffic", color_index != 3)
 	car.set_meta("stopped", false)
-	car.set_meta("cruise_speed", 5.0 + float(color_index) * 1.5)
+	car.set_meta("cruise_speed", 5.0 + float(color_index) * 2.0)
+	car.set_meta("speeding", color_index == 2)
 	add_child(car)
 	var colors := [Color(0.75,0.12,0.08), Color(0.08,0.2,0.65), Color(0.82,0.72,0.18), Color(0.08,0.09,0.11)]
 	var body := MeshInstance3D.new()
@@ -221,6 +223,7 @@ func _build_hud() -> void:
 	_add_touch_button("警灯", Vector2(-250, -278), "siren")
 	_add_touch_button("电台", Vector2(-250, -205), "radio")
 	_add_touch_button("拦停", Vector2(-250, -132), "traffic_stop")
+	_add_touch_button("罚单", Vector2(-330, -59), "ticket")
 	_add_touch_button("查验", Vector2(-330, -132), "check")
 	_add_touch_button("逮捕", Vector2(-250, -59), "arrest")
 
@@ -248,6 +251,8 @@ func _add_touch_button(label_text: String, offset: Vector2, action: String) -> v
 		b.pressed.connect(_start_traffic_stop)
 	elif action == "check":
 		b.pressed.connect(_check_nearby)
+	elif action == "ticket":
+		b.pressed.connect(_issue_ticket)
 	elif action == "arrest":
 		b.pressed.connect(_arrest_nearby)
 	elif action == "interact":
@@ -355,11 +360,43 @@ func _start_traffic_stop() -> void:
 	if nearest_car:
 		traffic_stop_active = true
 		stopped_car = nearest_car
+		stopped_car_checked = false
 		stopped_car.set_meta("stopped", true)
 		stopped_car.set_meta("speed", 0.0)
 		dispatch_message = "交通拦查：目标车辆已停车。靠近驾驶员后点击「查验」。"
 	else:
 		dispatch_message = "电台：附近没有可拦查车辆，请靠近道路上的车辆。"
+
+
+func _check_stopped_vehicle() -> void:
+	if not traffic_stop_active or not is_instance_valid(stopped_car):
+		dispatch_message = "查验：请先使用「拦停」截停一辆民用车辆。"
+		return
+	if player.global_position.distance_to(stopped_car.global_position) > 8.0:
+		dispatch_message = "查验：请走近被拦停车辆的驾驶位。"
+		return
+	stopped_car_checked = true
+	if stopped_car.get_meta("speeding", false):
+		dispatch_message = "车辆查询：发现超速记录，可以点击「罚单」开具罚单。"
+	else:
+		dispatch_message = "车辆查询：未发现超速记录，请礼貌提醒后放行。"
+
+func _issue_ticket() -> void:
+	if not traffic_stop_active or not is_instance_valid(stopped_car):
+		dispatch_message = "罚单：当前没有正在处理的拦停车辆。"
+		return
+	if not stopped_car_checked:
+		dispatch_message = "罚单：请先靠近车辆并点击「查验」。"
+		return
+	if stopped_car.get_meta("speeding", false):
+		cash += 100
+		dispatch_message = "执法记录：超速罚单已开具，获得 $100。车辆已放行。"
+	else:
+		dispatch_message = "执法记录：没有发现可处罚的违规，请放行车辆。"
+	stopped_car.set_meta("stopped", false)
+	traffic_stop_active = false
+	stopped_car = null
+	stopped_car_checked = false
 
 func _nearest_civilian(max_distance: float) -> Node3D:
 	var nearest: Node3D
@@ -377,6 +414,9 @@ func _check_nearby() -> void:
 	var nearest := _nearest_civilian(5.0)
 	if not nearest:
 		dispatch_message = "查验：请靠近行人或驾驶员。"
+		return
+	if traffic_stop_active and is_instance_valid(stopped_car) and player.global_position.distance_to(stopped_car.global_position) <= 8.0:
+		_check_stopped_vehicle()
 		return
 	nearest.set_meta("checked", true)
 	checked_civilian = nearest
