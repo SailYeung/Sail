@@ -24,11 +24,11 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
 
       - name: Generate city, districts, road graph and officer proxy
         run: |
-          blender --background --python-exit-code 1 --python Tools/Blender/generate_metro_blockout.py
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python-exit-code 1 --python Tools/Blender/generate_metro_blockout.py
           test -s Tools/Blender/Generated/MetroCity_Blockout.blend
           test -s Tools/Blender/Generated/MetroCity_Blockout.glb
           test -s Tools/Blender/Generated/RoadNetwork.json
