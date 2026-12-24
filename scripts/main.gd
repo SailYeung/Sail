@@ -13,6 +13,10 @@ var mission_stage := 0
 var civilians: Array[Node3D] = []
 var traffic_stop_active := false
 var dispatch_message := "单位 1-ADAM-12：待命中"
+var siren_enabled := false
+var police_light_left: MeshInstance3D
+var police_light_right: MeshInstance3D
+var siren_clock := 0.0
 
 func _ready() -> void:
 	_setup_environment()
@@ -97,7 +101,7 @@ func _build_city() -> void:
 	# Coastal water and sandy edge
 	_box(self, Vector3(110, 0.35, 520), Vector3(265, -0.15, 0), _mat(Color(0.04,0.36,0.55),0.22,0.18), false)
 	_box(self, Vector3(16, 0.12, 520), Vector3(205, -0.05, 0), _mat(Color(0.83,0.72,0.52)), false)
-	_spawn_car(Vector3(4, 0.7, 9), 0)
+	_spawn_car(Vector3(2, 0.7, 4), 3)
 	_spawn_car(Vector3(-15, 0.7, -18), 1)
 	_spawn_car(Vector3(62, 0.7, 15), 2)
 	_spawn_civilian(Vector3(12, 0, 17), Color(0.55,0.24,0.16))
@@ -136,7 +140,7 @@ func _spawn_car(pos: Vector3, color_index: int) -> void:
 	car.position = pos
 	car.set_meta("speed", 0.0)
 	add_child(car)
-	var colors := [Color(0.75,0.12,0.08), Color(0.08,0.2,0.65), Color(0.82,0.72,0.18)]
+	var colors := [Color(0.75,0.12,0.08), Color(0.08,0.2,0.65), Color(0.82,0.72,0.18), Color(0.08,0.09,0.11)]
 	var body := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(2.2,0.85,4.2)
@@ -151,6 +155,28 @@ func _spawn_car(pos: Vector3, color_index: int) -> void:
 	cabin.material_override = _mat(Color(0.12,0.2,0.25),0.18,0.2)
 	cabin.position = Vector3(0,1.25,-0.25)
 	car.add_child(cabin)
+	if color_index == 3:
+		var lightbar := MeshInstance3D.new()
+		var bar_mesh := BoxMesh.new()
+		bar_mesh.size = Vector3(1.25, 0.16, 0.32)
+		lightbar.mesh = bar_mesh
+		lightbar.position = Vector3(0, 1.68, -0.25)
+		lightbar.material_override = _mat(Color(0.12,0.14,0.18),0.3)
+		car.add_child(lightbar)
+		police_light_left = MeshInstance3D.new()
+		var red_mesh := BoxMesh.new()
+		red_mesh.size = Vector3(0.48,0.2,0.3)
+		police_light_left.mesh = red_mesh
+		police_light_left.position = Vector3(-0.31,1.7,-0.25)
+		police_light_left.material_override = _mat(Color(0.9,0.02,0.015),0.25)
+		car.add_child(police_light_left)
+		police_light_right = MeshInstance3D.new()
+		var blue_mesh := BoxMesh.new()
+		blue_mesh.size = Vector3(0.48,0.2,0.3)
+		police_light_right.mesh = blue_mesh
+		police_light_right.position = Vector3(0.31,1.7,-0.25)
+		police_light_right.material_override = _mat(Color(0.015,0.12,0.95),0.25)
+		car.add_child(police_light_right)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.2,1.4,4.2)
@@ -182,6 +208,7 @@ func _build_hud() -> void:
 	_add_touch_button("跑", Vector2(222, -178), "sprint")
 	_add_touch_button("跳", Vector2(-170, -132), "jump")
 	_add_touch_button("上车", Vector2(-170, -59), "interact")
+	_add_touch_button("警灯", Vector2(-250, -278), "siren")
 	_add_touch_button("电台", Vector2(-250, -205), "radio")
 	_add_touch_button("拦停", Vector2(-250, -132), "traffic_stop")
 	_add_touch_button("逮捕", Vector2(-250, -59), "arrest")
@@ -202,7 +229,9 @@ func _add_touch_button(label_text: String, offset: Vector2, action: String) -> v
 	b.modulate = Color(1, 1, 1, 0.94)
 	hud.add_child(b)
 	# Tap actions are called directly so they work reliably on touchscreens.
-	if action == "radio":
+	if action == "siren":
+		b.pressed.connect(_toggle_siren)
+	elif action == "radio":
 		b.pressed.connect(_radio_call)
 	elif action == "traffic_stop":
 		b.pressed.connect(_start_traffic_stop)
@@ -224,6 +253,13 @@ func _update_hud() -> void:
 		mission_label.text += "\n任务：按「电台」接收巡逻任务"
 
 func _process(delta: float) -> void:
+	if siren_enabled:
+		siren_clock += delta
+		var red_on := fmod(siren_clock, 0.5) < 0.25
+		if is_instance_valid(police_light_left):
+			police_light_left.visible = red_on
+		if is_instance_valid(police_light_right):
+			police_light_right.visible = not red_on
 	if Input.is_action_just_pressed("interact"):
 		_toggle_vehicle()
 	if active_car and is_instance_valid(active_car):
@@ -324,3 +360,13 @@ func _arrest_nearby() -> void:
 		dispatch_message = "处置完成：嫌疑人已控制，获得 $100。"
 	else:
 		dispatch_message = "请靠近驾驶员/行人再执行逮捕。"
+
+func _toggle_siren() -> void:
+	siren_enabled = not siren_enabled
+	if not police_light_left or not police_light_right:
+		dispatch_message = "电台：当前没有可用的巡逻警车灯组。"
+		siren_enabled = false
+		return
+	police_light_left.visible = siren_enabled
+	police_light_right.visible = siren_enabled
+	dispatch_message = "警灯与警笛已开启。" if siren_enabled else "警灯与警笛已关闭。"
