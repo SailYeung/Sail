@@ -23,7 +23,6 @@ The character movement control is a **single virtual joystick**, not a four-dire
 - Sprint remains a separate hold button.
 - In the Unity Editor, keyboard movement is only a fallback if no joystick reference is assigned; an assigned joystick takes priority.
 
-
 ## Upper-right minimap
 - Place a compact minimap in the **top-right safe area**, clear of the Android status/cutout region.
 - Use a circular or softly rounded RawImage with a Mask/RectMask2D and a subtle frame. The minimap must not intercept joystick/look input.
@@ -34,15 +33,22 @@ The character movement control is a **single virtual joystick**, not a four-dire
 - Tune Orthographic Size for the desired coverage (default 75 m half-height). Hide the map with SetMapVisible(false) when a full-screen interaction is open.
 - This controller supplies camera tracking and HUD texture hookup; it does not generate a baked 2D map, route navigation, waypoint markers or fog-of-war.
 
-
-### Minimap waypoint marker
+## Minimap waypoint marker
 - Add a waypoint marker RectTransform as a child of the minimap RawImage (or its masked content), with centered anchors and pivot.
 - Assign it to MobileMinimapController.waypointMarker. The marker is positioned from the target's world position and clamped to the map edge when the destination is outside the visible map area.
 - Call SetWaypoint(targetTransform) for a moving callout/mission target, SetWaypointPosition(worldPosition) for a fixed destination, and ClearWaypoint() when the objective is completed or cancelled.
 - The marker rotates toward the destination direction. Keep its visual footprint small so it does not obscure road detail.
 - This is a destination indicator only; it does not yet calculate a street-following route or turn-by-turn directions.
 
-
 ## Vehicle HUD switching
 
-Add `VehicleHudVisibilityController` to the HUD root. Assign `VehicleInteractionManager`, the enter and exit vehicle controls, and optional on-foot/driving control groups. It listens to `VehicleOccupancyChanged` and switches visibility automatically. Wire the enter/exit UI Buttons to `EnterVehicle()` and `ExitVehicle()` respectively; the controller only manages visibility and does not perform the interaction itself.
+Add VehicleHudVisibilityController to the HUD root. Assign VehicleInteractionManager, the enter and exit vehicle controls, and optional on-foot/driving control groups. It listens to VehicleOccupancyChanged and switches visibility automatically. Wire the enter/exit UI Buttons to EnterVehicle() and ExitVehicle() respectively; the controller only manages visibility and does not perform the interaction itself.
+
+## One-click graybox builder
+
+The editor script `Assets/Editor/MetroPolicePrototypeSceneBuilder.cs` adds the menu item **METRO POLICE → Build Graybox Prototype Scene**. It creates a simple street blockout, a capsule officer with CharacterController, a third-person camera rig, an EventSystem, and a landscape Canvas containing:
+- A single 360-degree movement joystick at bottom-left.
+- A right-side camera-look touch region.
+- A hold-to-sprint action button at bottom-right.
+
+The builder assigns the serialized references between these components and saves `Assets/Scenes/MetroPolice_Prototype.unity`. It is editor-only and does not run in a player build. The generated scene still needs in-Unity verification; the builder does not create the minimap, vehicle controls, police interaction UI or production art.
