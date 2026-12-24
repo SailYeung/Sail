@@ -29,6 +29,19 @@ jobs:
         run: npm install
       - name: Generate Android project
         run: npx cap add android
+      - name: Lock Android app to landscape
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          source = manifest.read_text()
+          marker = 'android:name=".MainActivity"'
+          if 'android:screenOrientation="landscape"' not in source:
+              if marker not in source:
+                  raise SystemExit('MainActivity declaration not found in AndroidManifest.xml')
+              source = source.replace(marker, marker + '\\n            android:screenOrientation="landscape"', 1)
+              manifest.write_text(source)
+          PY
       - name: Sync web assets
         run: npx cap sync android
       - name: Build debug APK
