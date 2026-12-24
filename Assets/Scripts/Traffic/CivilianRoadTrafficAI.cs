@@ -31,9 +31,24 @@ namespace MetroPolice.Traffic
         private bool stoppedForSignal;
         private bool routeFinished;
         private TrafficStopLine[] cachedStopLines;
+        private static readonly List<CivilianRoadTrafficAI> ActiveVehicles = new List<CivilianRoadTrafficAI>(64);
+        [Header("Vehicle following")]
+        [SerializeField, Min(1f)] private float minimumFollowingGap = 5f;
+        [SerializeField, Min(0.2f)] private float timeHeadway = 1.25f;
+        [SerializeField, Min(0.5f)] private float laneDetectionHalfWidth = 1.8f;
 
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
+
+        private void OnEnable()
+        {
+            if (!ActiveVehicles.Contains(this)) ActiveVehicles.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveVehicles.Remove(this);
+        }
 
         private void Awake()
         {
@@ -50,11 +65,12 @@ namespace MetroPolice.Traffic
             if (routeFinished) return;
 
             bool mustStop = ShouldStopAtSignal();
-            float targetSpeed = mustStop ? 0f : cruiseSpeed;
-            float rate = targetSpeed < currentSpeed ? acceleration * 2.5f : acceleration;
+            float targetSpeed = mustStop ? 0f : GetFollowingSpeedLimit();
+            bool followingBrake = targetSpeed < cruiseSpeed - 0.1f;
+            float rate = targetSpeed < currentSpeed ? acceleration * 3f : acceleration;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * Time.fixedDeltaTime);
             stoppedForSignal = mustStop && currentSpeed <= 0.15f;
-            SetBrakeLights(mustStop);
+            SetBrakeLights(mustStop || followingBrake);
 
             if (currentSpeed <= 0.01f) return;
             Transform target = waypoints[waypointIndex];
@@ -84,6 +100,39 @@ namespace MetroPolice.Traffic
                 next = 0;
             }
             waypointIndex = next;
+        }
+
+        private float GetFollowingSpeedLimit()
+        {
+            Vector3 forward = body.rotation * Vector3.forward;
+            Vector3 right = body.rotation * Vector3.right;
+            float nearestGap = float.PositiveInfinity;
+            CivilianRoadTrafficAI lead = null;
+
+            for (int i = 0; i < ActiveVehicles.Count; i++)
+            {
+                CivilianRoadTrafficAI other = ActiveVehicles[i];
+                if (other == null || other == this || !other.isActiveAndEnabled || other.body == null)
+                    continue;
+
+                Vector3 offset = other.body.position - body.position;
+                float longitudinal = Vector3.Dot(offset, forward);
+                if (longitudinal <= 0f || longitudinal >= nearestGap) continue;
+                if (Mathf.Abs(Vector3.Dot(offset, right)) > laneDetectionHalfWidth) continue;
+                if (Vector3.Dot(forward, other.body.rotation * Vector3.forward) < 0.65f) continue;
+
+                nearestGap = longitudinal;
+                lead = other;
+            }
+
+            if (lead == null) return cruiseSpeed;
+            if (nearestGap <= minimumFollowingGap * 0.65f) return 0f;
+
+            float desiredGap = minimumFollowingGap + currentSpeed * timeHeadway;
+            float gapSpeed = lead.currentSpeed +
+                Mathf.Max(0f, nearestGap - minimumFollowingGap) / Mathf.Max(0.2f, timeHeadway);
+            if (nearestGap < desiredGap) gapSpeed = Mathf.Min(gapSpeed, lead.currentSpeed);
+            return Mathf.Clamp(gapSpeed, 0f, cruiseSpeed);
         }
 
         private bool ShouldStopAtSignal()
