@@ -76,8 +76,7 @@ namespace MetroPolice.EditorTools
             AddActionState(machine, locomotion, "HandsUp", handsUp, "HandsUp");
 
             var prefabPath = "Assets/Generated/Prefabs/Officer_Proxy.prefab";
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (prefab != null)
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null)
             {
                 var root = PrefabUtility.LoadPrefabContents(prefabPath);
                 var animator = root.GetComponent<Animator>();
