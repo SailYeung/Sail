@@ -1,6 +1,6 @@
 # METRO POLICE procedural blockout generator
 # Run: blender -b --python generate_metro_blockout.py
-# Outputs: Generated/MetroCity_Blockout.blend, MetroCity_Blockout.glb, Officer_Proportion_Proxy.glb
+# Outputs: Generated/MetroCity_Blockout.blend, MetroCity_Blockout.glb, Officer_Rigged_Proxy.glb
 import bpy, math, os
 from mathutils import Vector
 
@@ -152,6 +152,10 @@ def build_officer_proxy():
         add(ellipsoid("Elbow "+label,(side*0.34,0,1.18),(0.065,0.065,0.065),DARK))
         add(tapered_limb("Forearm "+label,(side*0.34,0,1.17),(side*0.35,-0.02,0.94),0.065,0.045,DARK))
         add(ellipsoid("Hand "+label,(side*0.35,-0.035,0.90),(0.05,0.035,0.075),SKIN))
+        for finger in range(4):
+            fx=side*(0.322+finger*0.018); z0=0.885-abs(1.5-finger)*0.006
+            add(tapered_limb("Finger %d %s"%(finger+1,label),(fx,-0.045,z0),(fx,-0.05,z0-0.065),0.010,0.007,SKIN))
+        add(tapered_limb("Thumb "+label,(side*0.305,-0.04,0.91),(side*0.275,-0.05,0.855),0.014,0.009,SKIN))
         add(ellipsoid("Thigh "+label,(side*0.105,0,0.72),(0.105,0.115,0.24),DARK))
         add(ellipsoid("Knee "+label,(side*0.105,0,0.48),(0.075,0.085,0.085),DARK))
         add(tapered_limb("Lower leg "+label,(side*0.105,0,0.46),(side*0.105,0,0.15),0.075,0.055,DARK))
@@ -188,10 +192,19 @@ def build_officer_proxy():
             ("UpperArm."+label,(side*0.265,0,1.48),(side*0.34,0,1.18),"Shoulder."+label),
             ("LowerArm."+label,(side*0.34,0,1.18),(side*0.35,-0.02,0.94),"UpperArm."+label),
             ("Hand."+label,(side*0.35,-0.02,0.94),(side*0.35,-0.04,0.84),"LowerArm."+label),
+            ("Thumb.01."+label,(side*0.305,-0.04,0.91),(side*0.275,-0.05,0.855),"Hand."+label),
+            ("Thumb.02."+label,(side*0.275,-0.05,0.855),(side*0.26,-0.05,0.83),"Thumb.01."+label),
             ("UpperLeg."+label,(side*0.10,0,0.90),(side*0.105,0,0.48),"Hips"),
             ("LowerLeg."+label,(side*0.105,0,0.48),(side*0.105,0,0.15),"UpperLeg."+label),
             ("Foot."+label,(side*0.105,0,0.15),(side*0.105,-0.16,0.07),"LowerLeg."+label),
         ]
+    specs += [("Jaw",(0,-0.005,1.70),(0,-0.035,1.64),"Head"),("Eye.L",(-0.045,-0.085,1.755),(-0.045,-0.12,1.755),"Head"),("Eye.R",(0.045,-0.085,1.755),(0.045,-0.12,1.755),"Head")]
+    for side,label in [(-1,"L"),(1,"R")]:
+        for finger in range(4):
+            x=side*(0.322+finger*0.018); z=0.885-abs(1.5-finger)*0.006; parent="Hand."+label
+            for segment in range(2):
+                name="Finger%d.%02d.%s"%(finger+1,segment+1,label); z1=z-segment*0.032; z2=z-(segment+1)*0.032
+                specs.append((name,(x,-0.045,z1),(x,-0.05,z2),parent)); parent=name
     bones={}
     for name,head,tail,parent in specs:
         bone=arm_data.edit_bones.new(name)
@@ -230,6 +243,6 @@ city_objects=list(bpy.context.scene.objects)
 export_selected(os.path.join(OUT,"MetroCity_Blockout.glb"),city_objects)
 # Keep city in blend, create and export separate officer proxy.
 officer=build_officer_proxy()
-export_selected(os.path.join(OUT,"Officer_Proxy.glb"),[officer])
+export_selected(os.path.join(OUT,"Officer_Proxy.glb"),[officer,officer.parent])
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"MetroCity_Blockout.blend"))
 print("METRO POLICE blockout generated in: "+OUT)
