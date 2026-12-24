@@ -11,19 +11,19 @@ namespace MetroPolice.Vehicles
     {
         [SerializeField] private VehicleInteractionManager interaction;
         [SerializeField] private PoliceVehicleController vehicle;
-        [SerializeField] private MobileActionButton enterExitButton;
+        [SerializeField] private MobileActionButton enterButton;
+        [SerializeField] private MobileActionButton exitButton;
         [SerializeField] private MobileActionButton lightsButton;
         [SerializeField] private MobileActionButton sirenButton;
 
         private void Update()
         {
-            if (enterExitButton != null && enterExitButton.WasPressedThisFrame)
+            if (interaction != null)
             {
-                if (interaction != null)
-                {
-                    if (interaction.IsInVehicle) interaction.ExitVehicle();
-                    else interaction.EnterVehicle();
-                }
+                if (!interaction.IsInVehicle && enterButton != null && enterButton.WasPressedThisFrame)
+                    interaction.EnterVehicle();
+                else if (interaction.IsInVehicle && exitButton != null && exitButton.WasPressedThisFrame)
+                    interaction.ExitVehicle();
             }
             if (vehicle == null || interaction == null || !interaction.IsInVehicle) return;
             if (lightsButton != null && lightsButton.WasPressedThisFrame) vehicle.ToggleEmergencyLights();
