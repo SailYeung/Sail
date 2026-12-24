@@ -29,6 +29,8 @@ namespace MetroPolice.Traffic
         private int waypointIndex;
         private float currentSpeed;
         private bool stoppedForSignal;
+        private bool routeFinished;
+        private TrafficStopLine[] cachedStopLines;
 
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
@@ -38,11 +40,12 @@ namespace MetroPolice.Traffic
             body = GetComponent<Rigidbody>();
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            RefreshStopLines();
         }
 
         private void FixedUpdate()
         {
-            if (waypoints == null || waypoints.Count == 0) return;
+            if (routeFinished || waypoints == null || waypoints.Count == 0) return;
             AdvanceWaypointIfReached();
 
             bool mustStop = ShouldStopAtSignal(out float distanceToLine);
@@ -76,7 +79,7 @@ namespace MetroPolice.Traffic
             int next = waypointIndex + 1;
             if (next >= waypoints.Count)
             {
-                if (!loopRoute) { currentSpeed = 0f; return; }
+                if (!loopRoute) { currentSpeed = 0f; routeFinished = true; return; }
                 next = 0;
             }
             waypointIndex = next;
@@ -86,10 +89,10 @@ namespace MetroPolice.Traffic
         {
             nearestDistance = float.PositiveInfinity;
             Vector3 origin = body.position + Vector3.up * 0.7f;
-            TrafficStopLine[] lines = FindObjectsByType<TrafficStopLine>(FindObjectsSortMode.None);
             bool shouldStop = false;
 
-            foreach (TrafficStopLine line in lines)
+            if (cachedStopLines == null) RefreshStopLines();
+            foreach (TrafficStopLine line in cachedStopLines)
             {
                 if (line == null || line.Signal == null) continue;
                 Vector3 offset = line.transform.position - origin;
@@ -110,6 +113,11 @@ namespace MetroPolice.Traffic
                 (2f * Mathf.Max(0.5f, acceleration * 2.5f)) + 2f;
         }
 
+        public void RefreshStopLines()
+        {
+            cachedStopLines = FindObjectsOfType<TrafficStopLine>();
+        }
+
         private void SetBrakeLights(bool enabledNow)
         {
             if (brakeLights == null) return;
@@ -124,6 +132,7 @@ namespace MetroPolice.Traffic
                 for (int i = 0; i < route.Count; i++)
                     if (route[i] != null) waypoints.Add(route[i]);
             waypointIndex = 0;
+            routeFinished = false;
             loopRoute = loop;
         }
 
