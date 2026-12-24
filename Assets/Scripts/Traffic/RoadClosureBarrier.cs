@@ -11,6 +11,7 @@ namespace MetroPolice.Traffic
     public sealed class RoadClosureBarrier : MonoBehaviour
     {
         private static readonly List<RoadClosureBarrier> Active = new List<RoadClosureBarrier>();
+        public static int Revision { get; private set; }
         [SerializeField, Min(0.5f)] private float trafficDetectionRadius = 3.5f;
         [SerializeField, Min(0.5f)] private float detectionDistance = 32f;
 
@@ -40,11 +41,11 @@ namespace MetroPolice.Traffic
 
         private void OnEnable()
         {
-            if (!Active.Contains(this)) Active.Add(this);
+            if (!Active.Contains(this)) { Active.Add(this); Revision++; }
         }
 
-        private void OnDisable() { Active.Remove(this); }
-        private void OnDestroy() { Active.Remove(this); }
+        private void OnDisable() { if (Active.Remove(this)) Revision++; }
+        private void OnDestroy() { if (Active.Remove(this)) Revision++; }
 
         private void OnDrawGizmosSelected()
         {
