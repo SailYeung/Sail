@@ -250,7 +250,7 @@ namespace MetroPolice.EditorTools
             playerSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             CreateMinimap(canvas.transform, player.transform);
-            CreatePatrolVehicle(canvas.transform, player, cameraRig, joystickLogic, sprint.GetComponent<MobileActionButton>());
+            CreatePatrolVehicle(canvas.transform, player, cameraRig);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -309,7 +309,7 @@ namespace MetroPolice.EditorTools
         }
 
         private static void CreatePatrolVehicle(Transform canvas, GameObject player,
-            ThirdPersonCameraRig cameraRig, MobileJoystick steering, MobileActionButton sprint)
+            ThirdPersonCameraRig cameraRig)
         {
             var footGroup = new GameObject("OnFootControls", typeof(RectTransform));
             footGroup.transform.SetParent(canvas, false);
@@ -368,7 +368,7 @@ namespace MetroPolice.EditorTools
                 wheel.GetComponent<Renderer>().sharedMaterial = CreateMaterial(dark);
             }
 
-            var lightBar = CreateVehiclePart("EmergencyLightBar", car.transform,
+            CreateVehiclePart("EmergencyLightBar", car.transform,
                 new Vector3(0f, 1.9f, -0.15f), new Vector3(1.1f, 0.12f, 0.28f), dark);
             var red = CreateEmergencyLamp("RedEmergencyLamp", car.transform,
                 new Vector3(-0.32f, 2.0f, -0.15f), new Color(1f, 0.04f, 0.03f));
