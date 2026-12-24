@@ -384,9 +384,19 @@ namespace MetroPolice.EditorTools
             firstPerson.transform.SetParent(car.transform, false);
             firstPerson.transform.localPosition = new Vector3(0f, 1.55f, 0.45f);
 
+            var vehicleSteering = CreatePanel("VehicleSteeringJoystick", drivingGroup.transform,
+                new Vector2(0.14f, 0.22f), new Vector2(220f, 220f), new Color(0.08f, 0.1f, 0.12f, 0.58f));
+            var vehicleSteeringHandle = CreatePanel("VehicleSteeringHandle", vehicleSteering.transform,
+                new Vector2(0.5f, 0.5f), new Vector2(90f, 90f), new Color(0.8f, 0.84f, 0.88f, 0.8f));
+            var vehicleSteeringLogic = vehicleSteering.AddComponent<MobileJoystick>();
+            var vehicleSteeringSerialized = new SerializedObject(vehicleSteeringLogic);
+            vehicleSteeringSerialized.FindProperty("background").objectReferenceValue = vehicleSteering.GetComponent<RectTransform>();
+            vehicleSteeringSerialized.FindProperty("handle").objectReferenceValue = vehicleSteeringHandle.GetComponent<RectTransform>();
+            vehicleSteeringSerialized.ApplyModifiedPropertiesWithoutUndo();
+
             var vehicleController = car.AddComponent<MetroPolice.Vehicles.PoliceVehicleController>();
             var vehicleSerialized = new SerializedObject(vehicleController);
-            vehicleSerialized.FindProperty("steeringJoystick").objectReferenceValue = steering;
+            vehicleSerialized.FindProperty("steeringJoystick").objectReferenceValue = vehicleSteeringLogic;
             vehicleSerialized.FindProperty("throttleButton").objectReferenceValue =
                 CreateVehicleButton("ThrottleButton", drivingGroup.transform, new Vector2(0.88f, 0.25f),
                     new Vector2(150f, 130f), "GAS").GetComponent<MobileActionButton>();
@@ -484,7 +494,7 @@ namespace MetroPolice.EditorTools
             light.type = LightType.Point;
             light.color = color;
             light.range = 7f;
-            light.intensity = 0f;
+            light.intensity = 5f;
             light.enabled = false;
             return light;
         }
