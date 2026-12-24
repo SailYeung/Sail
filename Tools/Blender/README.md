@@ -16,7 +16,7 @@ The script writes files to Tools/Blender/Generated:
 - RoadNetwork.json — curved road centreline waypoint graph with intersection links.
 - MetroCity_Blockout.glb — combined city blockout export.
 - Districts/District_0_0.glb through District_2_2.glb — nine first-pass district exports for separate Unity import.
-- Officer_Rigged_Proxy.glb — rigged anatomical officer proxy (not final character art).
+- Officer_Proxy.glb — rigged anatomical officer proxy (not final character art).
 
 Open the .blend file in Blender to inspect and edit the generated scene. Import the GLB files into Unity using the normal Assets import workflow.
 
@@ -54,10 +54,17 @@ The officer generator now adds separate proxy finger/thumb geometry, two-segment
 
 
 ## Generated road navigation data
-The generator writes `Generated/RoadNetwork.json`. It samples curved road centre-lines, splits crossing road segments at detected intersections, and stores bidirectional waypoint connections. Import this JSON as a Unity `TextAsset`, assign it to `RoadNavigationGraph.roadNetworkJson`, and keep the graph component at the same world origin as the generated map. `maximumSnapDistance` rejects route requests too far from the road network. Validate intersection topology and route output in Unity before relying on it for traffic or dispatch navigation.
+The generator writes `Generated/RoadNetwork.json`. It samples curved road centre-lines, splits crossing road segments at detected intersections, and stores directional waypoint connections (reciprocal links for two-way roads, one-direction links for one-way roads) and a turnRestrictions array. Import this JSON as a Unity `TextAsset`, assign it to `RoadNavigationGraph.roadNetworkJson`, and keep the graph component at the same world origin as the generated map. `maximumSnapDistance` rejects route requests too far from the road network. Validate intersection topology and route output in Unity before relying on it for traffic or dispatch navigation.
 
 ## District exports
 The generator also writes nine district GLBs under `Generated/Districts/`, using the same 320 m × 260 m district grid as the runtime chunk streamer. Objects whose world-space bounds intersect a district are included in that district export. This is an initial partitioning pass: long road/sidewalk meshes can be duplicated in neighboring exports and are not clipped at district borders. Check seams and remove duplicate geometry or replace these exports with properly clipped modular road segments before production. The script has not yet been run in a Blender environment as part of this repository workflow.
 
 ## Connected city blockout
 The current generator creates a 3 × 3 layout of adjacent 320 m × 260 m districts (960 m × 780 m total). Major road coordinates are calculated in shared world space and continue across district edges. This is still a dense visual blockout; validate geometry, navigation, collision and performance in Blender/Unity before treating it as a playable map.
+
+
+## Automated generation
+
+The repository includes `.github/workflows/generate-blender-blockout.yml`. It installs Blender on an Ubuntu runner, executes the generator, checks that the combined scene, nine district GLBs, officer proxy and road graph exist, validates the road graph JSON, then uploads all generated files as the `metro-police-blender-blockout` workflow artifact. Trigger it from GitHub Actions with **Run workflow**, or update the generator/workflow files to trigger the path-based push workflow. Generated binaries are artifacts, not committed source files.
+
+The road graph validator is `Tools/Blender/validate_road_network.py`. It checks JSON structure, finite coordinates, valid directed connections and valid turn-restriction node triples. It does not validate driveability, NavMesh, lane geometry or grade-separated intersections.
