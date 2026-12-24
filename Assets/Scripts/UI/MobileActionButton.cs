@@ -17,5 +17,11 @@ namespace MetroPolice.UI
         public void OnPointerUp(PointerEventData eventData) => IsPressed = false;
 
         private void LateUpdate() => WasPressedThisFrame = false;
+
+        private void OnDisable()
+        {
+            IsPressed = false;
+            WasPressedThisFrame = false;
+        }
     }
 }
