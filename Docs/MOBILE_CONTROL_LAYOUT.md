@@ -33,3 +33,11 @@ The character movement control is a **single virtual joystick**, not a four-dire
 - Start with a 256 x 256 RenderTexture and profile GPU cost on the target Android device.
 - Tune Orthographic Size for the desired coverage (default 75 m half-height). Hide the map with SetMapVisible(false) when a full-screen interaction is open.
 - This controller supplies camera tracking and HUD texture hookup; it does not generate a baked 2D map, route navigation, waypoint markers or fog-of-war.
+
+
+### Minimap waypoint marker
+- Add a waypoint marker RectTransform as a child of the minimap RawImage (or its masked content), with centered anchors and pivot.
+- Assign it to MobileMinimapController.waypointMarker. The marker is positioned from the target's world position and clamped to the map edge when the destination is outside the visible map area.
+- Call SetWaypoint(targetTransform) for a moving callout/mission target, SetWaypointPosition(worldPosition) for a fixed destination, and ClearWaypoint() when the objective is completed or cancelled.
+- The marker rotates toward the destination direction. Keep its visual footprint small so it does not obscure road detail.
+- This is a destination indicator only; it does not yet calculate a street-following route or turn-by-turn directions.
