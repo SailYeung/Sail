@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using MetroPolice.Navigation;
+using MetroPolice.Vehicles;
 
 namespace MetroPolice.Traffic
 {
@@ -44,6 +45,9 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(1f)] private float minimumFollowingGap = 5f;
         [SerializeField, Min(0.2f)] private float timeHeadway = 1.25f;
         [SerializeField, Min(0.5f)] private float laneDetectionHalfWidth = 1.8f;
+        [SerializeField, Min(2f)] private float policeSlowdownDistance = 24f;
+        [SerializeField, Min(0.5f)] private float policeCrawlSpeed = 3f;
+        [SerializeField, Min(1f)] private float policeStopDistance = 4f;
 
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
@@ -215,14 +219,41 @@ namespace MetroPolice.Traffic
                 lead = other;
             }
 
-            if (lead == null) return cruiseSpeed;
+            if (lead == null) return GetPoliceAwareSpeedLimit();
             if (nearestGap <= minimumFollowingGap * 0.65f) return 0f;
 
             float desiredGap = minimumFollowingGap + currentSpeed * timeHeadway;
             float gapSpeed = lead.currentSpeed +
                 Mathf.Max(0f, nearestGap - minimumFollowingGap) / Mathf.Max(0.2f, timeHeadway);
             if (nearestGap < desiredGap) gapSpeed = Mathf.Min(gapSpeed, lead.currentSpeed);
-            return Mathf.Clamp(gapSpeed, 0f, cruiseSpeed);
+            return Mathf.Min(Mathf.Clamp(gapSpeed, 0f, cruiseSpeed), GetPoliceAwareSpeedLimit());
+        }
+
+        private float GetPoliceAwareSpeedLimit()
+        {
+            float targetSpeed = cruiseSpeed;
+            Vector3 forward = body.rotation * Vector3.forward;
+            Vector3 right = body.rotation * Vector3.right;
+            IReadOnlyList<PoliceVehicleController> patrolVehicles =
+                PoliceVehicleController.ActivePatrolVehicles;
+
+            for (int i = 0; i < patrolVehicles.Count; i++)
+            {
+                PoliceVehicleController patrol = patrolVehicles[i];
+                if (patrol == null || !patrol.isActiveAndEnabled) continue;
+                Vector3 offset = patrol.transform.position - body.position;
+                float longitudinal = Vector3.Dot(offset, forward);
+                if (longitudinal <= 0f || longitudinal > policeSlowdownDistance) continue;
+                if (Mathf.Abs(Vector3.Dot(offset, right)) > laneDetectionHalfWidth + 2f) continue;
+
+                if (longitudinal <= policeStopDistance) return 0f;
+                float speedCap = policeCrawlSpeed;
+                if (patrol.IsSirenOn || patrol.AreEmergencyLightsOn)
+                    speedCap = Mathf.Min(speedCap, 2f);
+                float blend = Mathf.InverseLerp(policeStopDistance, policeSlowdownDistance, longitudinal);
+                targetSpeed = Mathf.Min(targetSpeed, Mathf.Lerp(speedCap, cruiseSpeed, blend));
+            }
+            return targetSpeed;
         }
 
         private bool ShouldStopAtSignal()
