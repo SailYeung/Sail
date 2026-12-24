@@ -226,6 +226,63 @@ namespace MetroPolice.EditorTools
             playerSerialized.FindProperty("movementJoystick").objectReferenceValue = joystickLogic;
             playerSerialized.FindProperty("sprintButton").objectReferenceValue = sprint.GetComponent<MobileActionButton>();
             playerSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            CreateMinimap(canvas.transform, player.transform);
+        }
+
+        private static void CreateMinimap(Transform canvas, Transform player)
+        {
+            var mapObject = CreatePanel("MinimapDisplay", canvas, new Vector2(0.88f, 0.80f),
+                new Vector2(300f, 300f), new Color(0.08f, 0.10f, 0.12f, 1f));
+            var panelImage = mapObject.GetComponent<Image>();
+            Object.DestroyImmediate(panelImage);
+            var rawImage = mapObject.AddComponent<RawImage>();
+            rawImage.color = Color.white;
+            rawImage.raycastTarget = false;
+
+            var routeObject = new GameObject("MinimapRoute", typeof(RectTransform), typeof(CanvasRenderer));
+            routeObject.transform.SetParent(mapObject.transform, false);
+            var routeRect = routeObject.GetComponent<RectTransform>();
+            routeRect.anchorMin = Vector2.zero;
+            routeRect.anchorMax = Vector2.one;
+            routeRect.offsetMin = Vector2.zero;
+            routeRect.offsetMax = Vector2.zero;
+            var routeRenderer = routeObject.AddComponent<MinimapRouteRenderer>();
+
+            var playerMarker = CreatePanel("PlayerDirection", mapObject.transform,
+                new Vector2(0.5f, 0.5f), new Vector2(18f, 24f), new Color(0.2f, 0.85f, 1f, 1f));
+            playerMarker.GetComponent<RectTransform>().SetAsLastSibling();
+
+            var waypointMarker = CreatePanel("WaypointMarker", mapObject.transform,
+                new Vector2(0.5f, 0.5f), new Vector2(18f, 18f), new Color(1f, 0.72f, 0.12f, 1f));
+            waypointMarker.GetComponent<RectTransform>().SetAsLastSibling();
+
+            var cameraObject = new GameObject("MinimapCamera");
+            var mapCamera = cameraObject.AddComponent<Camera>();
+            mapCamera.orthographic = true;
+            mapCamera.orthographicSize = 75f;
+            mapCamera.clearFlags = CameraClearFlags.SolidColor;
+            mapCamera.backgroundColor = new Color(0.10f, 0.13f, 0.15f, 1f);
+            mapCamera.cullingMask = ~(1 << 2);
+            mapCamera.depth = -2f;
+            var texture = new RenderTexture(512, 512, 16, RenderTextureFormat.ARGB32)
+            {
+                name = "METRO_POLICE_Minimap_RT",
+                useMipMap = false,
+                autoGenerateMips = false
+            };
+            texture.Create();
+            mapCamera.targetTexture = texture;
+
+            var minimap = mapObject.AddComponent<MobileMinimapController>();
+            var serialized = new SerializedObject(minimap);
+            serialized.FindProperty("player").objectReferenceValue = player;
+            serialized.FindProperty("minimapCamera").objectReferenceValue = mapCamera;
+            serialized.FindProperty("mapDisplay").objectReferenceValue = rawImage;
+            serialized.FindProperty("playerMarker").objectReferenceValue = playerMarker.GetComponent<RectTransform>();
+            serialized.FindProperty("waypointMarker").objectReferenceValue = waypointMarker.GetComponent<RectTransform>();
+            serialized.FindProperty("routeRenderer").objectReferenceValue = routeRenderer;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static GameObject CreatePanel(string name, Transform parent, Vector2 anchor, Vector2 size, Color color)
