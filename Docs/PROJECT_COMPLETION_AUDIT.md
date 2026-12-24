@@ -10,7 +10,7 @@ This audit distinguishes committed source code from assets and runtime work that
 |---|---|---|
 | Player movement | 360-degree mobile joystick, sprint hook, CharacterController movement | Bind in a Unity scene; tune on touch hardware |
 | Camera | Third-person follow, first-person target mode, look input, camera obstruction SphereCast | Assign camera targets and collision layers; test vehicle/door transitions |
-| Patrol vehicle | Rigidbody driving, steering/throttle/brake hooks, emergency lights and siren | Vehicle model, wheel visuals, audio, mobile HUD and handling tests |
+| Patrol vehicle | Rigidbody sedan proxy, steering/throttle/brake/handbrake touch controls, alternating emergency lights, synthesized siren, enter/exit and camera target switching | Replace proxy with production vehicle, wheel/suspension physics, audio, handling tests and target-device tuning |
 | Traffic stop | Stop procedure state machine, civilian driver profile, stop signal and driver interaction flow | Scene references, UI feedback, NPC animation and end-to-end play test |
 | MDT | Fictional plate/license/name lookup | Populate game records and build MDT screen |
 | Suspects | Command/state machine, detention, escort and transport state | Animator clips, NavMesh, vehicle seat and station scene setup |
@@ -21,7 +21,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | Roadblocks | Two-cone placement, solid closure volume, minimap markers and route detours | Prefab/collider layers, placement UI, road graph validation and gameplay testing |
 | Signals | Two-axis signal phases and emergency pre-emption with yellow/all-red clearance | Assign signal heads and test curved approaches, multiple intersections and emergency routes |
 | World streaming | Additive district scene streamer | Actual Unity district scenes, Build Profiles, seam checks and memory profiling |
-| Animation bridge | Shared Mecanim parameter driver for movement and suspect states | Real humanoid Avatar, Animator Controller and animation clips |
+| Animation bridge | Shared Mecanim parameter driver plus editor-generated placeholder idle/walk/run/hands-up/kneel/detained/escorted clips and Speed blend tree | Validate proxy deformation, replace placeholder clips with production animation and test transitions in Unity |
 | Pedestrians | NavMesh wandering and flee response to nearby emergency patrol vehicles | Pedestrian prefabs, population spawning/pooling, authored NavMesh and animation |
 | Mobile HUD | Joystick/look/action components, minimap, route/closure overlays and vehicle enter/exit visibility switching | Build the actual Canvas/prefab, wire all buttons and verify screen layouts |
 | Prototype scene | Editor menu builder can place imported city/officer prefabs and wires movement joystick, camera-look area, sprint button and upper-right live minimap | Run importer and builder in Unity, resolve import/editor errors, then add vehicle/police interaction prefabs |
@@ -32,7 +32,7 @@ This audit distinguishes committed source code from assets and runtime work that
 - The generator includes curved arterials, neighborhood loops, cul-de-sacs, a diagonal express corridor, one-way civic access, building masses, sidewalks, props and a rigged officer proportion proxy.
 - RoadNetwork.json now supports directed connections and turnRestrictions metadata; the runtime graph uses edge-state routing to enforce turn restrictions.
 - The Blender GitHub Actions workflow successfully generated and uploaded the `.blend`, combined city GLB/FBX, nine district GLB/FBX files, officer proxy GLB/FBX and road graph.
-- Unity Editor tooling now configures generated FBX files through ModelImporter, adds static mesh colliders to city/district geometry, sets the officer to a Humanoid Avatar import, and creates reusable city/officer/district prefabs. The prototype builder also creates an upper-right live minimap and loads the generated 355-node road graph from RoadNetwork.json when the file is present. This editor tooling has not yet been run in Unity.
+- Unity Editor tooling now configures generated FBX files through ModelImporter, adds static mesh colliders to city/district geometry, sets the officer to a Humanoid Avatar import, and creates reusable city/officer/district prefabs. The prototype builder also creates an upper-right live minimap, loads the generated 355-node road graph, and creates a sedan proxy with touch driving/enter-exit controls. An editor animation builder can generate placeholder clips and assign a Mecanim controller to the officer prefab. This editor tooling has not yet been run in Unity.
 - The generated artifact was downloaded and structurally inspected: 12 GLBs passed glTF 2.0 header/length/JSON checks; the officer proxy contains one skin with 42 joints.
 - The road graph validator passed with 355 nodes and 708 directed edges. There are currently zero authored turn restrictions.
 - Draco compression was unavailable in the runner, but GLB export completed without compression. Unity import, visual quality, district seams and animation deformation remain unverified. See [BLENDER_ARTIFACT_VALIDATION.md](BLENDER_ARTIFACT_VALIDATION.md).
