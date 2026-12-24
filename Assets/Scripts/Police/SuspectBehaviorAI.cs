@@ -1,0 +1,144 @@
+using System;
+using UnityEngine;
+
+namespace MetroPolice.Police
+{
+    public enum SuspectDisposition { Cooperative, Nervous, Defiant }
+    public enum SuspectState { Calm, HandsVisible, FacingAway, Kneeling, Refusing, Fleeing, Detained, Escorted, Released }
+    public enum SuspectCommand { Stop, ShowHands, TurnAround, Kneel, Stand, Stay, FollowOfficer }
+
+    /// <summary>Lightweight, configurable civilian response state machine.</summary>
+    public class SuspectBehaviorAI : MonoBehaviour
+    {
+        [SerializeField] private SuspectDisposition disposition = SuspectDisposition.Cooperative;
+        [SerializeField] private SuspectState state = SuspectState.Calm;
+        [SerializeField, Range(0f, 1f)] private float cooperativeResponse = 0.9f;
+        [SerializeField, Range(0f, 1f)] private float fleeResponse = 0.05f;
+
+        public SuspectState State => state;
+        public SuspectDisposition Disposition => disposition;
+        public event Action<SuspectState> StateChanged;
+        public event Action<string> Response;
+
+        public void IssueCommand(SuspectCommand command)
+        {
+            if (state == SuspectState.Detained || state == SuspectState.Released)
+            {
+                Notify("The subject is no longer accepting commands.");
+                return;
+            }
+
+            if (state == SuspectState.Fleeing)
+            {
+                Notify("The subject is fleeing and cannot hear the command.");
+                return;
+            }
+
+            if (command == SuspectCommand.FollowOfficer && state == SuspectState.Detained)
+            {
+                SetState(SuspectState.Escorted);
+                return;
+            }
+
+            if (command == SuspectCommand.Stay && state == SuspectState.Detained)
+            {
+                Notify("The detained subject remains in place.");
+                return;
+            }
+
+            if (UnityEngine.Random.value > cooperativeResponse)
+            {
+                if (UnityEngine.Random.value < fleeResponse)
+                {
+                    SetState(SuspectState.Fleeing);
+                    Notify("The subject ignored the command and fled.");
+                }
+                else
+                {
+                    SetState(SuspectState.Refusing);
+                    Notify("The subject is refusing to comply.");
+                }
+                return;
+            }
+
+            switch (command)
+            {
+                case SuspectCommand.Stop:
+                case SuspectCommand.Stay:
+                    SetState(SuspectState.Calm);
+                    Notify("The subject stopped and is staying in place.");
+                    break;
+                case SuspectCommand.ShowHands:
+                    SetState(SuspectState.HandsVisible);
+                    Notify("The subject raised their hands.");
+                    break;
+                case SuspectCommand.TurnAround:
+                    if (state != SuspectState.HandsVisible && state != SuspectState.Kneeling)
+                    {
+                        Notify("The subject needs to show their hands first.");
+                        return;
+                    }
+                    SetState(SuspectState.FacingAway);
+                    Notify("The subject turned around.");
+                    break;
+                case SuspectCommand.Kneel:
+                    if (state != SuspectState.HandsVisible && state != SuspectState.FacingAway)
+                    {
+                        Notify("The subject needs to show their hands before kneeling.");
+                        return;
+                    }
+                    SetState(SuspectState.Kneeling);
+                    Notify("The subject knelt down.");
+                    break;
+                case SuspectCommand.Stand:
+                    SetState(SuspectState.Calm);
+                    Notify("The subject stood up.");
+                    break;
+                case SuspectCommand.FollowOfficer:
+                    if (state != SuspectState.Detained)
+                    {
+                        Notify("The subject must be detained before escorting.");
+                        return;
+                    }
+                    SetState(SuspectState.Escorted);
+                    Notify("The subject is following the officer.");
+                    break;
+            }
+        }
+
+        public bool TryDetain()
+        {
+            if (state != SuspectState.Kneeling)
+            {
+                Notify("The subject must be kneeling before detention can be applied.");
+                return false;
+            }
+            SetState(SuspectState.Detained);
+            Notify("The subject is detained.");
+            return true;
+        }
+
+        public void ReleaseSubject()
+        {
+            if (state != SuspectState.Detained && state != SuspectState.Escorted)
+            {
+                Notify("The subject is not in custody.");
+                return;
+            }
+            SetState(SuspectState.Released);
+            Notify("The subject has been released.");
+        }
+
+        private void SetState(SuspectState next)
+        {
+            state = next;
+            StateChanged?.Invoke(state);
+        }
+
+        private void Notify(string message)
+        {
+            Response?.Invoke(message);
+            Debug.Log("[METRO POLICE SUSPECT] " + message, this);
+        }
+    }
+}
