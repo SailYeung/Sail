@@ -167,9 +167,12 @@ def build_road_network_data(roads, output_path):
     # Split road centre-lines at geometric intersections and add intermediate
     # points so the runtime graph follows curves instead of straight chords.
     segments=[]
-    for road_index,(_,points,_) in enumerate(roads):
+    for road_index,road in enumerate(roads):
+        name,points,width=road[:3]
+        one_way=bool(road[3]) if len(road)>3 else False
         for i,(a,b) in enumerate(zip(points,points[1:])):
-            segments.append({"road":road_index,"segment":i,"a":a,"b":b,"cuts":[(0.0,a),(1.0,b)]})
+            segments.append({"road":road_index,"segment":i,"a":a,"b":b,
+                             "one_way":one_way,"cuts":[(0.0,a),(1.0,b)]})
     for i in range(len(segments)):
         for j in range(i+1,len(segments)):
             if segments[i]["road"]==segments[j]["road"]: continue
@@ -198,10 +201,12 @@ def build_road_network_data(roads, output_path):
         ids=[node_id(p) for p in expanded]
         for a,b in zip(ids,ids[1:]):
             if a!=b:
-                adjacency[a].add(b); adjacency[b].add(a)
+                adjacency[a].add(b)
+                if not seg["one_way"]: adjacency[b].add(a)
     ordered=sorted(nodes.items(),key=lambda item:item[1])
     payload={"nodes":[{"x":p[0],"z":p[1],"connections":sorted(adjacency[index])}
-                      for p,index in ordered]}
+                      for p,index in ordered],
+             "turnRestrictions":[]}
     with open(output_path,"w",encoding="utf-8") as handle:
         json.dump(payload,handle,separators=(",",":"))
     print("Exported road network: %d nodes" % len(payload["nodes"]))
@@ -235,8 +240,10 @@ def build_city():
         ("East neighborhood loop",[(250,165),(300,215),(375,225),(430,190),(435,130),(390,90),(320,105),(270,130),(250,165)],10),
         ("South cul-de-sac",[(-130,-365),(-65,-350),(5,-355),(65,-380)],9),
         ("East cul-de-sac",[(350,315),(390,300),(425,270),(445,235)],8),
+        ("One-way civic access", [(-455,-70),(-405,-62),(-355,-52),(-315,-28)], 8, True),
     ]
-    for name, points, width in roads:
+    for road in roads:
+        name, points, width = road[:3]
         road_surface(name, points, width, ASPHALT, 0.025)
         add_road_markings(name, points, width)
 
@@ -266,7 +273,8 @@ def build_city():
 
     # Sidewalk-like pedestrian strips and street furniture are sampled along
     # selected local streets; the express corridor remains grade-separated-ready.
-    for name, points, width in roads:
+    for road in roads:
+        name, points, width = road[:3]
         if width > 12:
             continue
         for (ax,ay),(bx,by) in zip(points,points[1:]):
