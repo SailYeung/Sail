@@ -37,3 +37,8 @@ This is the dispatch and call lifecycle foundation. It does not yet spawn encoun
 5. Call `ClearTrackedIncident()` when the player abandons a route.
 
 The bridge recalculates the route periodically and uses closure-aware routing. It does not spawn physical incident actors or automatically detect arrival; the callout UI/scenario controller must handle those actions.
+
+
+## Prototype scene integration
+
+The graybox scene builder now creates a mobile callout panel with Accept, Decline, On Scene and Resolve actions. It wires DispatchSystem to DispatchNavigationBridge and the minimap. DispatchSpawnPointSeeder samples callout anchors from the generated road graph after the graph loads. Callouts remain abstract reports: physical traffic collision, theft, disabled vehicle or suspect scenario prefabs are still required for full scene gameplay.
