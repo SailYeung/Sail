@@ -150,8 +150,10 @@ namespace MetroPolice.Traffic
                 float distance = offset.magnitude;
                 if (distance > Mathf.Min(signalLookAhead, line.DetectionRadius) ||
                     distance < 0.1f) continue;
-                float forwardDot = Vector3.Dot(body.rotation * Vector3.forward, offset / distance);
+                Vector3 vehicleForward = body.rotation * Vector3.forward;
+                float forwardDot = Vector3.Dot(vehicleForward, offset / distance);
                 if (forwardDot < 0.72f) continue;
+                if (Vector3.Dot(vehicleForward, line.ApproachDirection) < 0.5f) continue;
                 if (distance >= nearestDistance) continue;
 
                 nearestDistance = distance;
