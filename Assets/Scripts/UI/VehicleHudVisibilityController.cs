@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
 using MetroPolice.Interaction;
 
 namespace MetroPolice.UI
