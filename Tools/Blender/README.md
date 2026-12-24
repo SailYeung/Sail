@@ -35,3 +35,10 @@ Generated binary exports are intentionally not committed by this script. Keep th
 2. Create civilian and suspect variants reusing the same skeleton.
 3. Replace city massing with modular building, curb, road and prop kits.
 4. Split the district into additive Unity scene sectors and bake pedestrian navigation.
+
+## Realism target
+The visual target is grounded, contemporary photorealism rather than low-poly or cartoon styling. Use real-world scale, adult human proportions, believable clothing construction, restrained color palettes and physically based materials (Principled BSDF). For production characters, prioritize a clean facial topology, detailed hands, layered uniform garments, stitched seams, fabric roughness variation, leather/rubber boots and separate metal equipment. Use high-quality normal/roughness maps where available, then author optimized LODs for mobile.
+
+The generated officer is an improved anatomical proportion proxy only. It is not a realistic finished character: it has no facial topology, fingers, hair, rig, skin shader, cloth simulation or animation. The city remains a greybox. Do not present either as final art.
+
+For the OnePlus 13 target, keep a high-detail source mesh and bake detail to normal maps; ship optimized game meshes, texture atlases and LODs. Prefer baked lighting and carefully budgeted real-time shadows rather than using desktop-quality settings everywhere.
