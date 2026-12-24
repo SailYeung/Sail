@@ -42,3 +42,6 @@ The visual target is grounded, contemporary photorealism rather than low-poly or
 The generated officer is an improved anatomical proportion proxy only. It is not a realistic finished character: it has no facial topology, fingers, hair, rig, skin shader, cloth simulation or animation. The city remains a greybox. Do not present either as final art.
 
 For the OnePlus 13 target, keep a high-detail source mesh and bake detail to normal maps; ship optimized game meshes, texture atlases and LODs. Prefer baked lighting and carefully budgeted real-time shadows rather than using desktop-quality settings everywhere.
+
+## Rigged officer proxy
+The generator now exports `Generated/Officer_Rigged_Proxy.glb` with a first-pass deform armature and Unity-oriented humanoid bone names (Hips, Spine, Chest, Neck, Head, UpperArm, LowerArm, Hand, UpperLeg, LowerLeg and Foot, left/right). Vertex weights are assigned to the nearest bone segment. This is a technical rigging proxy for pipeline validation, not production skinning: expect to refine joint deformation, add fingers/toes, facial rigging, correct Unity Avatar mapping and author animation clips before gameplay use.
