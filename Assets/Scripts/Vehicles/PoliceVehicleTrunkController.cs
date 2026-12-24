@@ -38,7 +38,7 @@ namespace MetroPolice.Vehicles
         [SerializeField] private LayerMask placementGroundMask = ~0;
 
         public bool IsOpen { get; private set; }
-        public string HeldEquipmentId { get; private set; }
+        public string HeldEquipmentId { get; private set; }\n        public bool IsHoldingEquipment(string id) => heldObject != null && HeldEquipmentId == id;
         public event Action<bool> TrunkStateChanged;
         public event Action<string, int> EquipmentChanged;
         public event Action<string> InteractionMessage;
@@ -179,7 +179,7 @@ namespace MetroPolice.Vehicles
             Destroy(heldObject);
             heldObject = null;
             HeldEquipmentId = null;
-            Notify("Traffic cone placed.");
+            Notify(item.id == "traffic_cone" ? "Traffic cone placed." :\n                item.id == "road_flare" ? "Road flare deployed." : "Portable work light deployed.");
             return true;
         }
 
