@@ -102,8 +102,7 @@ namespace MetroPolice.Characters
         {
             if (animator == null || suspect == null) return;
             SetBool(hasHandsUp, handsUpHash,
-                suspectState == SuspectState.HandsVisible || suspectState == SuspectState.FacingAway ||
-                suspectState == SuspectState.Kneeling);
+                suspectState == SuspectState.HandsVisible || suspectState == SuspectState.FacingAway);
             SetBool(hasKneeling, kneelingHash, suspectState == SuspectState.Kneeling);
             SetBool(hasDetained, detainedHash,
                 suspectState == SuspectState.Detained || suspectState == SuspectState.Transported ||
