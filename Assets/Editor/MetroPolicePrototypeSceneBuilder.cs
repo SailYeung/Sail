@@ -24,8 +24,8 @@ namespace MetroPolice.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             CreateLighting();
-            CreateGroundAndStreet();
-            var player = CreatePlayer();
+            bool importedCity = CreateGroundAndStreet();
+            var player = CreatePlayer(importedCity);
             var cameraRig = CreateCamera(player.transform);
             CreateMobileUi(player, cameraRig);
 
@@ -52,8 +52,17 @@ namespace MetroPolice.EditorTools
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
         }
 
-        private static void CreateGroundAndStreet()
+        private static bool CreateGroundAndStreet()
         {
+            const string cityPrefabPath = "Assets/Generated/Prefabs/MetroCity_Blockout.prefab";
+            var cityPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(cityPrefabPath);
+            if (cityPrefab != null)
+            {
+                var city = (GameObject)PrefabUtility.InstantiatePrefab(cityPrefab);
+                city.name = "MetroCity_Blockout";
+                return true;
+            }
+
             CreateCube("Ground", new Vector3(0f, -0.25f, 0f), new Vector3(180f, 0.5f, 180f), new Color(0.22f, 0.27f, 0.23f));
             CreateCube("Main Road", new Vector3(0f, 0.01f, 0f), new Vector3(14f, 0.08f, 180f), new Color(0.12f, 0.13f, 0.14f));
             CreateCube("Cross Street", new Vector3(0f, 0.02f, 12f), new Vector3(180f, 0.08f, 12f), new Color(0.12f, 0.13f, 0.14f));
@@ -68,6 +77,7 @@ namespace MetroPolice.EditorTools
                 CreateBuilding("East Block " + i, new Vector3(18f + (i % 2) * 8f, 0f, z + 4f),
                     new Vector3(12f, 10f + (i % 3) * 4f, 11f), i + 2);
             }
+            return false;
         }
 
         private static void CreateBuilding(string name, Vector3 position, Vector3 scale, int seed)
@@ -110,19 +120,45 @@ namespace MetroPolice.EditorTools
             return go;
         }
 
-        private static GameObject CreatePlayer()
+        private static GameObject CreatePlayer(bool importedCity)
         {
-            var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            player.name = "Player_Officer_Graybox";
-            player.layer = 2;
-            player.transform.position = new Vector3(0f, 1.05f, -5f);
-            var oldCollider = player.GetComponent<CapsuleCollider>();
-            Object.DestroyImmediate(oldCollider);
-            var controller = player.AddComponent<CharacterController>();
+            const string officerPrefabPath = "Assets/Generated/Prefabs/Officer_Proxy.prefab";
+            var officerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(officerPrefabPath);
+            GameObject player;
+            if (officerPrefab != null)
+            {
+                player = (GameObject)PrefabUtility.InstantiatePrefab(officerPrefab);
+                player.name = "Player_Officer_Proxy";
+                SetLayerRecursively(player, 2);
+                var animator = player.GetComponent<Animator>();
+                if (animator == null) animator = player.AddComponent<Animator>();
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Generated/Officer_Proxy.fbx");
+                if (model != null)
+                {
+                    foreach (var asset in AssetDatabase.LoadAllAssetsAtPath("Assets/Generated/Officer_Proxy.fbx"))
+                    {
+                        if (asset is Avatar avatar) { animator.avatar = avatar; break; }
+                    }
+                }
+                if (player.GetComponent<MetroPolice.Characters.HumanoidAnimationDriver>() == null)
+                    player.AddComponent<MetroPolice.Characters.HumanoidAnimationDriver>();
+            }
+            else
+            {
+                player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                player.name = "Player_Officer_Graybox";
+                player.layer = 2;
+                var oldCollider = player.GetComponent<CapsuleCollider>();
+                Object.DestroyImmediate(oldCollider);
+            }
+            player.transform.position = importedCity ? new Vector3(-420f, 0.05f, -35f) : new Vector3(0f, 1.05f, -5f);
+            var controller = player.GetComponent<CharacterController>();
+            if (controller == null) controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f;
             controller.radius = 0.32f;
             controller.center = new Vector3(0f, 0.9f, 0f);
-            player.AddComponent<ThirdPersonMobileController>();
+            if (player.GetComponent<ThirdPersonMobileController>() == null)
+                player.AddComponent<ThirdPersonMobileController>();
             return player;
         }
 
@@ -143,6 +179,12 @@ namespace MetroPolice.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
             cameraObject.transform.position = player.position + new Vector3(0f, 2f, -4f);
             return rig;
+        }
+
+        private static void SetLayerRecursively(GameObject target, int layer)
+        {
+            target.layer = layer;
+            foreach (Transform child in target.transform) SetLayerRecursively(child.gameObject, layer);
         }
 
         private static void CreateMobileUi(GameObject player, ThirdPersonCameraRig cameraRig)
