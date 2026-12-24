@@ -31,7 +31,7 @@ A single-player, mobile-first police simulator targeting Android. The OnePlus 13
 - Shared humanoid Animator parameter bridge, pedestrian wandering/emergency response and vehicle HUD visibility switching.
 - Dispatch-to-road-graph navigation and minimap route integration.
 - Additive district scene streaming.
-- Editor-only graybox scene builder that creates a basic street test scene and wires the movement joystick, camera-look area and sprint hold button.
+- Editor-only graybox scene builder that can place the imported city/officer prefabs and wires the movement joystick, camera-look area, sprint hold button and upper-right live minimap.
 
 ## Procedural asset pipeline
 
