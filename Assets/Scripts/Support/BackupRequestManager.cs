@@ -28,6 +28,7 @@ namespace MetroPolice.Support
                 Notify("Backup is not configured in this scene.");
                 return null;
             }
+            bool spawnedThisRequest = false;
             BackupUnitAI unit = units.Find(candidate =>
                 candidate != null && candidate.State == BackupUnitState.Available);
 
@@ -52,10 +53,16 @@ namespace MetroPolice.Support
                 }
                 unit = Instantiate(backupPrefab, spawnHit.position, spawn.rotation);
                 units.Add(unit);
+                spawnedThisRequest = true;
             }
 
             if (!unit.RespondTo(scenePosition, playerTransform))
             {
+                if (spawnedThisRequest)
+                {
+                    units.Remove(unit);
+                    if (unit != null) Destroy(unit.gameObject);
+                }
                 Notify("Backup unit could not acquire a valid NavMesh route.");
                 return null;
             }
