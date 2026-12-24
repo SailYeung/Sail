@@ -30,7 +30,7 @@ namespace MetroPolice.EditorTools
             CreateMobileUi(player, cameraRig);
 
             var spawn = new GameObject("PlayerSpawn");
-            spawn.transform.position = new Vector3(0f, 0.1f, -5f);
+            spawn.transform.position = player.transform.position;
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -112,9 +112,7 @@ namespace MetroPolice.EditorTools
             go.name = name;
             go.transform.position = position;
             go.transform.localScale = scale;
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
-            var material = new Material(shader);
+            var material = new Material(FindLitShader());
             material.color = color;
             go.GetComponent<Renderer>().sharedMaterial = material;
             return go;
