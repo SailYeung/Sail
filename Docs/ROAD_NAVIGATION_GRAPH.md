@@ -26,6 +26,27 @@ The generated graph samples curved centre-lines at up to approximately 24 m spac
 - The route uses Euclidean edge lengths and Dijkstra's algorithm.
 - The caller owns and should reuse the result list to avoid per-request allocations.
 
+## Minimap route display
+1. Add a transparent UI object above the minimap RawImage. Match its RectTransform exactly to the RawImage and keep it inside the same clipping/mask hierarchy.
+2. Add `MinimapRouteRenderer` to that object and assign the same orthographic camera used by `MobileMinimapController`.
+3. Keep a reusable route list in the caller and pass the successful route to `SetRoute`. Call `ClearRoute` when navigation is cancelled or the destination is reached.
+
+Example caller flow:
+
+```csharp
+private readonly List<Vector3> route = new List<Vector3>();
+
+public void ShowDestination(Vector3 destination)
+{
+    if (roadGraph.TryFindRoute(player.position, destination, route))
+        minimapRoute.SetRoute(route);
+    else
+        minimapRoute.ClearRoute();
+}
+```
+
+The renderer projects world route points through the minimap camera and draws a cyan polyline. It is a visual overlay only; it does not move vehicles, enforce lane direction or calculate turn instructions. Points outside the minimap are clamped to its edge, so route segments can appear along the boundary. Tune line thickness for the target phone resolution.
+
 ## Current limitations
 - This is waypoint-graph routing, not automatic road extraction.
 - Generated junction connections are derived from geometric segment crossings; inspect the exported graph for missed grade-separated crossings or false at-grade intersections.
