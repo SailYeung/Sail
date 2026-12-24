@@ -20,3 +20,10 @@
 
 ## Prototype limits
 Backup navigation and pursuit risk are scaffolding only. NavMeshAgent is not production vehicle AI. Pursuit risk currently uses speed and distance as simple indicators; it does not assess pedestrians, intersections, weather, road geometry, or collision probability. No automated tactical manoeuvres are implemented. Add scene-specific testing before enabling these systems in the open world.
+
+
+## Backup spawn validation
+
+- Backup spawn points must be non-null and within 5 metres of a baked NavMesh. The manager samples the NavMesh before instantiating a unit.
+- A newly created unit is removed if it cannot acquire a valid initial route. Existing units are guarded against invalid/off-NavMesh agent state.
+- Ensure the backup prefab's NavMeshAgent radius, height, area mask and avoidance settings fit the authored pedestrian/vehicle navigation surfaces.
