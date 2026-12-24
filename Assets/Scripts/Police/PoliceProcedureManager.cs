@@ -45,7 +45,6 @@ namespace MetroPolice.Police
         [SerializeField] private StopStage stage = StopStage.NotStarted;
         [SerializeField] private StopOutcome outcome = StopOutcome.None;
         [SerializeField] private bool dispatchNotified;
-        [SerializeField] private bool bodyCameraActivated;
         [SerializeField] private bool stopReasonRecorded;
 
         private readonly List<ProcedureLogEntry> log = new List<ProcedureLogEntry>();
@@ -91,26 +90,9 @@ namespace MetroPolice.Police
             if (stage == StopStage.VehicleStopped) SetStage(StopStage.DispatchNotified);
         }
 
-        public void ActivateBodyCamera()
-        {
-            if (!RequireAtLeast(StopStage.VehicleStopped) || !RequireBefore(StopStage.OfficerApproached)) return;
-            bodyCameraActivated = true;
-            Record("Body camera activated", "Recording status confirmed by player.");
-        }
-
         public void ApproachVehicle()
         {
             if (!RequireAtLeast(StopStage.VehicleStopped)) return;
-            if (!dispatchNotified)
-            {
-                Block("Notify dispatch before approaching, or configure this requirement in the scenario rules.");
-                return;
-            }
-            if (!bodyCameraActivated)
-            {
-                Block("Activate the body camera before contact, or configure this requirement in the scenario rules.");
-                return;
-            }
             Record("Officer approached", "Player approached the stopped vehicle.");
             SetStage(StopStage.OfficerApproached);
         }
@@ -172,7 +154,6 @@ namespace MetroPolice.Police
             log.Clear();
             outcome = StopOutcome.None;
             dispatchNotified = false;
-            bodyCameraActivated = false;
             stopReasonRecorded = false;
             stage = StopStage.NotStarted;
         }
