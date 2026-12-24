@@ -11,7 +11,10 @@ os.makedirs(OUT, exist_ok=True)
 def clear_scene():
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
-    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials):
+    # Materials are created as module-level shared assets before this
+    # function runs. Removing zero-user materials here invalidates those
+    # Python references and breaks the first mesh that assigns a material.
+    for datablocks in (bpy.data.meshes, bpy.data.curves):
         for block in list(datablocks):
             if block.users == 0:
                 datablocks.remove(block)
