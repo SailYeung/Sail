@@ -28,7 +28,8 @@ A single-player, mobile-first police simulator targeting Android. The OnePlus 13
 - Dispatch callout state tracking, pursuit risk tracking and backup-unit state machines.
 - Road graph routing, NPC traffic waypoint following, signal compliance, following distance and road-closure rerouting.
 - Two-cone police roadblocks, closure markers on the minimap and emergency traffic-signal pre-emption.
-- Shared humanoid Animator parameter bridge for player/NPC movement and suspect states.
+- Shared humanoid Animator parameter bridge, pedestrian wandering/emergency response and vehicle HUD visibility switching.
+- Dispatch-to-road-graph navigation and minimap route integration.
 - Additive district scene streaming controller.
 
 These are gameplay code modules and prototypes. They still require Unity scenes, prefab references, NavMesh, animation clips, input wiring, materials and runtime validation.
@@ -62,4 +63,4 @@ A GitHub Actions workflow is configured to run Blender and upload generated outp
 - `Tools/Blender`: procedural city and officer proxy generator
 - `Docs`: setup, production and validation notes
 
-This repository is not yet a complete Unity project or compiled APK. See [Docs/PROJECT_COMPLETION_AUDIT.md](Docs/PROJECT_COMPLETION_AUDIT.md) for the precise completion boundary.
+A Unity 6 project scaffold is now included (`ProjectSettings/ProjectVersion.txt` and `Packages/manifest.json`), but playable scenes, prefabs, production assets and a compiled APK are not yet present. See [Docs/PROJECT_COMPLETION_AUDIT.md](Docs/PROJECT_COMPLETION_AUDIT.md) for the precise completion boundary.
