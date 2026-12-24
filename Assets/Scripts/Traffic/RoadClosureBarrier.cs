@@ -4,8 +4,8 @@ using UnityEngine;
 namespace MetroPolice.Traffic
 {
     /// <summary>
-    /// Marks a deployed physical road closure so civilian traffic can stop before it.
-    /// Attach to a barrier prefab with a non-trigger collider.
+    /// Runtime road-closure volume used by traffic braking and road-graph detours.
+    /// Attach to a solid BoxCollider spanning the blocked roadway.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public sealed class RoadClosureBarrier : MonoBehaviour
@@ -24,20 +24,27 @@ namespace MetroPolice.Traffic
             ownCollider.isTrigger = false;
         }
 
+        public void Configure(float width, float depth, float height, float approachDistance)
+        {
+            trafficDetectionRadius = Mathf.Max(0.5f, width * 0.5f);
+            detectionDistance = Mathf.Max(0.5f, approachDistance);
+            BoxCollider box = GetComponent<BoxCollider>();
+            if (box != null)
+            {
+                box.isTrigger = false;
+                box.size = new Vector3(Mathf.Max(1f, width), Mathf.Max(0.5f, height),
+                    Mathf.Max(0.3f, depth));
+                box.center = new Vector3(0f, height * 0.5f, 0f);
+            }
+        }
+
         private void OnEnable()
         {
             if (!Active.Contains(this)) Active.Add(this);
         }
 
-        private void OnDisable()
-        {
-            Active.Remove(this);
-        }
-
-        private void OnDestroy()
-        {
-            Active.Remove(this);
-        }
+        private void OnDisable() { Active.Remove(this); }
+        private void OnDestroy() { Active.Remove(this); }
 
         private void OnDrawGizmosSelected()
         {
