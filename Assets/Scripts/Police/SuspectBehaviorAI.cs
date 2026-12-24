@@ -22,27 +22,47 @@ namespace MetroPolice.Police
 
         public void IssueCommand(SuspectCommand command)
         {
-            if (state == SuspectState.Detained || state == SuspectState.Released)
+            if (state == SuspectState.Released)
             {
-                Notify("The subject is no longer accepting commands.");
+                Notify("The subject has been released and is no longer accepting commands.");
+                return;
+            }
+
+            if (state == SuspectState.Detained)
+            {
+                if (command == SuspectCommand.FollowOfficer)
+                {
+                    SetState(SuspectState.Escorted);
+                    Notify("The detained subject is following the officer.");
+                }
+                else if (command == SuspectCommand.Stay)
+                {
+                    Notify("The detained subject remains in place.");
+                }
+                else
+                {
+                    Notify("The detained subject cannot perform that command.");
+                }
+                return;
+            }
+
+            if (state == SuspectState.Escorted)
+            {
+                if (command == SuspectCommand.Stay)
+                {
+                    SetState(SuspectState.Detained);
+                    Notify("The subject has stopped and remains detained.");
+                }
+                else
+                {
+                    Notify("The subject is currently being escorted.");
+                }
                 return;
             }
 
             if (state == SuspectState.Fleeing)
             {
                 Notify("The subject is fleeing and cannot hear the command.");
-                return;
-            }
-
-            if (command == SuspectCommand.FollowOfficer && state == SuspectState.Detained)
-            {
-                SetState(SuspectState.Escorted);
-                return;
-            }
-
-            if (command == SuspectCommand.Stay && state == SuspectState.Detained)
-            {
-                Notify("The detained subject remains in place.");
                 return;
             }
 
