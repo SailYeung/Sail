@@ -105,11 +105,8 @@ namespace MetroPolice.EditorTools
             go.transform.position = position + Vector3.up * (scale.y * 0.5f);
             go.transform.localScale = scale;
             var renderer = go.GetComponent<Renderer>();
-            var shader = FindLitShader();
-            var material = new Material(shader);
             float shade = 0.28f + (seed % 4) * 0.07f;
-            material.color = new Color(shade, shade * 0.96f, shade * 0.9f);
-            renderer.sharedMaterial = material;
+            renderer.sharedMaterial = CreateMaterial(new Color(shade, shade * 0.96f, shade * 0.9f));
         }
 
         private static Shader FindLitShader()
@@ -130,9 +127,7 @@ namespace MetroPolice.EditorTools
             go.name = name;
             go.transform.position = position;
             go.transform.localScale = scale;
-            var material = new Material(FindLitShader());
-            material.color = color;
-            go.GetComponent<Renderer>().sharedMaterial = material;
+            go.GetComponent<Renderer>().sharedMaterial = CreateMaterial(color);
             return go;
         }
 
@@ -291,12 +286,20 @@ namespace MetroPolice.EditorTools
             mapCamera.backgroundColor = new Color(0.10f, 0.13f, 0.15f, 1f);
             mapCamera.cullingMask = ~(1 << 2);
             mapCamera.depth = -2f;
-            var texture = new RenderTexture(512, 512, 16, RenderTextureFormat.ARGB32)
+            EnsureFolder("Assets/Generated");
+            EnsureFolder("Assets/Generated/Minimap");
+            const string texturePath = "Assets/Generated/Minimap/METRO_POLICE_Minimap_RT.renderTexture";
+            var texture = AssetDatabase.LoadAssetAtPath<RenderTexture>(texturePath);
+            if (texture == null)
             {
-                name = "METRO_POLICE_Minimap_RT",
-                useMipMap = false,
-                autoGenerateMips = false
-            };
+                texture = new RenderTexture(512, 512, 16, RenderTextureFormat.ARGB32)
+                {
+                    name = "METRO_POLICE_Minimap_RT",
+                    useMipMap = false,
+                    autoGenerateMips = false
+                };
+                AssetDatabase.CreateAsset(texture, texturePath);
+            }
             texture.Create();
             mapCamera.targetTexture = texture;
 
@@ -599,8 +602,23 @@ namespace MetroPolice.EditorTools
 
         private static Material CreateMaterial(Color color)
         {
-            var material = new Material(FindLitShader());
-            material.color = color;
+            EnsureFolder("Assets/Generated");
+            EnsureFolder("Assets/Generated/Materials");
+            string path = "Assets/Generated/Materials/MP_" + ColorUtility.ToHtmlStringRGBA(color) + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(FindLitShader());
+                material.name = System.IO.Path.GetFileNameWithoutExtension(path);
+                material.color = color;
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (material.shader != FindLitShader())
+            {
+                material.shader = FindLitShader();
+                material.color = color;
+                EditorUtility.SetDirty(material);
+            }
             return material;
         }
 
