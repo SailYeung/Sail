@@ -2,6 +2,7 @@ using UnityEngine;
 using MetroPolice.Interaction;
 using MetroPolice.Vehicles;
 using MetroPolice.UI;
+using MetroPolice.Player;
 
 namespace MetroPolice.Vehicles
 {
@@ -15,9 +16,14 @@ namespace MetroPolice.Vehicles
         [SerializeField] private MobileActionButton exitButton;
         [SerializeField] private MobileActionButton lightsButton;
         [SerializeField] private MobileActionButton sirenButton;
+        [SerializeField] private MobileActionButton cameraModeButton;
+        [SerializeField] private ThirdPersonCameraRig cameraRig;
 
         private void Update()
         {
+            if (cameraModeButton != null && cameraModeButton.WasPressedThisFrame && cameraRig != null)
+                cameraRig.ToggleCameraMode();
+
             if (interaction != null)
             {
                 if (!interaction.IsInVehicle && enterButton != null && enterButton.WasPressedThisFrame)
