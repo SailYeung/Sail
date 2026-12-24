@@ -31,7 +31,8 @@ This audit distinguishes committed source code from assets and runtime work that
 - The Blender source generator describes a 3 × 3 blockout measuring 960 m × 780 m (0.7488 km²).
 - The generator includes curved arterials, neighborhood loops, cul-de-sacs, a diagonal express corridor, one-way civic access, building masses, sidewalks, props and a rigged officer proportion proxy.
 - RoadNetwork.json now supports directed connections and turnRestrictions metadata; the runtime graph uses edge-state routing to enforce turn restrictions.
-- The Blender GitHub Actions workflow successfully generated and uploaded the `.blend`, combined city `.glb`, nine district `.glb` files, officer proxy and road graph.
+- The Blender GitHub Actions workflow successfully generated and uploaded the `.blend`, combined city GLB/FBX, nine district GLB/FBX files, officer proxy GLB/FBX and road graph.
+- Unity Editor tooling now configures generated FBX files through ModelImporter, sets the officer to a Humanoid Avatar import, and creates reusable city/officer/district prefabs. This editor tooling has not yet been run in Unity.
 - The generated artifact was downloaded and structurally inspected: 12 GLBs passed glTF 2.0 header/length/JSON checks; the officer proxy contains one skin with 42 joints.
 - The road graph validator passed with 355 nodes and 708 directed edges. There are currently zero authored turn restrictions.
 - Draco compression was unavailable in the runner, but GLB export completed without compression. Unity import, visual quality, district seams and animation deformation remain unverified. See [BLENDER_ARTIFACT_VALIDATION.md](BLENDER_ARTIFACT_VALIDATION.md).
@@ -42,7 +43,7 @@ This audit distinguishes committed source code from assets and runtime work that
 
 ### Required asset work
 1. Run the Blender workflow and inspect the generated artifact for mesh errors, road seams, normals, scale and GLB import.
-2. Open Unity 6 and run the graybox scene builder; resolve any editor/import issues.
+2. Copy generated FBX assets into `Assets/Generated`, run the generated-model import/prefab menu, then run the graybox scene builder; resolve any editor/import issues.
 3. Replace the officer proxy with a production humanoid mesh; create civilian, driver and suspect variants on the shared skeleton.
 4. Author/import idle, walk, jog, run, hands-up, turn, kneel, detained, escort and seated animation clips; configure the Animator Controller.
 5. Create patrol vehicle and civilian vehicle models, collision geometry, lights, siren audio and wheel visuals.
