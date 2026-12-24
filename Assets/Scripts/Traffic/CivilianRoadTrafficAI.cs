@@ -35,8 +35,10 @@ namespace MetroPolice.Traffic
         private static readonly List<CivilianRoadTrafficAI> ActiveVehicles = new List<CivilianRoadTrafficAI>(64);
         [Header("Road closure detours")]
         [SerializeField] private RoadNavigationGraph roadGraph;
+        [SerializeField, Range(0f, 3f)] private float detourLaneOffset = 1.5f;
         private Transform detourRoot;
-        private bool detourAttempted;
+        private int lastAttemptedClosureRevision = -1;
+        private bool detouringAroundClosure;
 
         [Header("Vehicle following")]
         [SerializeField, Min(1f)] private float minimumFollowingGap = 5f;
@@ -66,18 +68,29 @@ namespace MetroPolice.Traffic
 
         private void FixedUpdate()
         {
-            if (routeFinished || waypoints == null || waypoints.Count == 0) return;
+            if (routeFinished)
+            {
+                currentSpeed = 0f;
+                detouringAroundClosure = false;
+                SetBrakeLights(false);
+                return;
+            }
+            if (waypoints == null || waypoints.Count == 0) return;
             AdvanceWaypointIfReached();
             if (routeFinished) return;
 
             bool mustStop = ShouldStopAtSignal();
-            bool blockedByClosure = IsBlockedByRoadClosure();
-            if (blockedByClosure && !detourAttempted)
+            bool blockedByClosure = !detouringAroundClosure && IsBlockedByRoadClosure();
+            if (blockedByClosure && lastAttemptedClosureRevision != RoadClosureBarrier.Revision)
             {
-                detourAttempted = true;
+                lastAttemptedClosureRevision = RoadClosureBarrier.Revision;
                 if (TryRerouteAroundClosure()) return;
             }
-            if (RoadClosureBarrier.ActiveBarriers.Count == 0) detourAttempted = false;
+            if (RoadClosureBarrier.ActiveBarriers.Count == 0)
+            {
+                lastAttemptedClosureRevision = -1;
+                detouringAroundClosure = false;
+            }
             float targetSpeed = mustStop || blockedByClosure ? 0f : GetFollowingSpeedLimit();
             bool followingBrake = targetSpeed < cruiseSpeed - 0.1f;
             float rate = targetSpeed < currentSpeed ? acceleration * 3f : acceleration;
@@ -140,7 +153,15 @@ namespace MetroPolice.Traffic
             List<Transform> detourPoints = new List<Transform>();
             for (int i = 0; i < detourRoot.childCount; i++)
                 detourPoints.Add(detourRoot.GetChild(i));
+            for (int i = 1; i < detourPoints.Count - 1; i++)
+            {
+                Vector3 direction = detourPoints[i + 1].position - detourPoints[i - 1].position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.01f)
+                    detourPoints[i].position += Vector3.Cross(Vector3.up, direction.normalized) * detourLaneOffset;
+            }
             SetRoute(detourPoints, false);
+            detouringAroundClosure = true;
             return true;
         }
 
