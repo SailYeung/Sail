@@ -138,6 +138,35 @@ def build_city():
     bpy.context.scene.render.resolution_y=1400
     bpy.context.scene.render.resolution_percentage=60
 
+
+def object_intersects_district(obj, min_x, max_x, min_y, max_y):
+    if obj.type not in {'MESH', 'CURVE'} or obj.hide_render:
+        return False
+    corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+    ox0 = min(p.x for p in corners); ox1 = max(p.x for p in corners)
+    oy0 = min(p.y for p in corners); oy1 = max(p.y for p in corners)
+    return ox1 >= min_x and ox0 <= max_x and oy1 >= min_y and oy0 <= max_y
+
+def export_district_chunks():
+    # First-pass export. Long roads can be duplicated across adjacent chunks.
+    chunk_dir = os.path.join(OUT, 'Districts')
+    os.makedirs(chunk_dir, exist_ok=True)
+    scene_objects = list(bpy.context.scene.objects)
+    for ix in range(3):
+        for iy in range(3):
+            cx = (ix - 1) * 320
+            cy = (iy - 1) * 260
+            bounds = (cx - 160, cx + 160, cy - 130, cy + 130)
+            selected = [o for o in scene_objects if object_intersects_district(o, *bounds)]
+            bpy.ops.object.select_all(action='DESELECT')
+            for obj in selected:
+                obj.select_set(True)
+            if selected:
+                bpy.context.view_layer.objects.active = selected[0]
+                path = os.path.join(chunk_dir, 'District_%d_%d.glb' % (ix, iy))
+                bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True)
+                print('Exported district %d_%d (%d objects)' % (ix, iy, len(selected)))
+
 def ellipsoid(name, loc, scale, material):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=loc)
     o=bpy.context.object; o.name=name; o.scale=scale
@@ -261,6 +290,7 @@ clear_scene()
 build_city()
 city_objects=list(bpy.context.scene.objects)
 export_selected(os.path.join(OUT,"MetroCity_Blockout.glb"),city_objects)
+export_district_chunks()
 # Keep city in blend, create and export separate officer proxy.
 officer=build_officer_proxy()
 export_selected(os.path.join(OUT,"Officer_Proxy.glb"),[officer,officer.parent])
