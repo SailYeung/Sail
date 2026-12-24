@@ -75,3 +75,15 @@ The tape is a visual cordon between two points. It does not physically stop vehi
 - Remove or disable the barrier object to release the traffic stop.
 
 This is a safe-stop response, not a complete detour planner. Vehicles do not yet select a parallel lane, calculate an alternate road-graph route, or coordinate with other vehicles to turn around. The actual barrier prefab must also have a solid collider to physically prevent passage.
+
+
+## Automatic traffic detours around closures
+
+1. Add the scene's `RoadNavigationGraph` reference to every civilian traffic prefab's `CivilianRoadTrafficAI` component.
+2. Assign the same graph instance used by the dispatch/navigation system. Confirm its generated road JSON is loaded and its nodes are connected in both directions where two-way traffic is intended.
+3. Place active `RoadClosureBarrier` objects across the blocked lane. Their detection radius should cover the closure width.
+4. When a civilian vehicle reaches its safe stopping zone, it requests a route from its current position to its current route destination. The graph pathfinder rejects road edges that pass through active closure zones.
+5. If a route exists, the vehicle replaces its current waypoint chain with the detour. If no valid route exists or no graph is assigned, it remains stopped before the closure.
+6. Removing all active closures resets the one-attempt detour guard for traffic vehicles.
+
+The current detour is a first-pass graph reroute, not lane-level navigation. Generated graph paths follow road centreline nodes, so lane offsets, turn restrictions, one-way streets, overpass elevation separation, congestion costs and smooth lane-change maneuvers still need refinement. The route is recalculated once per vehicle for an active closure set; it is not continuously replanned.
