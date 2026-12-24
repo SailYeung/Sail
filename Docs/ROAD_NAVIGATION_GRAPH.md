@@ -87,3 +87,20 @@ New components:
 
 ### Current limits
 This is a first traffic prototype, not a full traffic simulation. Routes are authored as lane waypoints; they are not yet generated from the road graph, and there is no lane changing, overtaking, congestion model, collision avoidance, pedestrian right-of-way, or junction reservation. The signal detector selects the nearest forward stop-line marker and uses a simple braking-distance estimate. Validate vehicle scale, Rigidbody mass/drag, collider shape, stop-line placement and turning paths in Unity before populating the city with traffic.
+
+## Procedural civilian traffic routes
+The road graph now exposes read-only node position/connection access for traffic route generation. Two components use it:
+
+- `RoadTrafficRouteBuilder` walks connected graph nodes and creates a directional waypoint chain. It offsets points to the right of the travel direction so the vehicle follows a lane instead of the road centreline.
+- `RoadTrafficSpawner` instantiates a configured civilian vehicle prefab, assigns a generated route, and maintains a configurable active-vehicle limit.
+
+### Scene setup
+1. Ensure the `RoadNavigationGraph` has loaded the generated `RoadNetwork.json` TextAsset.
+2. Create a traffic manager GameObject. Add `RoadTrafficRouteBuilder` and assign the graph. Set minimum/maximum route nodes and lane offset (start around 1.8 m; tune to road width).
+3. Add `RoadTrafficSpawner` to the manager. Assign the route builder and a vehicle prefab containing `CivilianRoadTrafficAI`, Rigidbody and a suitable collider.
+4. Set a conservative initial count and active cap for mobile profiling. Start with 4–8 vehicles; increase only after measuring frame time and physics cost on the target device.
+5. Ensure vehicle forward is +Z, the Rigidbody is non-kinematic, and the prefab's collider does not intersect the road surface.
+6. Configure stop-line markers and traffic signal groups separately; generated routes do not automatically create signals.
+
+### Current limitations
+Routes are random walks through the undirected road graph, not lane-aware navigation with legal turn restrictions. They can choose awkward turns, reverse direction on a later spawn, or cross grade-separated roads because the current graph has no road-class/elevation metadata. Lane offset is a fixed value and needs per-road width data for production. Vehicles do not yet avoid one another, yield to emergency vehicles, or recover from blocked paths. Treat this as a small-scale traffic population prototype and validate route geometry and physics in Unity before increasing spawn counts.
