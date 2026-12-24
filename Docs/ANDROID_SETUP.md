@@ -37,3 +37,12 @@ Use Build Profiles to create an APK for local testing. For Play Store distributi
 
 ## Important
 The GitHub repository currently contains source scripts and design documentation, not a compiled APK or complete Unity scene. Unity project creation, assets, scene wiring, device testing, and Android signing are still required.
+
+
+## Camera and character animation wiring
+
+- Add `HumanoidAnimationDriver` to the player and NPC humanoid roots.
+- Assign the Animator, CharacterController or NavMeshAgent, and (for suspects) SuspectBehaviorAI.
+- Animator parameters supported by default: Float `Speed`; Bool `Grounded`, `HandsUp`, `Kneeling`, `Detained`, `Escorted`, `Fleeing`. Rename them in the component if the Animator Controller uses different names.
+- The driver only sends state parameters. The actual Mecanim Animator Controller, humanoid clips, avatar mapping and retargeting still need to be authored/imported.
+- Set the third-person camera collision mask to world geometry and exclude the player, vehicle and UI layers to avoid the camera SphereCast hitting the player itself.
