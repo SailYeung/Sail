@@ -149,7 +149,7 @@ namespace MetroPolice.EditorTools
                 var oldCollider = player.GetComponent<CapsuleCollider>();
                 Object.DestroyImmediate(oldCollider);
             }
-            player.transform.position = importedCity ? new Vector3(-420f, 0.05f, -35f) : new Vector3(0f, 1.05f, -5f);
+            player.transform.position = importedCity ? new Vector3(-420f, 1.05f, -35f) : new Vector3(0f, 1.05f, -5f);
             var controller = player.GetComponent<CharacterController>();
             if (controller == null) controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f;
@@ -174,6 +174,7 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("controlledCamera").objectReferenceValue = camera;
             serialized.FindProperty("height").floatValue = 1.55f;
             serialized.FindProperty("distance").floatValue = 4.3f;
+            serialized.FindProperty("collisionMask").intValue = ~(1 << 2);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             cameraObject.transform.position = player.position + new Vector3(0f, 2f, -4f);
             return rig;
