@@ -366,6 +366,7 @@ namespace MetroPolice.EditorTools
             var hudSerialized = new SerializedObject(hud);
             hudSerialized.FindProperty("dispatch").objectReferenceValue = dispatch;
             hudSerialized.FindProperty("navigation").objectReferenceValue = navigation;
+            hudSerialized.FindProperty("player").objectReferenceValue = player;
             hudSerialized.FindProperty("panel").objectReferenceValue = panel;
             hudSerialized.FindProperty("heading").objectReferenceValue = heading;
             hudSerialized.FindProperty("description").objectReferenceValue = description;
