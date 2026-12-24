@@ -73,4 +73,4 @@ This audit distinguishes committed source code from assets and runtime work that
 
 ## Completion definition
 
-The project is not complete when source files merely exist. A feature is complete only after its scene/prefab wiring, assets, runtime behaviour and target-device performance have been validated. The current repository is a substantial gameplay-code and procedural-blockout foundation, not yet a complete Unity game or APK.
+An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the APK build pipeline; this has not yet been run in a licensed Unity Editor. The project is not complete when source files merely exist. A feature is complete only after its scene/prefab wiring, assets, runtime behaviour and target-device performance have been validated. The current repository is a substantial gameplay-code and procedural-blockout foundation, not yet a complete Unity game or APK.
