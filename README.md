@@ -6,6 +6,7 @@ An original mobile 3D police-patrol sandbox prototype made with Godot 4.
 - Stylized 3D police officer protagonist with navy uniform, cap, badge and duty belt.
 - Third-person character movement, sprint and jump.
 - Procedurally generated coastal city blocks, roads, buildings, trees and water.
+- Marked black-and-white police patrol cruiser with flashing red/blue lightbar toggle.
 - Drivable prototype vehicles with enter/exit interaction.
 - Police radio/dispatch prompt, traffic-stop interaction and a basic arrest interaction.
 - On-screen mobile controls plus keyboard controls for desktop testing.
