@@ -37,7 +37,7 @@ A single-player, mobile-first police simulator targeting Android. The OnePlus 13
 
 `Tools/Blender/generate_metro_blockout.py` creates a 3 × 3 city blockout (960 m × 780 m), road graph JSON, nine district GLBs, a combined city GLB, a Blender scene and a rigged officer proportion proxy. The officer and city remain blockout/proxy assets, not final photorealistic production art.
 
-A GitHub Actions workflow is configured to run Blender and upload generated outputs as a workflow artifact. The workflow must complete successfully before generated assets can be considered produced and validated.
+The Blender GitHub Actions workflow has completed successfully. Its artifact contains the Blender scene, combined city GLB, nine district GLBs, rigged officer proxy and road graph. File-level structural checks passed; Unity import and visual validation remain outstanding. See [the artifact validation report](Docs/BLENDER_ARTIFACT_VALIDATION.md).
 
 ## Build the first Unity graybox scene
 
