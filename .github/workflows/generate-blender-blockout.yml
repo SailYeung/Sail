@@ -31,6 +31,9 @@ jobs:
           PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python-exit-code 1 --python Tools/Blender/generate_metro_blockout.py
           test -s Tools/Blender/Generated/MetroCity_Blockout.blend
           test -s Tools/Blender/Generated/MetroCity_Blockout.glb
+          test -s Tools/Blender/Generated/MetroCity_Blockout.fbx
+          test -s Tools/Blender/Generated/Officer_Proxy.fbx
+          test "$(find Tools/Blender/Generated/Districts -name '*.fbx' | wc -l)" -eq 9
           test -s Tools/Blender/Generated/RoadNetwork.json
           test -s Tools/Blender/Generated/Officer_Proxy.glb
           test "$(find Tools/Blender/Generated/Districts -name '*.glb' | wc -l)" -eq 9
