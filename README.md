@@ -1,39 +1,65 @@
 # METRO POLICE — Mobile Open-World Police Simulator
 
-A single-player, mobile-first police simulation project targeting Android, with OnePlus 13 as the initial reference device.
+A single-player, mobile-first police simulator targeting Android. The OnePlus 13 is the initial performance reference device.
 
-## Design decisions
-- No work shifts, clock-in, clock-out, or mandatory schedules.
-- The player can patrol whenever they want.
-- Free-roam city with optional dispatch calls and self-initiated traffic enforcement.
-- Third-person camera by default; first-person camera is planned.
-- Realistic procedural policing, reports, evidence, and fair-play scoring.
+## Locked design decisions
+
+- No shifts, clock-in, clock-out or mandatory schedules.
+- Free patrol at any time; dispatch incidents are optional and can be declined.
+- Third-person camera by default, with a first-person camera mode toggle.
+- One 360-degree movement joystick; no four-direction D-pad.
 - Single-player only.
+- LSPDFR-inspired patrol and police interaction loop. No unrelated life-simulation or management systems.
 
-## Technology
-- Unity 6 (or a compatible recent Unity LTS release)
-- Universal Render Pipeline (URP)
+## Technology target
+
+- Unity 6, Universal Render Pipeline (URP)
 - C#
-- Android build target
-- New Input System recommended for production; the starter controller also exposes simple UI joystick/button hooks.
+- Android ARM64
+- Landscape orientation
+- Target device: OnePlus 13
+- Runtime target: 60 FPS high/balanced modes, with a 30 FPS performance cap option
 
-## Repository structure
-- `Assets/Scripts/Player`: third-person mobile movement and camera
-- `Assets/Scripts/UI`: touch joystick and action button
-- `Assets/Scripts/Vehicles`: police vehicle driving
-- `Assets/Scripts/Dispatch`: optional dispatch incidents
-- `Docs`: game design and setup notes
+## Implemented source modules
 
-## Current status
-The repository contains starter C# gameplay modules for mobile third-person movement, touch joystick/look input, camera mode switching, police vehicle driving, dispatch incidents, and a player-led traffic-stop procedure tracker. It is source code, not a compiled APK or a complete Unity project yet. Art, city environment, animation controller, audio, Unity scene assets, and device testing still need to be completed in the Unity Editor.
+- Mobile movement joystick, look input, third-person camera and first-person target mode.
+- Patrol vehicle controller, emergency lights and siren hooks.
+- Traffic stops, civilian driver profiles, MDT lookup, suspect commands and detention transport.
+- Dispatch callout state tracking, pursuit risk tracking and backup-unit state machines.
+- Road graph routing, NPC traffic waypoint following, signal compliance, following distance and road-closure rerouting.
+- Two-cone police roadblocks, closure markers on the minimap and emergency traffic-signal pre-emption.
+- Shared humanoid Animator parameter bridge for player/NPC movement and suspect states.
+- Additive district scene streaming controller.
 
-## First playable milestone
-1. Create a Unity 6 URP 3D project.
-2. Copy the scripts into the matching `Assets/Scripts` folders.
-3. Add a Player object with CharacterController and the mobile controller.
-4. Add a Canvas with the mobile joystick and action buttons.
-5. Add a vehicle with Rigidbody and colliders.
-6. Add a DispatchSystem object to the scene.
-7. Build for Android and test on the OnePlus 13.
+These are gameplay code modules and prototypes. They still require Unity scenes, prefab references, NavMesh, animation clips, input wiring, materials and runtime validation.
 
-See [Docs/GAME_DESIGN.md](Docs/GAME_DESIGN.md) and [Docs/ANDROID_SETUP.md](Docs/ANDROID_SETUP.md).
+## Procedural asset pipeline
+
+`Tools/Blender/generate_metro_blockout.py` creates a 3 × 3 city blockout (960 m × 780 m), road graph JSON, nine district GLBs, a combined city GLB, a Blender scene and a rigged officer proportion proxy. The officer and city remain blockout/proxy assets, not final photorealistic production art.
+
+A GitHub Actions workflow is configured to run Blender and upload generated outputs as a workflow artifact when the generator or workflow changes. The workflow must complete successfully before generated assets can be considered produced and validated.
+
+## Current production gates
+
+1. Run and inspect the Blender CI artifact; fix geometry and road graph issues.
+2. Create/import the Unity 6 URP project, scenes and prefabs.
+3. Configure shared Humanoid avatar, animation clips and NPC variants.
+4. Wire traffic, patrol, dispatch, MDT, suspect and mobile HUD references in scenes.
+5. Validate road intersections, NavMesh, chunk seams and collisions in Unity.
+6. Build and profile on OnePlus 13, including sustained thermal tests.
+
+## Repository layout
+
+- `Assets/Scripts/Player`: player movement and camera
+- `Assets/Scripts/Characters`: shared humanoid animation bridge
+- `Assets/Scripts/UI`: mobile controls, minimap and HUD helpers
+- `Assets/Scripts/Vehicles`: patrol vehicle and trunk equipment
+- `Assets/Scripts/Traffic`: traffic AI, signals, stops and road closures
+- `Assets/Scripts/Navigation`: road graph and routing
+- `Assets/Scripts/Police`: stop procedure, suspect and transport systems
+- `Assets/Scripts/Dispatch`, `Pursuit`, `Support`, `MDT`: core police gameplay
+- `Assets/Scripts/World`: additive district streaming
+- `Tools/Blender`: procedural city and officer proxy generator
+- `Docs`: setup, production and validation notes
+
+This repository is not yet a complete Unity project or compiled APK. See [Docs/PROJECT_COMPLETION_AUDIT.md](Docs/PROJECT_COMPLETION_AUDIT.md) for the precise completion boundary.
