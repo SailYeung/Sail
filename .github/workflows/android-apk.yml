@@ -79,6 +79,19 @@ jobs:
           ls -la "$HOME/.android/debug.keystore"
           godot --headless --editor --path . --quit --verbose
 
+      - name: Diagnose Android export prerequisites
+        run: |
+          echo "=== SDK folders ==="
+          find "$ANDROID_SDK_ROOT" -maxdepth 4 -type d | sort | grep -E 'platforms/android-34|build-tools/34.0.0|ndk/23.2.8568313|cmake/3.10.2.4988404|cmdline-tools' || true
+          echo "=== Required tools ==="
+          command -v java; java -version
+          command -v adb; adb version
+          command -v zipalign || true
+          command -v apksigner || true
+          find "$ANDROID_SDK_ROOT/build-tools/34.0.0" -maxdepth 1 -type f -printf '%f\\n' | sort
+          echo "=== Godot Android settings ==="
+          godot --headless --editor --path . --quit --verbose 2>&1 | grep -Ei 'android|export|error|warning|sdk|ndk|jdk|keystore' | tail -100 || true
+
       - name: Export APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/.android/debug.keystore
