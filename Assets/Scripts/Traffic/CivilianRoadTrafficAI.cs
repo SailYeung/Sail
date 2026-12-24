@@ -65,12 +65,13 @@ namespace MetroPolice.Traffic
             if (routeFinished) return;
 
             bool mustStop = ShouldStopAtSignal();
-            float targetSpeed = mustStop ? 0f : GetFollowingSpeedLimit();
+            bool blockedByClosure = IsBlockedByRoadClosure();
+            float targetSpeed = mustStop || blockedByClosure ? 0f : GetFollowingSpeedLimit();
             bool followingBrake = targetSpeed < cruiseSpeed - 0.1f;
             float rate = targetSpeed < currentSpeed ? acceleration * 3f : acceleration;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * Time.fixedDeltaTime);
             stoppedForSignal = mustStop && currentSpeed <= 0.15f;
-            SetBrakeLights(mustStop || followingBrake);
+            SetBrakeLights(mustStop || blockedByClosure || followingBrake);
 
             if (currentSpeed <= 0.01f) return;
             Transform target = waypoints[waypointIndex];
@@ -100,6 +101,34 @@ namespace MetroPolice.Traffic
                 next = 0;
             }
             waypointIndex = next;
+        }
+
+
+        private bool IsBlockedByRoadClosure()
+        {
+            Vector3 forward = body.rotation * Vector3.forward;
+            Vector3 position = body.position;
+            IReadOnlyList<RoadClosureBarrier> barriers = RoadClosureBarrier.ActiveBarriers;
+            for (int i = 0; i < barriers.Count; i++)
+            {
+                RoadClosureBarrier barrier = barriers[i];
+                if (barrier == null || !barrier.isActiveAndEnabled) continue;
+
+                Vector3 offset = barrier.transform.position - position;
+                float distance = offset.magnitude;
+                if (distance < 0.1f || distance > barrier.DetectionDistance) continue;
+                float longitudinal = Vector3.Dot(offset, forward);
+                if (longitudinal <= 0f || longitudinal > barrier.DetectionDistance) continue;
+
+                Vector3 lateral = offset - forward * longitudinal;
+                float vehicleHalfWidth = 1.1f;
+                if (lateral.magnitude > barrier.TrafficDetectionRadius + vehicleHalfWidth) continue;
+
+                float safeStopDistance = stoppingDistance +
+                    currentSpeed * currentSpeed / (2f * Mathf.Max(0.5f, acceleration * 2.5f));
+                if (longitudinal <= safeStopDistance + 1.5f) return true;
+            }
+            return false;
         }
 
         private float GetFollowingSpeedLimit()
