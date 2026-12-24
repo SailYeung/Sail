@@ -249,11 +249,13 @@ func _add_touch_button(label_text: String, offset: Vector2, action: String) -> v
 func _update_hud() -> void:
 	status_label.text = "VICE CITY POLICE   $%d   ★ %d" % [cash, wanted]
 	if active_car:
-		mission_label.text = "车辆驾驶中  ·  点击「上车」下车"
+		mission_label.text = "驾驶巡逻车  ·  点击「上车」下车"
 	else:
-		mission_label.text = "巡逻模式  ·  接收警情并处置事件"
-	if mission_stage == 0:
-		mission_label.text += "\n任务：按「电台」接收巡逻任务"
+		mission_label.text = "徒步巡逻  ·  点击电台接收任务"
+	if traffic_stop_active:
+		mission_label.text = "交通拦查进行中  ·  靠近目标后点击逮捕"
+	if dispatch_message != "":
+		mission_label.text += "\n" + dispatch_message
 
 func _process(delta: float) -> void:
 	if siren_enabled:
