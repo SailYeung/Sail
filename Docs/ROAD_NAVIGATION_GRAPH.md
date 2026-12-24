@@ -160,7 +160,7 @@ This is road-level rerouting, not lane-level path planning. The lane offset is a
 - Both normal Dijkstra routing and closure-aware routing use the previous/current/next edge state, so a restriction blocks only that movement rather than the entire outgoing road.
 - Closure-aware routing also checks the start and destination connector segments so a route cannot silently snap across a closure at either endpoint.
 
-Node indices refer to the generated RoadNetwork.json order. Re-exporting the Blender road network can change indices; re-check or regenerate restrictions after changing road geometry.
+Node indices refer to the generated RoadNetwork.json order. Inspector-authored restrictions are preserved and merged with JSON restrictions. Re-exporting the Blender road network can change indices; re-check or regenerate restrictions after changing road geometry.
 
 
 ## Emergency traffic-signal pre-emption
