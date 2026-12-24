@@ -171,3 +171,10 @@ Node indices refer to the generated RoadNetwork.json order. Re-exporting the Ble
 - When the vehicle passes, the controller applies all-red clearance before returning to the normal north/south-first cycle.
 - Pre-emption has a maximum hold time to avoid a permanently blocked phase if the vehicle stops nearby.
 - This first pass classifies approaches against world X/Z axes. Curved approaches and multiple lanes need authored approach zones for production accuracy.
+
+
+## Pedestrians and dispatch routing
+
+- `PedestrianWanderAI` requires a NavMeshAgent and a baked NavMesh. Configure its wander center/radius and speed on the pedestrian prefab. Nearby active patrol vehicles with emergency lights or siren cause a simple flee response.
+- `DispatchNavigationBridge` connects an accepted `PoliceIncident` to the road graph and minimap. Call `TrackIncident(id)` after `AcceptIncident(id)` succeeds; call `MarkTrackedIncidentOnScene()` on arrival.
+- Dispatch route refresh uses closure-aware pathfinding. Physical incident spawning and automatic arrival detection remain scenario/UI responsibilities.
