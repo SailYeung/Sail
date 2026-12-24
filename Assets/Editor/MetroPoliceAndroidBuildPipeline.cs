@@ -48,6 +48,11 @@ namespace MetroPolice.EditorTools
         public static void BuildAndroidApk()
         {
             ConfigureAndroid();
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+            {
+                Debug.LogWarning("[METRO POLICE] Android target switch is not complete. Run Build Android ARM64 APK again after Unity finishes switching targets.");
+                return;
+            }
             var scenes = EditorBuildSettings.scenes
                 .Where(scene => scene.enabled && File.Exists(scene.path))
                 .Select(scene => scene.path)
