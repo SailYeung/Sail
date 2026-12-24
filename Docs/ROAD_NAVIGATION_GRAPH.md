@@ -68,7 +68,7 @@ After importing the road meshes into Unity:
 `TrafficSignalController` supports a standalone signal head. For a real intersection, use `TrafficIntersectionController` to coordinate two conflicting approach groups:
 - Put all north/south-facing signal heads in the north-south array.
 - Put all east/west-facing heads in the east-west array.
-- Enable **Externally Controlled** on each assigned `TrafficSignalController` so individual heads do not run their own independent cycle.
+- `TrafficIntersectionController` now automatically marks every assigned signal head as externally controlled, preventing its standalone timer from overriding the coordinated phase.
 - Assign the intersection controller's green, yellow and all-red durations.
 
 The coordinated cycle gives one axis green at a time, followed by yellow and an all-red clearance interval. This is signal-state logic only: civilian vehicles do not yet obey red lights, detect stop lines or reserve junction paths. Do not treat the intersection as traffic-AI complete.
@@ -81,7 +81,7 @@ New components:
 ### Unity setup
 1. Create a lane-centre waypoint chain for each NPC route. Place points in driving order and keep them inside the drivable lane; turn paths must curve through the intersection rather than cut across it.
 2. Add a non-kinematic Rigidbody and suitable vehicle collider to the NPC vehicle, then add `CivilianRoadTrafficAI`. Set the waypoint list, cruise speed and braking parameters. Ensure the vehicle model's forward axis is Unity +Z.
-3. Place a `TrafficStopLine` object just before each stop line. Assign the signal head/controller for that approach and set its detection radius.
+3. Place a `TrafficStopLine` object just before each stop line. Assign the signal head/controller for that approach and set its detection radius. Rotate the marker so its local +Z (blue axis) points in the direction vehicles approach the stop line; vehicles ignore markers facing another approach.
 4. Put all stop-line objects on layers included by the vehicle's Stop Line Layer mask. Call `RefreshStopLines()` after adding/removing stop-line objects at runtime.
 5. Use `TrafficIntersectionController` to coordinate the signal heads. Assign the same phase group to all heads governing the same approach.
 
@@ -115,3 +115,16 @@ Routes are random walks through the undirected road graph, not lane-aware naviga
 - Deceleration is stronger than acceleration; brake lamps illuminate whenever following reduces the requested speed.
 
 Start with a 5 m minimum gap, 1.25 s time headway and 1.8 m half-width, then tune against the actual vehicle prefab width, speed and lane spacing. This is not physical collision avoidance: it does not replace correctly sized colliders, lane-specific routing, safe merging or intersection reservation. Validate mixed turning paths and adjacent lanes in Unity before raising the traffic cap.
+
+
+## Coordinated four-way intersection setup
+
+For each four-way junction:
+1. Create one `TrafficIntersectionController` on a manager object.
+2. Assign every northbound and southbound signal head to **North South Signals**; assign every eastbound and westbound head to **East West Signals**. These arrays represent conflicting movement groups, not the physical side of the pole.
+3. Set the green, yellow and all-red clearance durations on the intersection controller. The controller automatically takes ownership of assigned signal heads.
+4. Place one `TrafficStopLine` marker per incoming lane/approach, not one marker in the middle of the intersection. Assign the signal head controlling that approach.
+5. Rotate each stop-line marker's local +Z axis toward incoming traffic. The NPC checks both the marker's forward direction and its own heading, preventing it from responding to a nearby signal belonging to a crossing road.
+6. Test each approach separately: north/south green while east/west is red; transition through yellow; all-red clearance; then east/west green. Confirm no two conflicting groups display green simultaneously.
+
+**Important limits:** the current controller is a fixed-time two-phase controller. It does not yet provide protected left-turn arrows, pedestrian phases, vehicle-actuated detection, emergency pre-emption, adaptive timing, or lane-specific turn phases. A multi-lane intersection with separate turn movements needs additional signal groups and conflict-phase logic rather than placing every signal in only two arrays.
