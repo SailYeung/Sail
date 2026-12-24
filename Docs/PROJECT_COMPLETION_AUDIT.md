@@ -24,7 +24,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | Animation bridge | Shared Mecanim parameter driver for movement and suspect states | Real humanoid Avatar, Animator Controller and animation clips |
 | Pedestrians | NavMesh wandering and flee response to nearby emergency patrol vehicles | Pedestrian prefabs, population spawning/pooling, authored NavMesh and animation |
 | Mobile HUD | Joystick/look/action components, minimap, route/closure overlays and vehicle enter/exit visibility switching | Build the actual Canvas/prefab, wire all buttons and verify screen layouts |
-| Prototype scene | Editor menu builder creates a graybox street scene and wires movement joystick, camera-look area and sprint button | Run builder in Unity, resolve import/editor errors, then add vehicle/minimap/police interaction prefabs |
+| Prototype scene | Editor menu builder can place imported city/officer prefabs and wires movement joystick, camera-look area, sprint button and upper-right live minimap | Run importer and builder in Unity, resolve import/editor errors, then add vehicle/police interaction prefabs |
 
 ## Map and character production
 
@@ -32,7 +32,7 @@ This audit distinguishes committed source code from assets and runtime work that
 - The generator includes curved arterials, neighborhood loops, cul-de-sacs, a diagonal express corridor, one-way civic access, building masses, sidewalks, props and a rigged officer proportion proxy.
 - RoadNetwork.json now supports directed connections and turnRestrictions metadata; the runtime graph uses edge-state routing to enforce turn restrictions.
 - The Blender GitHub Actions workflow successfully generated and uploaded the `.blend`, combined city GLB/FBX, nine district GLB/FBX files, officer proxy GLB/FBX and road graph.
-- Unity Editor tooling now configures generated FBX files through ModelImporter, sets the officer to a Humanoid Avatar import, and creates reusable city/officer/district prefabs. This editor tooling has not yet been run in Unity.
+- Unity Editor tooling now configures generated FBX files through ModelImporter, adds static mesh colliders to city/district geometry, sets the officer to a Humanoid Avatar import, and creates reusable city/officer/district prefabs. The prototype builder also creates an upper-right live minimap. This editor tooling has not yet been run in Unity.
 - The generated artifact was downloaded and structurally inspected: 12 GLBs passed glTF 2.0 header/length/JSON checks; the officer proxy contains one skin with 42 joints.
 - The road graph validator passed with 355 nodes and 708 directed edges. There are currently zero authored turn restrictions.
 - Draco compression was unavailable in the runner, but GLB export completed without compression. Unity import, visual quality, district seams and animation deformation remain unverified. See [BLENDER_ARTIFACT_VALIDATION.md](BLENDER_ARTIFACT_VALIDATION.md).
