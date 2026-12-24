@@ -27,16 +27,23 @@ namespace MetroPolice.Support
                 Notify("Backup is not configured in this scene.");
                 return null;
             }
-            if (units.Count >= maximumUnits)
+            BackupUnitAI unit = units.Find(candidate =>
+                candidate != null && candidate.State == BackupUnitState.Available);
+
+            if (unit == null)
             {
-                Notify("All available backup units are currently assigned.");
-                return null;
+                if (units.Count >= maximumUnits)
+                {
+                    Notify("All backup units are currently assigned.");
+                    return null;
+                }
+
+                Transform spawn = spawnPoints[spawnIndex % spawnPoints.Length];
+                spawnIndex++;
+                unit = Instantiate(backupPrefab, spawn.position, spawn.rotation);
+                units.Add(unit);
             }
 
-            Transform spawn = spawnPoints[spawnIndex % spawnPoints.Length];
-            spawnIndex++;
-            BackupUnitAI unit = Instantiate(backupPrefab, spawn.position, spawn.rotation);
-            units.Add(unit);
             unit.RespondTo(scenePosition, playerTransform);
             UnitDispatched?.Invoke(unit);
             Notify("Backup unit dispatched.");
