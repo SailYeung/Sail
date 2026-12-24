@@ -35,6 +35,9 @@ public sealed class BusController : MonoBehaviour
     private float steer;
     private float currentSteerAngle;
     private float steeringWheelAngle;
+    private Quaternion steeringWheelBaseRotation;
+    private Quaternion frontLeftBaseRotation;
+    private Quaternion frontRightBaseRotation;
 
     public float SpeedKph { get; private set; }
     public bool IsReversing => Vector3.Dot(body.velocity, transform.forward) < -0.5f;
@@ -42,6 +45,9 @@ public sealed class BusController : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
+        if (steeringWheel != null) steeringWheelBaseRotation = steeringWheel.localRotation;
+        if (frontLeftWheelVisual != null) frontLeftBaseRotation = frontLeftWheelVisual.localRotation;
+        if (frontRightWheelVisual != null) frontRightBaseRotation = frontRightWheelVisual.localRotation;
         body.centerOfMass = centerOfMassOffset;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -108,15 +114,13 @@ public sealed class BusController : MonoBehaviour
         if (steeringWheel != null)
         {
             steeringWheelAngle = Mathf.Lerp(steeringWheelAngle, -steer * 420f, Time.fixedDeltaTime * 8f);
-            steeringWheel.localRotation = Quaternion.Euler(0f, 0f, steeringWheelAngle);
+            steeringWheel.localRotation = steeringWheelBaseRotation * Quaternion.Euler(0f, 0f, steeringWheelAngle);
         }
 
-        Quaternion leftBase = frontLeftWheelVisual != null ? frontLeftWheelVisual.localRotation : Quaternion.identity;
-        Quaternion rightBase = frontRightWheelVisual != null ? frontRightWheelVisual.localRotation : Quaternion.identity;
-
+        float visualSteer = Mathf.Clamp(currentSteerAngle, -wheelVisualAngle, wheelVisualAngle);
         if (frontLeftWheelVisual != null)
-            frontLeftWheelVisual.localRotation = Quaternion.Euler(0f, currentSteerAngle, 0f) * leftBase;
+            frontLeftWheelVisual.localRotation = frontLeftBaseRotation * Quaternion.Euler(0f, visualSteer, 0f);
         if (frontRightWheelVisual != null)
-            frontRightWheelVisual.localRotation = Quaternion.Euler(0f, currentSteerAngle, 0f) * rightBase;
+            frontRightWheelVisual.localRotation = frontRightBaseRotation * Quaternion.Euler(0f, visualSteer, 0f);
     }
 }
