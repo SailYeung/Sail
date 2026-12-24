@@ -25,7 +25,7 @@ A single-player, mobile-first police simulation project targeting Android, with 
 - `Docs`: game design and setup notes
 
 ## Current status
-This repository contains the initial Unity gameplay foundation and implementation notes. It is source code, not a compiled APK yet. Art, city environment, animation controller, audio, and Unity scene assets still need to be added in the Unity Editor.
+The repository contains starter C# gameplay modules for mobile third-person movement, touch joystick/look input, camera mode switching, police vehicle driving, dispatch incidents, and a player-led traffic-stop procedure tracker. It is source code, not a compiled APK or a complete Unity project yet. Art, city environment, animation controller, audio, Unity scene assets, and device testing still need to be completed in the Unity Editor.
 
 ## First playable milestone
 1. Create a Unity 6 URP 3D project.
