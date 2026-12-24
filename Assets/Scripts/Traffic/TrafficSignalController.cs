@@ -23,6 +23,7 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(0.5f)] private float yellowDuration = 3f;
         [SerializeField, Min(0.5f)] private float allRedDuration = 1.5f;
         [SerializeField] private bool startGreen = true;
+        [SerializeField] private bool externallyControlled = false;
 
         public TrafficSignalPhase Phase { get; private set; }
         public bool MayProceed => Phase == TrafficSignalPhase.Green;
@@ -37,6 +38,7 @@ namespace MetroPolice.Traffic
 
         private void Update()
         {
+            if (externallyControlled) return;
             phaseTimer += Time.deltaTime;
             float duration = Phase == TrafficSignalPhase.Green ? greenDuration :
                 Phase == TrafficSignalPhase.Yellow ? yellowDuration : allRedDuration;
