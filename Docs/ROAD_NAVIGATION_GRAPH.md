@@ -161,3 +161,13 @@ This is road-level rerouting, not lane-level path planning. The lane offset is a
 - Closure-aware routing also checks the start and destination connector segments so a route cannot silently snap across a closure at either endpoint.
 
 Node indices refer to the generated RoadNetwork.json order. Re-exporting the Blender road network can change indices; re-check or regenerate restrictions after changing road geometry.
+
+
+## Emergency traffic-signal pre-emption
+
+- Assign the intersection's north/south and east/west signal heads to their respective arrays.
+- Assign the player patrol vehicle's emergency light references and siren AudioSource.
+- When a registered patrol vehicle approaches with emergency lights or siren active, the intersection changes to all-red clearance, then grants green to the nearest approach axis.
+- When the vehicle passes, the controller applies all-red clearance before returning to the normal north/south-first cycle.
+- Pre-emption has a maximum hold time to avoid a permanently blocked phase if the vehicle stops nearby.
+- This first pass classifies approaches against world X/Z axes. Curved approaches and multiple lanes need authored approach zones for production accuracy.
