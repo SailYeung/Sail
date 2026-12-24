@@ -1,6 +1,6 @@
 # METRO POLICE procedural blockout generator
 # Run: blender -b --python generate_metro_blockout.py
-# Outputs: Generated/MetroCity_Blockout.blend, MetroCity_Blockout.glb, Officer_Proxy.glb
+# Outputs: Generated/MetroCity_Blockout.blend, MetroCity_Blockout.glb, Officer_Proportion_Proxy.glb
 import bpy, math, os
 from mathutils import Vector
 
