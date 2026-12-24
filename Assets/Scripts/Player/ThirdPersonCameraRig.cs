@@ -60,6 +60,18 @@ namespace MetroPolice.Player
             controlledCamera.transform.rotation = Quaternion.LookRotation(pivot - controlledCamera.transform.position, Vector3.up);
         }
 
+        public void SetFollowTarget(Transform target)
+        {
+            if (target == null) return;
+            followTarget = target;
+            yaw = target.eulerAngles.y;
+        }
+
+        public void SetFirstPersonTarget(Transform target)
+        {
+            firstPersonTarget = target;
+        }
+
         public void ToggleCameraMode()
         {
             firstPerson = !firstPerson;
