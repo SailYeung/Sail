@@ -26,3 +26,14 @@ If no spawn points are assigned, calls use the player position (or the Dispatch 
 
 ## Scope boundary
 This is the dispatch and call lifecycle foundation. It does not yet spawn encounter-specific vehicles, suspects, witnesses or evidence. Those should be implemented as focused encounter logic for individual callout types, not as unrelated side systems.
+
+
+## Dispatch route and minimap integration
+
+1. Add `DispatchNavigationBridge` to the dispatch/UI scene object.
+2. Assign `DispatchSystem`, loaded `RoadNavigationGraph`, `MobileMinimapController` and the player transform.
+3. After `AcceptIncident(id)` returns true, call `TrackIncident(id)` to place the destination marker and road route on the minimap.
+4. Call `MarkTrackedIncidentOnScene()` when the player reaches the scene. This updates the dispatch state and clears the route.
+5. Call `ClearTrackedIncident()` when the player abandons a route.
+
+The bridge recalculates the route periodically and uses closure-aware routing. It does not spawn physical incident actors or automatically detect arrival; the callout UI/scenario controller must handle those actions.
