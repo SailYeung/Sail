@@ -30,20 +30,29 @@ A single-player, mobile-first police simulator targeting Android. The OnePlus 13
 - Two-cone police roadblocks, closure markers on the minimap and emergency traffic-signal pre-emption.
 - Shared humanoid Animator parameter bridge, pedestrian wandering/emergency response and vehicle HUD visibility switching.
 - Dispatch-to-road-graph navigation and minimap route integration.
-- Additive district scene streaming controller.
-
-These are gameplay code modules and prototypes. They still require Unity scenes, prefab references, NavMesh, animation clips, input wiring, materials and runtime validation.
+- Additive district scene streaming.
+- Editor-only graybox scene builder that creates a basic street test scene and wires the movement joystick, camera-look area and sprint hold button.
 
 ## Procedural asset pipeline
 
 `Tools/Blender/generate_metro_blockout.py` creates a 3 × 3 city blockout (960 m × 780 m), road graph JSON, nine district GLBs, a combined city GLB, a Blender scene and a rigged officer proportion proxy. The officer and city remain blockout/proxy assets, not final photorealistic production art.
 
-A GitHub Actions workflow is configured to run Blender and upload generated outputs as a workflow artifact when the generator or workflow changes. The workflow must complete successfully before generated assets can be considered produced and validated.
+A GitHub Actions workflow is configured to run Blender and upload generated outputs as a workflow artifact. The workflow must complete successfully before generated assets can be considered produced and validated.
+
+## Build the first Unity graybox scene
+
+1. Open the repository in Unity 6.0.33f1 with the packages in `Packages/manifest.json`.
+2. Wait for script compilation and package import to finish.
+3. From the Unity menu, choose **METRO POLICE → Build Graybox Prototype Scene**.
+4. The builder saves `Assets/Scenes/MetroPolice_Prototype.unity` and adds it to Build Settings.
+5. Press Play to test basic third-person movement, camera look and sprint in the generated blockout.
+
+The scene is a first integration scaffold only: it does not yet include a patrol vehicle, minimap, dispatch UI, NavMesh, final character art or full police gameplay wiring. The builder itself has not yet been run in Unity in this environment.
 
 ## Current production gates
 
 1. Run and inspect the Blender CI artifact; fix geometry and road graph issues.
-2. Create/import the Unity 6 URP project, scenes and prefabs.
+2. Open the Unity project, run the graybox scene builder and resolve any editor/import issues.
 3. Configure shared Humanoid avatar, animation clips and NPC variants.
 4. Wire traffic, patrol, dispatch, MDT, suspect and mobile HUD references in scenes.
 5. Validate road intersections, NavMesh, chunk seams and collisions in Unity.
@@ -60,7 +69,8 @@ A GitHub Actions workflow is configured to run Blender and upload generated outp
 - `Assets/Scripts/Police`: stop procedure, suspect and transport systems
 - `Assets/Scripts/Dispatch`, `Pursuit`, `Support`, `MDT`: core police gameplay
 - `Assets/Scripts/World`: additive district streaming
+- `Assets/Editor`: editor tooling and prototype scene builder
 - `Tools/Blender`: procedural city and officer proxy generator
 - `Docs`: setup, production and validation notes
 
-A Unity 6 project scaffold is now included (`ProjectSettings/ProjectVersion.txt` and `Packages/manifest.json`), but playable scenes, prefabs, production assets and a compiled APK are not yet present. See [Docs/PROJECT_COMPLETION_AUDIT.md](Docs/PROJECT_COMPLETION_AUDIT.md) for the precise completion boundary.
+A Unity 6 project scaffold is included, but the generated scene, prefabs, production assets and compiled APK are not yet validated. See [Docs/PROJECT_COMPLETION_AUDIT.md](Docs/PROJECT_COMPLETION_AUDIT.md) for the precise completion boundary.
