@@ -45,3 +45,7 @@ For the OnePlus 13 target, keep a high-detail source mesh and bake detail to nor
 
 ## Rigged officer proxy
 The generator now exports `Generated/Officer_Rigged_Proxy.glb` with a first-pass deform armature and Unity-oriented humanoid bone names (Hips, Spine, Chest, Neck, Head, UpperArm, LowerArm, Hand, UpperLeg, LowerLeg and Foot, left/right). Vertex weights are assigned to the nearest bone segment. This is a technical rigging proxy for pipeline validation, not production skinning: expect to refine joint deformation, add fingers/toes, facial rigging, correct Unity Avatar mapping and author animation clips before gameplay use.
+
+
+### Hand and face proxy controls
+The officer generator now adds separate proxy finger/thumb geometry, two-segment finger bones, thumb bones, and lightweight Jaw/Eye controls. These are structural placeholders for later animation and facial work; they do not provide production-quality hand deformation, facial expressions, or final skinning. The GLB export includes both the skinned mesh and armature.
