@@ -93,8 +93,8 @@ def segment_intersection(a, b, c, d):
     qx,qy=cx-ax,cy-ay
     t=(qx*sy-qy*sx)/denom
     u=(qx*ry-qy*rx)/denom
-    if 1e-6<t<1-1e-6 and 1e-6<u<1-1e-6:
-        return t,u,(ax+t*rx,ay+t*ry)
+    if -1e-6<=t<=1+1e-6 and -1e-6<=u<=1+1e-6:
+        return max(0.0,min(1.0,t)),max(0.0,min(1.0,u)),(ax+t*rx,ay+t*ry)
     return None
 
 def build_road_network_data(roads, output_path):
