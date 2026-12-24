@@ -25,6 +25,7 @@ namespace MetroPolice.EditorTools
 
             CreateLighting();
             bool importedCity = CreateGroundAndStreet();
+            CreateRoadNavigationGraph();
             var player = CreatePlayer(importedCity);
             var cameraRig = CreateCamera(player.transform);
             CreateMobileUi(player, cameraRig);
@@ -40,6 +41,22 @@ namespace MetroPolice.EditorTools
             };
             Selection.activeGameObject = player;
             Debug.Log("[METRO POLICE] Graybox prototype scene created at " + ScenePath);
+        }
+
+        private static void CreateRoadNavigationGraph()
+        {
+            var source = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Generated/RoadNetwork.json");
+            if (source == null)
+            {
+                Debug.LogWarning("[METRO POLICE] RoadNetwork.json not found in Assets/Generated. Navigation graph was not created.");
+                return;
+            }
+
+            var graphObject = new GameObject("RoadNavigationGraph");
+            var graph = graphObject.AddComponent<MetroPolice.Navigation.RoadNavigationGraph>();
+            var serialized = new SerializedObject(graph);
+            serialized.FindProperty("roadNetworkJson").objectReferenceValue = source;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void CreateLighting()
