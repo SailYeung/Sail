@@ -1,0 +1,70 @@
+# METRO POLICE — Project Completion Audit
+
+Last updated: 2026-12-24
+
+This audit distinguishes committed source code from assets and runtime work that has not been executed or validated. A script existing in GitHub does not mean the corresponding Unity feature is playable.
+
+## Source modules implemented
+
+| Area | Current source status | Remaining integration / validation |
+|---|---|---|
+| Player movement | 360-degree mobile joystick, sprint hook, CharacterController movement | Bind in a Unity scene; tune on touch hardware |
+| Camera | Third-person follow, first-person target mode, look input, camera obstruction SphereCast | Assign camera targets and collision layers; test vehicle/door transitions |
+| Patrol vehicle | Rigidbody driving, steering/throttle/brake hooks, emergency lights and siren | Vehicle model, wheel visuals, audio, mobile HUD and handling tests |
+| Traffic stop | Stop procedure state machine, civilian driver profile, stop signal and driver interaction flow | Scene references, UI feedback, NPC animation and end-to-end play test |
+| MDT | Fictional plate/license/name lookup | Populate game records and build MDT screen |
+| Suspects | Command/state machine, detention, escort and transport state | Animator clips, NavMesh, vehicle seat and station scene setup |
+| Dispatch | Optional incident generation, accept/decline, response/on-scene/resolve states | Actual incident prefabs, location routing, callout UI and scenario completion |
+| Pursuit | Pursuit state and risk tracking | Suspect driving AI, visual contact/lost-target logic, safe intervention and scene testing |
+| Backup | Up to three NavMesh backup units, follow/hold/return orders | Police NPC prefab, NavMesh and command UI |
+| Traffic AI | Road graph routes, waypoint driving, signal compliance, following distance and closure response | Lane-aware turns, merging, obstacles, pedestrians and collision testing |
+| Roadblocks | Two-cone placement, solid closure volume, minimap markers and route detours | Prefab/collider layers, placement UI, road graph validation and gameplay testing |
+| Signals | Two-axis signal phases and emergency pre-emption with yellow/all-red clearance | Assign signal heads and test curved approaches, multiple intersections and emergency routes |
+| World streaming | Additive district scene streamer | Actual Unity district scenes, Build Profiles, seam checks and memory profiling |
+| Animation bridge | Shared Mecanim parameter driver for movement and suspect states | Real humanoid Avatar, Animator Controller and animation clips |
+
+## Map and character production
+
+- The Blender source generator describes a 3 × 3 blockout measuring 960 m × 780 m (0.7488 km²).
+- The generator includes curved arterials, neighborhood loops, cul-de-sacs, a diagonal express corridor, one-way civic access, building masses, sidewalks, props and a rigged officer proportion proxy.
+- RoadNetwork.json now supports directed connections and turnRestrictions metadata; the runtime graph uses edge-state routing to enforce turn restrictions.
+- A Blender GitHub Actions workflow is configured to generate the `.blend`, combined city `.glb`, nine district `.glb` files, officer proxy and road graph, then upload them as an artifact.
+- The Blender workflow has not been confirmed successful in this audit. No generated binary is claimed as present until a successful workflow run and artifact inspection.
+- The officer is still a primitive-based rigged proportion proxy. It is not a photorealistic finished human model.
+- The city is still a greybox. It is not a detailed, finished open-world environment.
+
+## Outstanding work before a playable Android build
+
+### Required asset work
+1. Run the Blender workflow and inspect the generated artifact for mesh errors, road seams, normals, scale and GLB import.
+2. Create or import the Unity 6 URP project structure, scenes, prefabs, materials, colliders and lighting.
+3. Replace the officer proxy with a production humanoid mesh; create civilian, driver and suspect variants on the shared skeleton.
+4. Author/import idle, walk, jog, run, hands-up, turn, kneel, detained, escort and seated animation clips; configure the Animator Controller.
+5. Create patrol vehicle and civilian vehicle models, collision geometry, lights, siren audio and wheel visuals.
+6. Create traffic light, road sign, sidewalk, street furniture and building asset kits.
+
+### Required gameplay integration
+1. Wire the mobile HUD: movement/look controls, interaction buttons, vehicle controls, dispatch panel, MDT, suspect commands and minimap.
+2. Create and configure NavMesh surfaces and pedestrian areas in each district.
+3. Connect dispatch incidents to actual spawned scenarios and route markers.
+4. Add civilian pedestrian behaviour and more complete vehicle behaviour, including lane-aware turns, safe merges and obstacle handling.
+5. Add authored approach zones for traffic lights; current emergency pre-emption classifies approaches by world X/Z and is a prototype.
+6. Verify road closure placement, traffic collision layers, route graph connectivity and district seam continuity.
+
+### Required verification
+1. Blender CI must complete and its artifact must be inspected.
+2. Unity must import all generated assets without errors and compile all scripts.
+3. Run a walking/driving loop, traffic stop, suspect interaction, pursuit, backup request, roadblock and district-streaming test.
+4. Build an ARM64 Android APK and test on OnePlus 13.
+5. Profile sustained frame rate, memory, thermal behaviour, battery, touch controls and loading stalls.
+
+## Explicit non-goals
+
+- No work shifts or mandatory duty schedule.
+- No bodycam.
+- No unrelated life simulation or complex police-station/ prison management.
+- No multiplayer.
+
+## Completion definition
+
+The project is not complete when source files merely exist. A feature is complete only after its scene/prefab wiring, assets, runtime behaviour and target-device performance have been validated. The current repository is a substantial gameplay-code and procedural-blockout foundation, not yet a complete Unity game or APK.
