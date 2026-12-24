@@ -81,9 +81,18 @@ namespace MetroPolice.Navigation
                 point.transform.localPosition = new Vector3(sourceNode.x, 0f, sourceNode.z);
                 nodes.Add(new Node { point = point.transform });
             }
-            turnRestrictions.Clear();
             if (data.turnRestrictions != null)
-                turnRestrictions.AddRange(data.turnRestrictions);
+            {
+                for (int i = 0; i < data.turnRestrictions.Length; i++)
+                {
+                    TurnRestriction candidate = data.turnRestrictions[i];
+                    if (candidate == null) continue;
+                    bool duplicate = turnRestrictions.Exists(existing =>
+                        existing != null && existing.fromNode == candidate.fromNode &&
+                        existing.viaNode == candidate.viaNode && existing.toNode == candidate.toNode);
+                    if (!duplicate) turnRestrictions.Add(candidate);
+                }
+            }
             for (int i = 0; i < data.nodes.Length; i++)
             {
                 int[] links = data.nodes[i].connections;
