@@ -43,3 +43,24 @@ The first equipment IDs are:
 ## Current limitations
 
 This is the trunk inventory and prop interaction foundation. Extinguisher discharge is a visual/audio effect with a limited use duration; it does not yet calculate fire suppression, extinguish fire entities or resolve fire incidents. Deployed road flares/work lights are static props; blinking, illumination setup and automatic cleanup still require prefab configuration and follow-up work. There is no vehicle-specific trunk inventory persistence or multiplayer synchronization. Unity prefab wiring, hatch pivot tuning and Android touch testing are still required.
+
+
+## Deploying traffic cones and police tape
+
+### Traffic cones
+- Take `traffic_cone` from the trunk.
+- Use the contextual **Place Equipment** button to call `DeployHeldEquipment()`.
+- The cone prefab is spawned at the ground point in front of the assigned placement origin.
+- Repeat by returning to the trunk and taking another cone. Each deployment consumes one unit from trunk stock.
+
+### Barricade tape
+1. Add `BarricadeTapeDeploymentController` to the officer or a scene interaction manager.
+2. Assign the trunk controller, officer root, and (optionally) a placement origin near the officer's feet.
+3. Assign a yellow/black tape material and an optional anchor-post prefab. If no post prefab is supplied, simple cylinder posts are generated.
+4. Set the ground mask to road/sidewalk surfaces only.
+5. Take `barricade_tape` from the trunk.
+6. Connect the **Place Tape Point** button to `PlacePoint()`. Press once at the first endpoint, move to the other endpoint, and press again.
+7. Connect **Cancel** to `CancelPlacement()`. Connect an authorized cleanup action to `ClearDeployedTape()` if the scene needs to remove all tape created by this controller.
+8. Subscribe to `StatusChanged` for prompts such as first-anchor confirmation and invalid span feedback.
+
+The tape is a visual cordon between two points. It does not physically stop vehicles or pedestrians, create a police perimeter AI state, or automatically block navigation. The current implementation creates a new tape segment for each pair of points; it does not yet support multi-segment connected perimeters or persistence across save/load.
