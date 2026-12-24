@@ -28,7 +28,8 @@ const gravity=920,levels=[['果冻草原',2,6],['糖晶峡谷',3,8],['熔岩工�
 function resize(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,2);c.width=W*D;c.height=H*D;ctx.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
 function sound(f=360,d=.13,type='sine'){if(muted)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,audio.currentTime);g.gain.setValueAtTime(.055,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 const ground=()=>H*.82,sling=()=>({x:W*.17,y:H*.58}),S=()=>Math.min(W/900,H/560);
-const levelBirds=['red','blue','gold','violet','ember','ice','storm','nova'];\nfunction makeBird(i){let p=sling(),k=levelBirds[lv]||'nova';return{x:p.x,y:p.y,r:19*S(),vx:0,vy:0,kind:k,fly:false,used:false,skill:false,age:0}}
+const levelBirds=['red','blue','gold','violet','ember','ice','storm','nova'];
+function makeBird(i){let p=sling(),k=levelBirds[lv]||'nova';return{x:p.x,y:p.y,r:19*S(),vx:0,vy:0,kind:k,fly:false,used:false,skill:false,age:0}}
 function start(n){lv=n;score=0;shots=0;blocks=[];pigs=[];projectiles=[];debris=[];ammo=[];active=null;boss=null;drag=false;let s=S(),g=ground(),base=W*.63,cols=3;
 for(let i=0;i<levels[n][2];i++){let row=Math.floor(i/cols),col=i%cols,type=i%6===0?'stone':i%4===0?'glass':'wood';blocks.push({x:base+col*45*s,y:g-20*s-row*40*s,w:(type==='stone'?42:38)*s,h:36*s,hp:type==='stone'?4:type==='glass'?1:2,type,vx:0,vy:0,angle:0,omega:0,dynamic:false,dead:false})}
 for(let i=0;i<levels[n][1];i++){let row=Math.floor(i/3),col=i%3;pigs.push({x:base+8*s+col*43*s,y:g-17*s-row*41*s,r:16*s,hp:2,vx:0,vy:0,dynamic:false,dead:false})}
