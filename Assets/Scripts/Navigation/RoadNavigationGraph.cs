@@ -160,6 +160,85 @@ namespace MetroPolice.Navigation
             return true;
         }
 
+
+        public bool TryFindRouteAvoidingClosures(Vector3 start, Vector3 destination, List<Vector3> result)
+        {
+            if (result == null) return false;
+            result.Clear();
+            if (nodes == null || nodes.Count == 0) return false;
+            int startIndex = FindNearestNode(start);
+            int endIndex = FindNearestNode(destination);
+            if (startIndex < 0 || endIndex < 0) return false;
+            if (Vector3.Distance(start, nodes[startIndex].point.position) > maximumSnapDistance ||
+                Vector3.Distance(destination, nodes[endIndex].point.position) > maximumSnapDistance)
+                return false;
+
+            var closures = MetroPolice.Traffic.RoadClosureBarrier.ActiveBarriers;
+            int count = nodes.Count;
+            float[] costs = new float[count];
+            int[] previous = new int[count];
+            bool[] visited = new bool[count];
+            for (int i = 0; i < count; i++) { costs[i] = float.PositiveInfinity; previous[i] = -1; }
+            costs[startIndex] = 0f;
+
+            for (int step = 0; step < count; step++)
+            {
+                int current = -1;
+                float best = float.PositiveInfinity;
+                for (int i = 0; i < count; i++)
+                    if (!visited[i] && costs[i] < best) { best = costs[i]; current = i; }
+                if (current < 0 || current == endIndex) break;
+                visited[current] = true;
+                Node node = nodes[current];
+                if (node == null || node.point == null || node.connections == null) continue;
+
+                for (int c = 0; c < node.connections.Count; c++)
+                {
+                    int neighbour = node.connections[c];
+                    if (neighbour < 0 || neighbour >= count || neighbour == current || visited[neighbour]) continue;
+                    Node next = nodes[neighbour];
+                    if (next == null || next.point == null ||
+                        EdgeIntersectsClosure(node.point.position, next.point.position, closures)) continue;
+                    float candidate = costs[current] + Vector3.Distance(node.point.position, next.point.position);
+                    if (candidate < costs[neighbour]) { costs[neighbour] = candidate; previous[neighbour] = current; }
+                }
+            }
+
+            if (startIndex != endIndex && previous[endIndex] < 0) return false;
+            List<int> reversed = new List<int>();
+            int cursor = endIndex;
+            reversed.Add(cursor);
+            while (cursor != startIndex)
+            {
+                cursor = previous[cursor];
+                if (cursor < 0) return false;
+                reversed.Add(cursor);
+            }
+            result.Add(start);
+            for (int i = reversed.Count - 1; i >= 0; i--)
+                result.Add(nodes[reversed[i]].point.position);
+            result.Add(destination);
+            return true;
+        }
+
+        private static bool EdgeIntersectsClosure(Vector3 a, Vector3 b,
+            IReadOnlyList<MetroPolice.Traffic.RoadClosureBarrier> closures)
+        {
+            for (int i = 0; i < closures.Count; i++)
+            {
+                var closure = closures[i];
+                if (closure == null || !closure.isActiveAndEnabled) continue;
+                Vector3 segment = b - a;
+                float lengthSquared = segment.sqrMagnitude;
+                float t = lengthSquared > 0.001f
+                    ? Mathf.Clamp01(Vector3.Dot(closure.transform.position - a, segment) / lengthSquared) : 0f;
+                Vector3 offset = a + segment * t - closure.transform.position;
+                offset.y = 0f;
+                if (offset.magnitude <= closure.TrafficDetectionRadius + 5f) return true;
+            }
+            return false;
+        }
+
         public int NodeCount => nodes == null ? 0 : nodes.Count;
 
         public bool TryGetNodePosition(int index, out Vector3 position)
