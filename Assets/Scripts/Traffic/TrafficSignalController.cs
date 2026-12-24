@@ -52,6 +52,11 @@ namespace MetroPolice.Traffic
             }
         }
 
+        public void SetExternallyControlled(bool controlled)
+        {
+            externallyControlled = controlled;
+        }
+
         public void ForcePhase(TrafficSignalPhase phase)
         {
             SetPhase(phase);
