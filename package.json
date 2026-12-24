@@ -1,0 +1,16 @@
+{
+  "name": "tantan-star-planet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "弹弹星球：萌鸟反击战 Android game",
+  "scripts": {
+    "android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/android": "^6.2.0"
+  }
+}
