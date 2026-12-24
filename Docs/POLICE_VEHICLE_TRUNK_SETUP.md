@@ -12,7 +12,10 @@
 
 The first equipment IDs are:
 - `traffic_cone`: can be deployed onto the ground.
-- `fire_extinguisher`: can be taken and held; the spray controller supports press-and-hold discharge with a limited canister duration. Return it to the trunk after use.\n- `road_flare`: can be taken and deployed on the ground.\n- `portable_work_light`: can be taken and deployed on the ground.\n- `first_aid_kit` and `barricade_tape`: can be stored and carried as props; their use interactions are not implemented yet.
+- `fire_extinguisher`: can be taken and held; the spray controller supports press-and-hold discharge with a limited canister duration. Return it to the trunk after use.
+- `road_flare`: can be taken and deployed on the ground.
+- `portable_work_light`: can be taken and deployed on the ground.
+- `first_aid_kit` and `barricade_tape`: can be stored and carried as props; their use interactions are not implemented yet.
 
 ## Unity setup
 
@@ -30,7 +33,9 @@ The first equipment IDs are:
    - Equipment button → `TakeEquipment("traffic_cone")` or `TakeEquipment("fire_extinguisher")`
    - Place cone button → `DeployHeldEquipment()`
    - Return equipment button → `PlaceHeldEquipment()`
-9. Subscribe to `TrunkStateChanged`, `EquipmentChanged`, and `InteractionMessage` to refresh the equipment panel and HUD prompts.\n10. Add `FireExtinguisherUseController` to the officer or held-equipment interaction object. Assign the trunk controller, spray ParticleSystem and AudioSource. Connect a press-and-hold mobile button to `BeginSpray()` on press and `EndSpray()` on release.\n11. Add inventory entries with IDs exactly matching `road_flare`, `portable_work_light`, `first_aid_kit` and `barricade_tape` where required. Assign a suitable hand prefab to each. Road flares and portable work lights use `DeployHeldEquipment()`; other items remain hand-held until returned.
+9. Subscribe to `TrunkStateChanged`, `EquipmentChanged`, and `InteractionMessage` to refresh the equipment panel and HUD prompts.
+10. Add `FireExtinguisherUseController` to the officer or held-equipment interaction object. Assign the trunk controller, spray ParticleSystem and AudioSource. Connect a press-and-hold mobile button to `BeginSpray()` on press and `EndSpray()` on release.
+11. Add inventory entries with IDs exactly matching `road_flare`, `portable_work_light`, `first_aid_kit` and `barricade_tape` where required. Assign a suitable hand prefab to each. Road flares and portable work lights use `DeployHeldEquipment()`; other items remain hand-held until returned.
 
 ## Model and prefab requirements
 
@@ -87,3 +92,35 @@ This is a safe-stop response, not a complete detour planner. Vehicles do not yet
 6. Removing all active closures resets the one-attempt detour guard for traffic vehicles.
 
 The current detour is a first-pass graph reroute, not lane-level navigation. Generated graph paths follow road centreline nodes, so lane offsets, turn restrictions, one-way streets, overpass elevation separation, congestion costs and smooth lane-change maneuvers still need refinement. The route is recalculated once per vehicle for an active closure set; it is not continuously replanned.
+
+
+## Deployable two-cone roadblock
+
+1. Add `PoliceRoadblockDeploymentController` to the officer or a scene interaction manager.
+2. Assign the same `PoliceVehicleTrunkController`, the officer transform and an optional placement origin.
+3. Set the ground mask to road/sidewalk surfaces only. Exclude vehicles, cones and the officer.
+4. Take one `traffic_cone` from the open trunk.
+5. Connect the **Place Roadblock Point** mobile action to `PlaceRoadblockPoint()`. The first press places the first cone.
+6. Take a second cone and place it across the lane. The controller creates a solid closure volume and a visual tape span between the cones.
+7. To close multiple lanes, deploy another two-cone roadblock across the next lane. Connect an authorized **Clear Roadblocks** action to `ClearRoadblocks()`.
+8. Subscribe to `StatusChanged` for placement prompts and invalid-width feedback.
+
+The closure volume is registered with `RoadClosureBarrier`. Civilian traffic checks it for safe stopping and road-graph detours. The collider must be on layers that collide with civilian vehicles. The two cones and tape are visual markers; the generated box volume is the traffic obstruction.
+
+## Minimap road-closure markers
+
+1. Add a transparent UI overlay RectTransform stretched exactly over the minimap RawImage.
+2. Add `RoadClosureMinimapOverlay` to the overlay object.
+3. Assign the minimap camera, the same RawImage used by `MobileMinimapController`, and the overlay RectTransform as **Marker Root**.
+4. Optionally assign a road-closure icon sprite. Without one, a simple colored marker is created.
+5. Active `RoadClosureBarrier` objects automatically appear on the map and disappear when removed or disabled.
+
+## Civilian response near patrol vehicles
+
+`PoliceVehicleController` registers active patrol cars. Civilian traffic slows when a patrol vehicle is ahead in its driving corridor and stops at very close range. Active emergency lights or siren apply a lower crawl-speed cap. This is a proximity-based courtesy response; it does not yet implement a full pull-over/yield maneuver, lane-change planning or right-of-way negotiation.
+
+## Routing constraints
+
+The road graph stores directed adjacency lists. If a connection exists only from node A to node B, a route can travel A→B but not B→A; reciprocal connections represent two-way links. The closure-aware Dijkstra search respects these directed links and rejects edges intersecting active closure zones. The current procedural road export still creates mostly reciprocal connections, so one-way streets must be authored as one-directional links in the graph data.
+
+Turn restrictions (for example, no-left-turn or no-U-turn) are not yet encoded as edge-to-edge movement rules. Lane-level changes and safe merging are also not implemented; the detour uses a small configurable lane offset from road-centreline graph points. These limitations must be addressed before treating the traffic model as production-ready.
