@@ -64,10 +64,10 @@ namespace MetroPolice.Vehicles
             bool handbrake = handbrakeButton != null && handbrakeButton.IsPressed;
 
 #if UNITY_EDITOR || UNITY_STANDALONE
-            steer = Input.GetAxis("Horizontal");
-            throttle = Input.GetKey(KeyCode.W);
-            brake = Input.GetKey(KeyCode.S);
-            handbrake = Input.GetKey(KeyCode.Space);
+            if (steeringJoystick == null) steer = Input.GetAxis("Horizontal");
+            if (throttleButton == null) throttle = Input.GetKey(KeyCode.W);
+            if (brakeButton == null) brake = Input.GetKey(KeyCode.S);
+            if (handbrakeButton == null) handbrake = Input.GetKey(KeyCode.Space);
 #endif
 
             float forwardSpeed = Vector3.Dot(body.linearVelocity, transform.forward);
