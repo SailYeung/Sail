@@ -1,0 +1,94 @@
+#if UNITY_EDITOR
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace MetroPolice.EditorTools
+{
+    /// <summary>
+    /// Applies Unity-native FBX import settings and creates reusable prefabs
+    /// from the generated Blender blockout assets copied into Assets/Generated.
+    /// </summary>
+    public sealed class MetroPoliceGeneratedModelImporter : AssetPostprocessor
+    {
+        private const string GeneratedRoot = "Assets/Generated/";
+
+        private void OnPreprocessModel()
+        {
+            if (!assetPath.StartsWith(GeneratedRoot) ||
+                !string.Equals(Path.GetExtension(assetPath), ".fbx", System.StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var importer = (ModelImporter)assetImporter;
+            importer.globalScale = 1f;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.importMaterials = true;
+            importer.meshCompression = ModelImporterMeshCompression.Medium;
+
+            if (Path.GetFileNameWithoutExtension(assetPath) == "Officer_Proxy")
+            {
+                importer.animationType = ModelImporterAnimationType.Human;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.importAnimation = false;
+                importer.optimizeGameObjects = false;
+                importer.importVisibility = false;
+                importer.importCameras = false;
+                importer.importLights = false;
+            }
+            else
+            {
+                importer.animationType = ModelImporterAnimationType.None;
+                importer.importAnimation = false;
+            }
+        }
+
+        [MenuItem("METRO POLICE/Import Generated FBX Assets & Create Prefabs")]
+        public static void ImportAndCreatePrefabs()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Generated"))
+                AssetDatabase.CreateFolder("Assets", "Generated");
+            if (!AssetDatabase.IsValidFolder("Assets/Generated/Prefabs"))
+                AssetDatabase.CreateFolder("Assets/Generated", "Prefabs");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            CreatePrefab("Assets/Generated/MetroCity_Blockout.fbx",
+                "Assets/Generated/Prefabs/MetroCity_Blockout.prefab");
+            CreatePrefab("Assets/Generated/Officer_Proxy.fbx",
+                "Assets/Generated/Prefabs/Officer_Proxy.prefab");
+
+            const string districtFolder = "Assets/Generated/Districts";
+            if (AssetDatabase.IsValidFolder(districtFolder))
+            {
+                foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { districtFolder }))
+                {
+                    string modelPath = AssetDatabase.GUIDToAssetPath(guid);
+                    string prefabPath = "Assets/Generated/Prefabs/" +
+                        Path.GetFileNameWithoutExtension(modelPath) + ".prefab";
+                    CreatePrefab(modelPath, prefabPath);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[METRO POLICE] FBX import complete. City, officer and available district prefabs were created.");
+        }
+
+        private static void CreatePrefab(string modelPath, string prefabPath)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (model == null)
+            {
+                Debug.LogWarning("[METRO POLICE] Missing generated model: " + modelPath +
+                    ". Copy the Blender artifact into Assets/Generated first.");
+                return;
+            }
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            if (instance == null) return;
+            PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+            Object.DestroyImmediate(instance);
+        }
+    }
+}
+#endif
