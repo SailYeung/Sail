@@ -14,9 +14,12 @@ From a terminal:
 The script writes files to Tools/Blender/Generated:
 - MetroCity_Blockout.blend — editable Blender scene.
 - RoadNetwork.json — curved road centreline waypoint graph with intersection links.
-- MetroCity_Blockout.glb — combined city blockout export.
-- Districts/District_0_0.glb through District_2_2.glb — nine first-pass district exports for separate Unity import.
+- MetroCity_Blockout.glb — combined city blockout export for glTF workflows.
+- MetroCity_Blockout.fbx — combined city FBX for Unity's native model importer.
+- Districts/District_0_0.glb through District_2_2.glb — nine first-pass district GLB exports.
+- Districts/District_0_0.fbx through District_2_2.fbx — nine Unity-native FBX district exports.
 - Officer_Proxy.glb — rigged anatomical officer proxy (not final character art).
+- Officer_Proxy.fbx — rigged officer FBX for Unity Humanoid Avatar import.
 
 Open the .blend file in Blender to inspect and edit the generated scene. Import the GLB files into Unity using the normal Assets import workflow.
 
