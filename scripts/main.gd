@@ -105,7 +105,7 @@ func _build_city() -> void:
 	_box(self, Vector3(110, 0.35, 520), Vector3(265, -0.15, 0), _mat(Color(0.04,0.36,0.55),0.22,0.18), false)
 	_box(self, Vector3(16, 0.12, 520), Vector3(205, -0.05, 0), _mat(Color(0.83,0.72,0.52)), false)
 	_spawn_car(Vector3(2, 0.7, 4), 3)
-	_spawn_car(Vector3(-15, 0.7, -18), 1)
+	_spawn_car(Vector3(-15, 0.7, 28), 1)
 	_spawn_car(Vector3(62, 0.7, 15), 2)
 	_spawn_civilian(Vector3(7, 0, 7), Color(0.55,0.24,0.16))
 	_spawn_civilian(Vector3(-24, 0, 9), Color(0.18,0.42,0.28))
@@ -349,7 +349,7 @@ func _start_traffic_stop() -> void:
 	var nearest_car: CharacterBody3D
 	for car in cars:
 		var d := player.global_position.distance_to(car.global_position)
-		if d < nearest_distance and car != active_car:
+		if d < nearest_distance and car != active_car and not car.get_meta("is_police", false) and not car.get_meta("stopped", false):
 			nearest_distance = d
 			nearest_car = car
 	if nearest_car:
@@ -357,7 +357,7 @@ func _start_traffic_stop() -> void:
 		stopped_car = nearest_car
 		stopped_car.set_meta("stopped", true)
 		stopped_car.set_meta("speed", 0.0)
-		dispatch_message = "交通拦查：目标车辆已靠边停车。点击「查验」检查附近人员。"
+		dispatch_message = "交通拦查：目标车辆已停车。靠近驾驶员后点击「查验」。"
 	else:
 		dispatch_message = "电台：附近没有可拦查车辆，请靠近道路上的车辆。"
 
