@@ -17,6 +17,12 @@ namespace MetroPolice.UI
 
         private readonly List<Vector3> routePoints = new List<Vector3>();
 
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            raycastTarget = false;
+        }
+
         public void SetCamera(Camera camera) { minimapCamera = camera; SetVerticesDirty(); }
 
         public void SetRoute(IList<Vector3> worldPoints)
