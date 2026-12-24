@@ -31,7 +31,10 @@ namespace MetroPolice.Player
         {
             Vector2 input = movementJoystick != null ? movementJoystick.Value : Vector2.zero;
 #if UNITY_EDITOR || UNITY_STANDALONE
-            input = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            // Keyboard is only a fallback when no virtual joystick is assigned.
+            // When the joystick exists, it remains the active movement control.
+            if (movementJoystick == null)
+                input = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
 #endif
             Move(input);
         }
