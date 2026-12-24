@@ -20,7 +20,7 @@ The package contains:
    - `Assets/Generated/Prefabs/MetroCity_Blockout.prefab`
    - `Assets/Generated/Prefabs/Officer_Proxy.prefab`
    - Nine `District_*.prefab` assets under the same folder.
-6. Choose **METRO POLICE → Build Graybox Prototype Scene**. When the city and officer prefabs are present, the builder places the full city and the rigged officer in the west-central police apron. If the generated prefabs are absent, it uses a small primitive fallback street and capsule officer.
+6. Choose **METRO POLICE → Build Graybox Prototype Scene**. When the city and officer prefabs are present, the builder places the full city and the rigged officer in the west-central police apron, creates static mesh colliders for imported city geometry, and wires the upper-right minimap with a live top-down camera. If the generated prefabs are absent, it uses a small primitive fallback street and capsule officer.
 7. Open `Assets/Scenes/MetroPolice_Prototype.unity` and press Play.
 
 ## Import settings and limitations
@@ -29,5 +29,5 @@ The package contains:
 - The officer FBX is configured for the Humanoid rig and an Avatar generated from its skeleton. The rig is still a procedural proxy with approximate vertex weights, not production skinning.
 - This automation creates model prefabs; it does not create a finished Animator Controller or animation clips.
 - District FBX files are first-pass exports. Long road/sidewalk geometry can overlap across district boundaries and has not yet been clipped or seam-validated.
-- The generated city is a single combined model prefab for visual/import validation. Use district prefabs for later additive streaming after seam, collision and memory checks.
+- The generated city is a single combined model prefab for visual/import validation. Unity's FBX ModelImporter adds static mesh colliders to city and district FBX models; inspect collider counts and performance before expanding the imported area. Use district prefabs for later additive streaming after seam, collision and memory checks.
 - The Unity editor import, avatar mapping, scene execution, Android build and OnePlus 13 runtime have not been verified by this repository automation. Do not treat successful FBX generation as a playable build.
