@@ -246,6 +246,7 @@ namespace MetroPolice.EditorTools
             playerSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             CreateMinimap(canvas.transform, player.transform);
+            CreatePatrolVehicle(canvas.transform, player, cameraRig, joystickLogic, sprint.GetComponent<MobileActionButton>());
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -301,6 +302,206 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("waypointMarker").objectReferenceValue = waypointMarker.GetComponent<RectTransform>();
             serialized.FindProperty("routeRenderer").objectReferenceValue = routeRenderer;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CreatePatrolVehicle(Transform canvas, GameObject player,
+            ThirdPersonCameraRig cameraRig, MobileJoystick steering, MobileActionButton sprint)
+        {
+            var footGroup = new GameObject("OnFootControls", typeof(RectTransform));
+            footGroup.transform.SetParent(canvas, false);
+            StretchRect(footGroup.GetComponent<RectTransform>());
+
+            var drivingGroup = new GameObject("DrivingControls", typeof(RectTransform));
+            drivingGroup.transform.SetParent(canvas, false);
+            StretchRect(drivingGroup.GetComponent<RectTransform>());
+            drivingGroup.SetActive(false);
+
+            // Move the existing foot HUD into its visibility group, preserving screen positions.
+            Transform joystick = canvas.Find("MovementJoystick");
+            Transform look = canvas.Find("CameraLookArea");
+            Transform sprintTransform = canvas.Find("SprintButton");
+            if (joystick != null) joystick.SetParent(footGroup.transform, true);
+            if (look != null) look.SetParent(footGroup.transform, true);
+            if (sprintTransform != null) sprintTransform.SetParent(footGroup.transform, true);
+
+            var car = new GameObject("PatrolVehicle_Prototype");
+            car.transform.SetPositionAndRotation(player.transform.position + player.transform.forward * 8f,
+                player.transform.rotation);
+            var body = car.AddComponent<Rigidbody>();
+            body.mass = 1550f;
+            body.linearDamping = 0.08f;
+            body.angularDamping = 1.8f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            var box = car.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.82f, 0f);
+            box.size = new Vector3(2.05f, 0.72f, 4.55f);
+
+            var paint = new Color(0.83f, 0.85f, 0.87f);
+            var dark = new Color(0.07f, 0.09f, 0.12f);
+            var glass = new Color(0.08f, 0.18f, 0.24f);
+            CreateVehiclePart("Body", car.transform, new Vector3(0f, 0.82f, 0f),
+                new Vector3(2.05f, 0.72f, 4.55f), paint);
+            CreateVehiclePart("Hood", car.transform, new Vector3(0f, 1.12f, 1.45f),
+                new Vector3(1.9f, 0.35f, 1.45f), paint);
+            CreateVehiclePart("Cabin", car.transform, new Vector3(0f, 1.48f, -0.2f),
+                new Vector3(1.72f, 0.72f, 2.05f), glass);
+            CreateVehiclePart("FrontBumper", car.transform, new Vector3(0f, 0.48f, 2.28f),
+                new Vector3(2.0f, 0.22f, 0.18f), dark);
+            CreateVehiclePart("RearBumper", car.transform, new Vector3(0f, 0.48f, -2.28f),
+                new Vector3(2.0f, 0.22f, 0.18f), dark);
+
+            for (int side = -1; side <= 1; side += 2)
+            for (int axle = -1; axle <= 1; axle += 2)
+            {
+                var wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                wheel.name = side < 0 ? "LeftWheel" : "RightWheel";
+                wheel.transform.SetParent(car.transform, false);
+                wheel.transform.localPosition = new Vector3(side * 1.02f, 0.42f, axle * 1.45f);
+                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                wheel.transform.localScale = new Vector3(0.62f, 0.17f, 0.62f);
+                Object.DestroyImmediate(wheel.GetComponent<Collider>());
+                wheel.GetComponent<Renderer>().sharedMaterial = CreateMaterial(dark);
+            }
+
+            var lightBar = CreateVehiclePart("EmergencyLightBar", car.transform,
+                new Vector3(0f, 1.9f, -0.15f), new Vector3(1.1f, 0.12f, 0.28f), dark);
+            var red = CreateEmergencyLamp("RedEmergencyLamp", car.transform,
+                new Vector3(-0.32f, 2.0f, -0.15f), new Color(1f, 0.04f, 0.03f));
+            var blue = CreateEmergencyLamp("BlueEmergencyLamp", car.transform,
+                new Vector3(0.32f, 2.0f, -0.15f), new Color(0.03f, 0.25f, 1f));
+
+            var seat = new GameObject("DriverSeat");
+            seat.transform.SetParent(car.transform, false);
+            seat.transform.localPosition = new Vector3(-0.42f, 0.9f, 0.1f);
+            var exit = new GameObject("DriverExitPoint");
+            exit.transform.SetParent(car.transform, false);
+            exit.transform.localPosition = new Vector3(-1.8f, 0.08f, 0.2f);
+            var vehicleCamera = new GameObject("VehicleCameraTarget");
+            vehicleCamera.transform.SetParent(car.transform, false);
+            vehicleCamera.transform.localPosition = new Vector3(0f, 1.2f, -1.2f);
+            var firstPerson = new GameObject("VehicleFirstPersonTarget");
+            firstPerson.transform.SetParent(car.transform, false);
+            firstPerson.transform.localPosition = new Vector3(0f, 1.55f, 0.45f);
+
+            var vehicleController = car.AddComponent<MetroPolice.Vehicles.PoliceVehicleController>();
+            var vehicleSerialized = new SerializedObject(vehicleController);
+            vehicleSerialized.FindProperty("steeringJoystick").objectReferenceValue = steering;
+            vehicleSerialized.FindProperty("throttleButton").objectReferenceValue =
+                CreateVehicleButton("ThrottleButton", drivingGroup.transform, new Vector2(0.88f, 0.25f),
+                    new Vector2(150f, 130f), "GAS").GetComponent<MobileActionButton>();
+            vehicleSerialized.FindProperty("brakeButton").objectReferenceValue =
+                CreateVehicleButton("BrakeButton", drivingGroup.transform, new Vector2(0.72f, 0.25f),
+                    new Vector2(150f, 130f), "BRAKE").GetComponent<MobileActionButton>();
+            vehicleSerialized.FindProperty("handbrakeButton").objectReferenceValue =
+                CreateVehicleButton("HandbrakeButton", drivingGroup.transform, new Vector2(0.58f, 0.25f),
+                    new Vector2(125f, 110f), "PARK").GetComponent<MobileActionButton>();
+            vehicleSerialized.FindProperty("emergencyLights").arraySize = 2;
+            vehicleSerialized.FindProperty("emergencyLights").GetArrayElementAtIndex(0).objectReferenceValue = red;
+            vehicleSerialized.FindProperty("emergencyLights").GetArrayElementAtIndex(1).objectReferenceValue = blue;
+            vehicleSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var manager = player.AddComponent<MetroPolice.Interaction.VehicleInteractionManager>();
+            var managerSerialized = new SerializedObject(manager);
+            managerSerialized.FindProperty("playerRoot").objectReferenceValue = player.transform;
+            managerSerialized.FindProperty("characterController").objectReferenceValue = player.GetComponent<CharacterController>();
+            managerSerialized.FindProperty("playerController").objectReferenceValue = player.GetComponent<ThirdPersonMobileController>();
+            managerSerialized.FindProperty("playerRenderers").arraySize = player.GetComponentsInChildren<Renderer>(true).Length;
+            var renderers = player.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+                managerSerialized.FindProperty("playerRenderers").GetArrayElementAtIndex(i).objectReferenceValue = renderers[i];
+            managerSerialized.FindProperty("vehicleController").objectReferenceValue = vehicleController;
+            managerSerialized.FindProperty("vehicleBody").objectReferenceValue = body;
+            managerSerialized.FindProperty("driverSeat").objectReferenceValue = seat.transform;
+            managerSerialized.FindProperty("exitPoint").objectReferenceValue = exit.transform;
+            managerSerialized.FindProperty("vehicleCameraTarget").objectReferenceValue = vehicleCamera.transform;
+            managerSerialized.FindProperty("vehicleFirstPersonTarget").objectReferenceValue = firstPerson.transform;
+            managerSerialized.FindProperty("cameraRig").objectReferenceValue = cameraRig;
+            managerSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var enterButton = CreateVehicleButton("EnterVehicleButton", footGroup.transform,
+                new Vector2(0.88f, 0.34f), new Vector2(155f, 110f), "ENTER");
+            var exitButton = CreateVehicleButton("ExitVehicleButton", drivingGroup.transform,
+                new Vector2(0.88f, 0.42f), new Vector2(155f, 105f), "EXIT");
+            var lightsButton = CreateVehicleButton("EmergencyLightsButton", drivingGroup.transform,
+                new Vector2(0.72f, 0.43f), new Vector2(145f, 95f), "LIGHTS");
+            var sirenButton = CreateVehicleButton("SirenButton", drivingGroup.transform,
+                new Vector2(0.58f, 0.43f), new Vector2(145f, 95f), "SIREN");
+
+            var bridge = player.AddComponent<MetroPolice.Vehicles.VehicleMobileInputBridge>();
+            var bridgeSerialized = new SerializedObject(bridge);
+            bridgeSerialized.FindProperty("interaction").objectReferenceValue = manager;
+            bridgeSerialized.FindProperty("vehicle").objectReferenceValue = vehicleController;
+            bridgeSerialized.FindProperty("enterButton").objectReferenceValue = enterButton.GetComponent<MobileActionButton>();
+            bridgeSerialized.FindProperty("exitButton").objectReferenceValue = exitButton.GetComponent<MobileActionButton>();
+            bridgeSerialized.FindProperty("lightsButton").objectReferenceValue = lightsButton.GetComponent<MobileActionButton>();
+            bridgeSerialized.FindProperty("sirenButton").objectReferenceValue = sirenButton.GetComponent<MobileActionButton>();
+            bridgeSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var visibility = canvas.gameObject.AddComponent<MetroPolice.UI.VehicleHudVisibilityController>();
+            var visibilitySerialized = new SerializedObject(visibility);
+            visibilitySerialized.FindProperty("vehicleInteraction").objectReferenceValue = manager;
+            visibilitySerialized.FindProperty("enterVehicleControl").objectReferenceValue = enterButton;
+            visibilitySerialized.FindProperty("exitVehicleControl").objectReferenceValue = exitButton;
+            visibilitySerialized.FindProperty("onFootControls").objectReferenceValue = footGroup;
+            visibilitySerialized.FindProperty("drivingControls").objectReferenceValue = drivingGroup;
+            visibilitySerialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static GameObject CreateVehicleButton(string name, Transform parent, Vector2 anchor,
+            Vector2 size, string label)
+        {
+            var button = CreatePanel(name, parent, anchor, size, new Color(0.08f, 0.13f, 0.18f, 0.82f));
+            button.AddComponent<MobileActionButton>();
+            AddLabel(button.transform, label);
+            return button;
+        }
+
+        private static GameObject CreateVehiclePart(string name, Transform parent, Vector3 localPosition,
+            Vector3 scale, Color color)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = scale;
+            part.GetComponent<Renderer>().sharedMaterial = CreateMaterial(color);
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            return part;
+        }
+
+        private static Light CreateEmergencyLamp(string name, Transform parent, Vector3 localPosition, Color color)
+        {
+            var lamp = new GameObject(name);
+            lamp.transform.SetParent(parent, false);
+            lamp.transform.localPosition = localPosition;
+            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            mesh.transform.SetParent(lamp.transform, false);
+            mesh.transform.localScale = new Vector3(0.28f, 0.1f, 0.2f);
+            Object.DestroyImmediate(mesh.GetComponent<Collider>());
+            mesh.GetComponent<Renderer>().sharedMaterial = CreateMaterial(color);
+            var light = lamp.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = color;
+            light.range = 7f;
+            light.intensity = 0f;
+            light.enabled = false;
+            return light;
+        }
+
+        private static Material CreateMaterial(Color color)
+        {
+            var material = new Material(FindLitShader());
+            material.color = color;
+            return material;
+        }
+
+        private static void StretchRect(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
         }
 
         private static GameObject CreatePanel(string name, Transform parent, Vector2 anchor, Vector2 size, Color color)
