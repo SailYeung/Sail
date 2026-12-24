@@ -84,6 +84,8 @@ namespace MetroPolice.Traffic
             if (routeFinished) return;
 
             bool mustStop = ShouldStopAtSignal();
+            if (detouringAroundClosure && lastAttemptedClosureRevision != RoadClosureBarrier.Revision)
+                detouringAroundClosure = false;
             bool blockedByClosure = !detouringAroundClosure && IsBlockedByRoadClosure();
             if (blockedByClosure && lastAttemptedClosureRevision != RoadClosureBarrier.Revision)
             {
