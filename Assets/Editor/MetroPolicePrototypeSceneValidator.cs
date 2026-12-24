@@ -32,6 +32,9 @@ namespace MetroPolice.EditorTools
             var vehicle = Object.FindFirstObjectByType<VehicleInteractionManager>();
             var dispatch = Object.FindFirstObjectByType<DispatchSystem>();
             var dispatchHud = Object.FindFirstObjectByType<DispatchMobileHudController>();
+            var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
+            var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
+            var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
 
             Check(player != null, "ThirdPersonMobileController exists", ref errors);
             Check(camera != null, "ThirdPersonCameraRig exists", ref errors);
@@ -40,6 +43,9 @@ namespace MetroPolice.EditorTools
             Check(vehicle != null, "VehicleInteractionManager exists", ref errors);
             Check(dispatch != null, "DispatchSystem exists", ref errors);
             Check(dispatchHud != null, "DispatchMobileHudController exists", ref errors);
+            Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
+            Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
+            Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
 
             if (player != null)
             {
@@ -75,6 +81,29 @@ namespace MetroPolice.EditorTools
                 CheckReference(vehicle, "exitPoint", ref errors);
                 CheckReference(vehicle, "cameraRig", ref errors);
                 CheckReference(vehicle, "onFootFirstPersonTarget", ref errors);
+                CheckReference(vehicle, "vehicleCameraTarget", ref errors);
+                CheckReference(vehicle, "vehicleFirstPersonTarget", ref errors);
+            }
+            if (dispatchNavigation != null)
+            {
+                CheckReference(dispatchNavigation, "dispatch", ref errors);
+                CheckReference(dispatchNavigation, "roadGraph", ref errors);
+                CheckReference(dispatchNavigation, "minimap", ref errors);
+                CheckReference(dispatchNavigation, "player", ref errors);
+            }
+            if (spawnSeeder != null)
+            {
+                CheckReference(spawnSeeder, "roadGraph", ref errors);
+                CheckReference(spawnSeeder, "dispatch", ref errors);
+            }
+            if (vehicleInput != null)
+            {
+                CheckReference(vehicleInput, "interaction", ref errors);
+                CheckReference(vehicleInput, "vehicle", ref errors);
+                CheckReference(vehicleInput, "enterButton", ref errors);
+                CheckReference(vehicleInput, "exitButton", ref errors);
+                CheckReference(vehicleInput, "cameraModeButton", ref errors);
+                CheckReference(vehicleInput, "cameraRig", ref errors);
             }
             if (dispatchHud != null)
             {
