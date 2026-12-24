@@ -327,6 +327,21 @@ def object_intersects_district(obj, min_x, max_x, min_y, max_y):
     oy0 = min(p.y for p in corners); oy1 = max(p.y for p in corners)
     return ox1 >= min_x and ox0 <= max_x and oy1 >= min_y and oy0 <= max_y
 
+def export_fbx(path, objects, include_armature=False):
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    object_types = {'MESH', 'OTHER'}
+    if include_armature:
+        object_types.add('ARMATURE')
+    bpy.ops.export_scene.fbx(
+        filepath=path, use_selection=True, object_types=object_types,
+        apply_scale_options='FBX_SCALE_ALL', bake_space_transform=False,
+        add_leaf_bones=False, use_armature_deform_only=False,
+        mesh_smooth_type='FACE', use_mesh_modifiers=True,
+        path_mode='COPY', embed_textures=True)
+
 def export_district_chunks():
     # First-pass export. Long roads can be duplicated across adjacent chunks.
     chunk_dir = os.path.join(OUT, 'Districts')
@@ -345,6 +360,8 @@ def export_district_chunks():
                 bpy.context.view_layer.objects.active = selected[0]
                 path = os.path.join(chunk_dir, 'District_%d_%d.glb' % (ix, iy))
                 bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True)
+                fbx_path = os.path.join(chunk_dir, 'District_%d_%d.fbx' % (ix, iy))
+                export_fbx(fbx_path, selected)
                 print('Exported district %d_%d (%d objects)' % (ix, iy, len(selected)))
 
 def ellipsoid(name, loc, scale, material):
@@ -490,9 +507,11 @@ clear_scene()
 build_city()
 city_objects=list(bpy.context.scene.objects)
 export_selected(os.path.join(OUT,"MetroCity_Blockout.glb"),city_objects)
+export_fbx(os.path.join(OUT,"MetroCity_Blockout.fbx"),city_objects)
 export_district_chunks()
 # Keep city in blend, create and export separate officer proxy.
 officer=build_officer_proxy()
 export_selected(os.path.join(OUT,"Officer_Proxy.glb"),[officer,officer.parent])
+export_fbx(os.path.join(OUT,"Officer_Proxy.fbx"),[officer,officer.parent],include_armature=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"MetroCity_Blockout.blend"))
 print("METRO POLICE blockout generated in: "+OUT)
