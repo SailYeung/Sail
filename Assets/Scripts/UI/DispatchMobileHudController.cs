@@ -10,6 +10,8 @@ namespace MetroPolice.UI
     {
         [SerializeField] private DispatchSystem dispatch;
         [SerializeField] private DispatchNavigationBridge navigation;
+        [SerializeField] private Transform player;
+        [SerializeField, Min(5f)] private float arrivalDistance = 25f;
         [SerializeField] private GameObject panel;
         [SerializeField] private Text heading;
         [SerializeField] private Text description;
@@ -72,6 +74,11 @@ namespace MetroPolice.UI
         {
             PoliceIncident incident = FindSelected();
             if (incident == null || incident.state != IncidentState.Responding) return;
+            if (player != null && Vector3.Distance(player.position, incident.worldPosition) > arrivalDistance)
+            {
+                if (status != null) status.text = "TOO FAR FROM SCENE — FOLLOW THE ROUTE";
+                return;
+            }
             if (navigation != null && navigation.TrackedIncidentId == incident.incidentId)
                 navigation.MarkTrackedIncidentOnScene();
             else
@@ -82,8 +89,7 @@ namespace MetroPolice.UI
         public void ResolveSelected()
         {
             PoliceIncident incident = FindSelected();
-            if (incident == null || (incident.state != IncidentState.Responding &&
-                incident.state != IncidentState.OnScene)) return;
+            if (incident == null || incident.state != IncidentState.OnScene) return;
             dispatch.ResolveIncident(incident.incidentId);
             if (navigation != null && navigation.TrackedIncidentId == incident.incidentId)
                 navigation.ClearTrackedIncident();
@@ -125,7 +131,7 @@ namespace MetroPolice.UI
             if (acceptButton != null) acceptButton.gameObject.SetActive(available);
             if (declineButton != null) declineButton.gameObject.SetActive(available);
             if (onSceneButton != null) onSceneButton.gameObject.SetActive(responding);
-            if (resolveButton != null) resolveButton.gameObject.SetActive(responding || selected.state == IncidentState.OnScene);
+            if (resolveButton != null) resolveButton.gameObject.SetActive(selected.state == IncidentState.OnScene);
         }
 
         private PoliceIncident FindSelected()
