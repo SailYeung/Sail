@@ -53,3 +53,22 @@ The renderer projects world route points through the minimap camera and draws a 
 - It does not yet account for traffic, closures, turn restrictions, road classes or vehicle size.
 - The minimap route polyline and spoken/turn-by-turn guidance are not yet wired to this graph.
 - Unity scene setup, route correctness and Android performance have not yet been tested in-engine.
+
+## Road surfaces, lane markings and collision
+The Blender generator now creates road and sidewalk decks as flat ribbon meshes rather than round bevelled curves. It adds double-yellow centre lines, white road-edge lines, and dashed white lane separators on wider roads. This remains a first-pass layout: inspect tight bends, intersections, overlapping sidewalk pieces and district seams in Blender.
+
+After importing the road meshes into Unity:
+1. Keep the road deck mesh as a separate object from painted marking meshes.
+2. Add a MeshCollider to each road deck (or to a combined district collision mesh); do not add colliders to every painted dash.
+3. Confirm the collider top matches the visible road surface and that vehicle wheel colliders contact it without bouncing.
+4. Add separate simplified colliders for curbs and sidewalks. Keep decorative props out of the vehicle collision layer.
+5. Test district boundaries for gaps and duplicated collision.
+
+## Traffic signals
+`TrafficSignalController` supports a standalone signal head. For a real intersection, use `TrafficIntersectionController` to coordinate two conflicting approach groups:
+- Put all north/south-facing signal heads in the north-south array.
+- Put all east/west-facing heads in the east-west array.
+- Enable **Externally Controlled** on each assigned `TrafficSignalController` so individual heads do not run their own independent cycle.
+- Assign the intersection controller's green, yellow and all-red durations.
+
+The coordinated cycle gives one axis green at a time, followed by yellow and an all-red clearance interval. This is signal-state logic only: civilian vehicles do not yet obey red lights, detect stop lines or reserve junction paths. Do not treat the intersection as traffic-AI complete.
