@@ -16,7 +16,7 @@ func _part(parent: Node3D, size: Vector3, pos: Vector3, material: Material, shap
 	if shape_type == "sphere":
 		var mesh := SphereMesh.new()
 		mesh.radius = size.x
-		mesh.height = size.y
+		mesh.height = size.x * 2.0
 		mesh_instance.mesh = mesh
 	else:
 		var mesh := BoxMesh.new()
