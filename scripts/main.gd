@@ -10,6 +10,9 @@ var active_car: CharacterBody3D
 var wanted := 0
 var cash := 250
 var mission_stage := 0
+var civilians: Array[Node3D] = []
+var traffic_stop_active := false
+var dispatch_message := "单位 1-ADAM-12：待命中"
 
 func _ready() -> void:
 	_setup_environment()
@@ -97,6 +100,9 @@ func _build_city() -> void:
 	_spawn_car(Vector3(4, 0.7, 9), 0)
 	_spawn_car(Vector3(-15, 0.7, -18), 1)
 	_spawn_car(Vector3(62, 0.7, 15), 2)
+	_spawn_civilian(Vector3(12, 0, 17), Color(0.55,0.24,0.16))
+	_spawn_civilian(Vector3(-24, 0, 9), Color(0.18,0.42,0.28))
+	_spawn_civilian(Vector3(48, 0, -12), Color(0.55,0.48,0.18))
 
 func _add_tree(p: Vector3, rng: RandomNumberGenerator) -> void:
 	var trunk := _mat(Color(0.28,0.17,0.1))
@@ -176,6 +182,9 @@ func _build_hud() -> void:
 	_add_touch_button("跑", Vector2(222, -178), "sprint")
 	_add_touch_button("跳", Vector2(-175, -115), "jump")
 	_add_touch_button("上车", Vector2(-175, -55), "interact")
+	_add_touch_button("电台", Vector2(-245, -180), "radio")
+	_add_touch_button("拦停", Vector2(-245, -115), "traffic_stop")
+	_add_touch_button("逮捕", Vector2(-245, -50), "arrest")
 
 func _add_touch_button(label_text: String, offset: Vector2, action: String) -> void:
 	var b := Button.new()
@@ -193,11 +202,11 @@ func _add_touch_button(label_text: String, offset: Vector2, action: String) -> v
 	b.button_up.connect(func(): Input.action_release(action))
 
 func _update_hud() -> void:
-	status_label.text = "VICE CITY     $%d   ★ %d" % [cash, wanted]
+	status_label.text = "VICE CITY POLICE   $%d   ★ %d" % [cash, wanted]
 	if active_car:
 		mission_label.text = "车辆驾驶中  ·  点击「上车」下车"
 	else:
-		mission_label.text = "自由漫游  ·  靠近车辆点击「上车」"
+		mission_label.text = "巡逻模式  ·  接收警情并处置事件"
 	if mission_stage == 0:
 		mission_label.text += "\n任务：找到街边的红色跑车"
 
@@ -235,3 +244,70 @@ func _toggle_vehicle() -> void:
 		active_car = nearest
 		player.visible = false
 		mission_stage = 1
+
+func _spawn_civilian(pos: Vector3, color: Color) -> void:
+	var npc := Node3D.new()
+	npc.name = "Civilian"
+	npc.position = pos
+	add_child(npc)
+	var body := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.34
+	capsule.height = 1.75
+	body.mesh = capsule
+	body.material_override = _mat(color)
+	body.position.y = 0.88
+	npc.add_child(body)
+	var head := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.23
+	sphere.height = 0.46
+	head.mesh = sphere
+	head.material_override = _mat(Color(0.68,0.48,0.34))
+	head.position.y = 1.9
+	npc.add_child(head)
+	civilians.append(npc)
+
+func _radio_call() -> void:
+	dispatch_message = "电台：收到，正在查询附近警情。"
+	if mission_stage == 0:
+		mission_stage = 1
+		dispatch_message = "调度：市中心报告可疑车辆，前往现场进行交通检查。"
+	else:
+		dispatch_message = "调度：保持巡逻，注意周边情况。"
+
+func _start_traffic_stop() -> void:
+	var nearest_distance := 12.0
+	var nearest_car: CharacterBody3D
+	for car in cars:
+		var d := player.global_position.distance_to(car.global_position)
+		if d < nearest_distance and car != active_car:
+			nearest_distance = d
+			nearest_car = car
+	if nearest_car:
+		traffic_stop_active = true
+		dispatch_message = "交通拦查：车辆已要求停车。靠近驾驶员后按「逮捕」完成处置。"
+	else:
+		dispatch_message = "电台：附近没有可拦查车辆，请靠近道路上的车辆。"
+
+func _arrest_nearby() -> void:
+	if not traffic_stop_active:
+		dispatch_message = "电台：请先对附近车辆执行交通拦查。"
+		return
+	var nearest: Node3D
+	var best := 5.0
+	for npc in civilians:
+		if not is_instance_valid(npc):
+			continue
+		var d := player.global_position.distance_to(npc.global_position)
+		if d < best:
+			best = d
+			nearest = npc
+	if nearest:
+		civilians.erase(nearest)
+		nearest.queue_free()
+		cash += 100
+		traffic_stop_active = false
+		dispatch_message = "处置完成：嫌疑人已控制，获得 $100。"
+	else:
+		dispatch_message = "请靠近驾驶员/行人再执行逮捕。"
