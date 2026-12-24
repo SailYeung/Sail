@@ -37,7 +37,7 @@ A single-player, mobile-first police simulator targeting Android. The OnePlus 13
 
 `Tools/Blender/generate_metro_blockout.py` creates a 3 × 3 city blockout (960 m × 780 m), road graph JSON, nine district GLBs, a combined city GLB, a Blender scene and a rigged officer proportion proxy. The officer and city remain blockout/proxy assets, not final photorealistic production art.
 
-The Blender GitHub Actions workflow has completed successfully. Its artifact contains the Blender scene, combined city GLB, nine district GLBs, rigged officer proxy and road graph. File-level structural checks passed; Unity import and visual validation remain outstanding. See [the artifact validation report](Docs/BLENDER_ARTIFACT_VALIDATION.md).
+The Blender GitHub Actions workflow has completed successfully. Its artifact contains the Blender scene, combined city GLB/FBX, nine district GLB/FBX exports, rigged officer GLB/FBX and road graph. The Unity editor tooling applies native FBX import settings, configures the officer as a Humanoid rig and creates city/officer/district prefabs. See [the Unity generated asset import guide](Docs/UNITY_GENERATED_ASSET_IMPORT.md) and [the artifact validation report](Docs/BLENDER_ARTIFACT_VALIDATION.md).
 
 ## Build the first Unity graybox scene
 
@@ -52,7 +52,7 @@ The scene is a first integration scaffold only: it does not yet include a patrol
 ## Current production gates
 
 1. Run and inspect the Blender CI artifact; fix geometry and road graph issues.
-2. Open the Unity project, run the graybox scene builder and resolve any editor/import issues.
+2. Copy the generated FBX assets into Assets/Generated, run the FBX import/prefab menu, then run the graybox scene builder and resolve any editor/import issues.
 3. Configure shared Humanoid avatar, animation clips and NPC variants.
 4. Wire traffic, patrol, dispatch, MDT, suspect and mobile HUD references in scenes.
 5. Validate road intersections, NavMesh, chunk seams and collisions in Unity.
