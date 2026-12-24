@@ -109,7 +109,7 @@ namespace MetroPolice.EditorTools
                 Debug.LogWarning("[METRO POLICE] No officer Animator found; capsule fallback is active.");
             }
 
-            int actionButtons = Object.FindObjectsByType<MobileActionButton>(FindObjectsSortMode.None).Length;
+            int actionButtons = Object.FindObjectsByType<MobileActionButton>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
             Check(actionButtons >= 8, "Mobile action buttons are present (" + actionButtons + ")", ref errors);
 
             string summary = "[METRO POLICE] Scene validation finished. Errors: " + errors +
