@@ -103,4 +103,15 @@ The road graph now exposes read-only node position/connection access for traffic
 6. Configure stop-line markers and traffic signal groups separately; generated routes do not automatically create signals.
 
 ### Current limitations
-Routes are random walks through the undirected road graph, not lane-aware navigation with legal turn restrictions. They can choose awkward turns, reverse direction on a later spawn, or cross grade-separated roads because the current graph has no road-class/elevation metadata. Lane offset is a fixed value and needs per-road width data for production. Vehicles do not yet avoid one another, yield to emergency vehicles, or recover from blocked paths. Treat this as a small-scale traffic population prototype and validate route geometry and physics in Unity before increasing spawn counts.
+Routes are random walks through the undirected road graph, not lane-aware navigation with legal turn restrictions. They can choose awkward turns, reverse direction on a later spawn, or cross grade-separated roads because the current graph has no road-class/elevation metadata. Lane offset is a fixed value and needs per-road width data for production. Vehicles now use a lightweight active-vehicle registry to detect the nearest vehicle ahead in a similar direction and lateral corridor. They reduce target speed using a minimum gap and time-headway model, and illuminate brake lights while following. This is a first-pass same-lane model: it does not understand lane identity, vehicle length, merging priority, junction conflicts, pedestrians, or static obstacles. Vehicles do not yet yield to emergency vehicles or recover from blocked paths. Treat this as a small-scale traffic population prototype and validate route geometry and physics in Unity before increasing spawn counts.
+
+
+## Civilian vehicle following
+
+`CivilianRoadTrafficAI` maintains a static registry of active traffic vehicles and checks for the nearest vehicle ahead within a configurable lateral corridor. It uses:
+- **Minimum Following Gap**: hard lower bound before the follower commands a full stop.
+- **Time Headway**: increases the desired gap as the follower travels faster.
+- **Lane Detection Half Width**: limits detection to vehicles close to the current forward corridor.
+- Deceleration is stronger than acceleration; brake lamps illuminate whenever following reduces the requested speed.
+
+Start with a 5 m minimum gap, 1.25 s time headway and 1.8 m half-width, then tune against the actual vehicle prefab width, speed and lane spacing. This is not physical collision avoidance: it does not replace correctly sized colliders, lane-specific routing, safe merging or intersection reservation. Validate mixed turning paths and adjacent lanes in Unity before raising the traffic cap.
