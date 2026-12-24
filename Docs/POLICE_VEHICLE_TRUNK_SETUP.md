@@ -12,7 +12,7 @@
 
 The first equipment IDs are:
 - `traffic_cone`: can be deployed onto the ground.
-- `fire_extinguisher`: can be taken and held; return it to the trunk after use. A firefighting interaction system is not included yet.
+- `fire_extinguisher`: can be taken and held; the spray controller supports press-and-hold discharge with a limited canister duration. Return it to the trunk after use.\n- `road_flare`: can be taken and deployed on the ground.\n- `portable_work_light`: can be taken and deployed on the ground.\n- `first_aid_kit` and `barricade_tape`: can be stored and carried as props; their use interactions are not implemented yet.
 
 ## Unity setup
 
@@ -30,7 +30,7 @@ The first equipment IDs are:
    - Equipment button → `TakeEquipment("traffic_cone")` or `TakeEquipment("fire_extinguisher")`
    - Place cone button → `DeployHeldEquipment()`
    - Return equipment button → `PlaceHeldEquipment()`
-9. Subscribe to `TrunkStateChanged`, `EquipmentChanged`, and `InteractionMessage` to refresh the equipment panel and HUD prompts.
+9. Subscribe to `TrunkStateChanged`, `EquipmentChanged`, and `InteractionMessage` to refresh the equipment panel and HUD prompts.\n10. Add `FireExtinguisherUseController` to the officer or held-equipment interaction object. Assign the trunk controller, spray ParticleSystem and AudioSource. Connect a press-and-hold mobile button to `BeginSpray()` on press and `EndSpray()` on release.\n11. Add inventory entries with IDs exactly matching `road_flare`, `portable_work_light`, `first_aid_kit` and `barricade_tape` where required. Assign a suitable hand prefab to each. Road flares and portable work lights use `DeployHeldEquipment()`; other items remain hand-held until returned.
 
 ## Model and prefab requirements
 
@@ -42,4 +42,4 @@ The first equipment IDs are:
 
 ## Current limitations
 
-This is the trunk inventory and prop interaction foundation. The extinguisher is currently a held prop only; fire suppression, hose/foam effects and fire incident logic are not implemented. There is no vehicle-specific trunk inventory persistence or multiplayer synchronization. Unity prefab wiring, hatch pivot tuning and Android touch testing are still required.
+This is the trunk inventory and prop interaction foundation. Extinguisher discharge is a visual/audio effect with a limited use duration; it does not yet calculate fire suppression, extinguish fire entities or resolve fire incidents. Deployed road flares/work lights are static props; blinking, illumination setup and automatic cleanup still require prefab configuration and follow-up work. There is no vehicle-specific trunk inventory persistence or multiplayer synchronization. Unity prefab wiring, hatch pivot tuning and Android touch testing are still required.
