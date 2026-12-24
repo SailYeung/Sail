@@ -60,13 +60,18 @@ jobs:
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Import project
-        run: godot --headless --editor --path . --quit
+      - name: Import project and verify Android export settings
+        run: |
+          echo "HOME=$HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+          ls -la "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          godot --headless --editor --path . --quit --verbose
 
       - name: Export APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/ViceCityPolice.apk
+          godot --headless --path . --export-debug "Android" build/ViceCityPolice.apk --verbose
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
