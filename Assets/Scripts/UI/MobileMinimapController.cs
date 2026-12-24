@@ -17,6 +17,8 @@ namespace MetroPolice.UI
         [SerializeField] private Camera minimapCamera;
         [SerializeField] private RawImage mapDisplay;
         [SerializeField] private RectTransform playerMarker;
+        [SerializeField] private RectTransform waypointMarker;
+        [SerializeField, Range(0f, 0.2f)] private float markerEdgePadding = 0.08f;
 
         [Header("Map")]
         [SerializeField] private MapOrientation orientation = MapOrientation.NorthUp;
@@ -41,6 +43,8 @@ namespace MetroPolice.UI
 
             if (playerMarker != null)
                 playerMarker.gameObject.SetActive(showPlayerMarker);
+            if (waypointMarker != null)
+                waypointMarker.gameObject.SetActive(false);
         }
 
         private void LateUpdate()
@@ -66,9 +70,66 @@ namespace MetroPolice.UI
                 playerMarker.localEulerAngles = new Vector3(0f, 0f,
                     orientation == MapOrientation.NorthUp ? -player.eulerAngles.y : 0f);
             }
+            UpdateWaypointMarker();
         }
 
         public void SetPlayer(Transform target) { player = target; }
+
+        public void SetWaypoint(Transform target)
+        {
+            waypointTarget = target;
+            waypointPosition = target != null ? target.position : Vector3.zero;
+            hasWaypoint = target != null;
+        }
+
+        public void SetWaypointPosition(Vector3 worldPosition)
+        {
+            waypointTarget = null;
+            waypointPosition = worldPosition;
+            hasWaypoint = true;
+        }
+
+        public void ClearWaypoint()
+        {
+            waypointTarget = null;
+            hasWaypoint = false;
+            if (waypointMarker != null) waypointMarker.gameObject.SetActive(false);
+        }
+
+        private Transform waypointTarget;
+        private Vector3 waypointPosition;
+        private bool hasWaypoint;
+
+        private void UpdateWaypointMarker()
+        {
+            if (waypointMarker == null || mapDisplay == null || !hasWaypoint)
+            {
+                if (waypointMarker != null) waypointMarker.gameObject.SetActive(false);
+                return;
+            }
+
+            Vector3 worldPosition = waypointTarget != null ? waypointTarget.position : waypointPosition;
+            Vector3 viewport = minimapCamera.WorldToViewportPoint(worldPosition);
+            if (viewport.z <= 0f)
+            {
+                waypointMarker.gameObject.SetActive(false);
+                return;
+            }
+
+            waypointMarker.gameObject.SetActive(true);
+            float pad = markerEdgePadding;
+            Vector2 clamped = new Vector2(Mathf.Clamp(viewport.x, pad, 1f - pad),
+                Mathf.Clamp(viewport.y, pad, 1f - pad));
+            Rect rect = mapDisplay.rectTransform.rect;
+            waypointMarker.anchoredPosition = new Vector2(
+                (clamped.x - 0.5f) * rect.width, (clamped.y - 0.5f) * rect.height);
+
+            Vector2 direction = new Vector2(viewport.x - 0.5f, viewport.y - 0.5f);
+            if (direction.sqrMagnitude > 0.0001f)
+                waypointMarker.localEulerAngles = new Vector3(0f, 0f,
+                    Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
+        }
+
         public void SetMapVisible(bool visible)
         {
             if (mapDisplay != null) mapDisplay.gameObject.SetActive(visible);
