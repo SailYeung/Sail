@@ -22,3 +22,14 @@ The character movement control is a **single virtual joystick**, not a four-dire
 - Diagonal movement is normalized, preventing faster diagonal movement.
 - Sprint remains a separate hold button.
 - In the Unity Editor, keyboard movement is only a fallback if no joystick reference is assigned; an assigned joystick takes priority.
+
+
+## Upper-right minimap
+- Place a compact minimap in the **top-right safe area**, clear of the Android status/cutout region.
+- Use a circular or softly rounded RawImage with a Mask/RectMask2D and a subtle frame. The minimap must not intercept joystick/look input.
+- Create a dedicated orthographic camera facing straight down. Assign a RenderTexture to its Target Texture, then assign that camera and the RawImage to MobileMinimapController.
+- Assign the player Transform and an arrow-shaped player marker centered over the map. The controller follows the player and supports North-Up (default) or Player-Up orientation.
+- Put minimap-visible roads/buildings/terrain on layers included by the minimap camera; exclude player body, HUD, particles and unnecessary effects. Use a dedicated culling mask to avoid rendering the main scene UI.
+- Start with a 256 x 256 RenderTexture and profile GPU cost on the target Android device.
+- Tune Orthographic Size for the desired coverage (default 75 m half-height). Hide the map with SetMapVisible(false) when a full-screen interaction is open.
+- This controller supplies camera tracking and HUD texture hookup; it does not generate a baked 2D map, route navigation, waypoint markers or fog-of-war.
