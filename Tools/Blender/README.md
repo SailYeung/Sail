@@ -40,7 +40,7 @@ Generated binary exports are intentionally not committed by this script. Keep th
 ## Realism target
 The visual target is grounded, contemporary photorealism rather than low-poly or cartoon styling. Use real-world scale, adult human proportions, believable clothing construction, restrained color palettes and physically based materials (Principled BSDF). For production characters, prioritize a clean facial topology, detailed hands, layered uniform garments, stitched seams, fabric roughness variation, leather/rubber boots and separate metal equipment. Use high-quality normal/roughness maps where available, then author optimized LODs for mobile.
 
-The generated officer remains an anatomical proportion proxy, not a realistic finished character. It has placeholder fingers and a basic armature, but no production facial topology, hair, skin shader, cloth simulation or animation. The city remains a greybox. Do not present either as final art.
+The generated officer remains an anatomical proportion proxy, not a realistic finished character. The latest pass adds proxy ballistic-vest panels, shoulder patches, radio, belt pouches, holster, knee pads, hair mass and simple facial landmarks. These are separate primitive details joined into the proxy mesh; they do not provide production facial topology, realistic hair strands, cloth simulation, texture maps or finished animation. The city remains a greybox. Do not present either as final art.
 
 For the OnePlus 13 target, keep a high-detail source mesh and bake detail to normal maps; ship optimized game meshes, texture atlases and LODs. Prefer baked lighting and carefully budgeted real-time shadows rather than using desktop-quality settings everywhere.
 
