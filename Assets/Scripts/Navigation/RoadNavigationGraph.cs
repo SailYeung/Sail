@@ -129,6 +129,10 @@ namespace MetroPolice.Navigation
                 return false;
 
             var closures = MetroPolice.Traffic.RoadClosureBarrier.ActiveBarriers;
+            if (avoidClosures &&
+                (EdgeIntersectsClosure(start, nodes[startIndex].point.position, closures) ||
+                 EdgeIntersectsClosure(nodes[endIndex].point.position, destination, closures)))
+                return false;
             List<RouteState> states = new List<RouteState>();
             Dictionary<long, int> stateLookup = new Dictionary<long, int>();
             RouteState initial = new RouteState
