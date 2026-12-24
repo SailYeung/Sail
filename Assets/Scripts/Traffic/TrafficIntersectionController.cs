@@ -20,9 +20,22 @@ namespace MetroPolice.Traffic
         private Stage stage;
         private float timer;
 
+        private void Awake()
+        {
+            SetGroupExternalControl(northSouthSignals);
+            SetGroupExternalControl(eastWestSignals);
+        }
+
         private void OnEnable()
         {
             SetStage(Stage.NorthSouthGreen);
+        }
+
+        private static void SetGroupExternalControl(TrafficSignalController[] group)
+        {
+            if (group == null) return;
+            foreach (TrafficSignalController signal in group)
+                if (signal != null) signal.SetExternallyControlled(true);
         }
 
         private void Update()
