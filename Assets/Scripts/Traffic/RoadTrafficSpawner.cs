@@ -11,6 +11,7 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(0)] private int initialVehicleCount = 8;
         [SerializeField, Min(1)] private int maximumActiveVehicles = 20;
         [SerializeField, Min(0.5f)] private float spawnInterval = 4f;
+        [SerializeField, Min(1f)] private float minimumSpawnSeparation = 24f;
         [SerializeField] private bool spawnContinuously = true;
 
         private sealed class SpawnedVehicle
@@ -59,6 +60,16 @@ namespace MetroPolice.Traffic
             }
 
             Vector3 start = routePoints[0].position;
+            float minimumSeparationSqr = minimumSpawnSeparation * minimumSpawnSeparation;
+            for (int i = 0; i < active.Count; i++)
+            {
+                if (active[i].vehicle == null) continue;
+                if ((active[i].vehicle.transform.position - start).sqrMagnitude < minimumSeparationSqr)
+                {
+                    Destroy(routeObject);
+                    return false;
+                }
+            }
             Vector3 direction = routePoints[1].position - start;
             direction.y = 0f;
             if (direction.sqrMagnitude < 0.001f)
