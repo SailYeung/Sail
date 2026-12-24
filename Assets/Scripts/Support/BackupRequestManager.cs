@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace MetroPolice.Support
 {
@@ -38,16 +39,41 @@ namespace MetroPolice.Support
                     return null;
                 }
 
-                Transform spawn = spawnPoints[spawnIndex % spawnPoints.Length];
-                spawnIndex++;
-                unit = Instantiate(backupPrefab, spawn.position, spawn.rotation);
+                Transform spawn = GetNextValidSpawnPoint();
+                if (spawn == null)
+                {
+                    Notify("No valid backup spawn point is available on the NavMesh.");
+                    return null;
+                }
+                if (!NavMesh.SamplePosition(spawn.position, out NavMeshHit spawnHit, 5f, NavMesh.AllAreas))
+                {
+                    Notify("Backup spawn point is not near a valid NavMesh.");
+                    return null;
+                }
+                unit = Instantiate(backupPrefab, spawnHit.position, spawn.rotation);
                 units.Add(unit);
             }
 
-            unit.RespondTo(scenePosition, playerTransform);
+            if (!unit.RespondTo(scenePosition, playerTransform))
+            {
+                Notify("Backup unit could not acquire a valid NavMesh route.");
+                return null;
+            }
             UnitDispatched?.Invoke(unit);
             Notify("Backup unit dispatched.");
             return unit;
+        }
+
+        private Transform GetNextValidSpawnPoint()
+        {
+            if (spawnPoints == null || spawnPoints.Length == 0) return null;
+            for (int i = 0; i < spawnPoints.Length; i++)
+            {
+                Transform candidate = spawnPoints[spawnIndex % spawnPoints.Length];
+                spawnIndex++;
+                if (candidate != null) return candidate;
+            }
+            return null;
         }
 
         public void RequestBackupToPlayer()
