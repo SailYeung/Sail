@@ -1,7 +1,7 @@
 # METRO POLICE procedural blockout generator
 # Run: blender -b --python generate_metro_blockout.py
 # Outputs: Generated/MetroCity_Blockout.blend, MetroCity_Blockout.glb, Officer_Rigged_Proxy.glb
-import bpy, math, os
+import bpy, math, os, json
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.dirname(__file__))
@@ -85,6 +85,61 @@ def road_curve(name, points, width, material, z=0.02):
     obj.data.materials.append(material)
     return obj
 
+def segment_intersection(a, b, c, d):
+    ax,ay=a; bx,by=b; cx,cy=c; dx,dy=d
+    rx,ry=bx-ax,by-ay; sx,sy=dx-cx,dy-cy
+    denom=rx*sy-ry*sx
+    if abs(denom)<1e-8: return None
+    qx,qy=cx-ax,cy-ay
+    t=(qx*sy-qy*sx)/denom
+    u=(qx*ry-qy*rx)/denom
+    if 1e-6<t<1-1e-6 and 1e-6<u<1-1e-6:
+        return t,u,(ax+t*rx,ay+t*ry)
+    return None
+
+def build_road_network_data(roads, output_path):
+    # Split road centre-lines at geometric intersections and add intermediate
+    # points so the runtime graph follows curves instead of straight chords.
+    segments=[]
+    for road_index,(_,points,_) in enumerate(roads):
+        for i,(a,b) in enumerate(zip(points,points[1:])):
+            segments.append({"road":road_index,"segment":i,"a":a,"b":b,"cuts":[(0.0,a),(1.0,b)]})
+    for i in range(len(segments)):
+        for j in range(i+1,len(segments)):
+            if segments[i]["road"]==segments[j]["road"]: continue
+            hit=segment_intersection(segments[i]["a"],segments[i]["b"],segments[j]["a"],segments[j]["b"])
+            if hit:
+                t,u,p=hit
+                segments[i]["cuts"].append((t,p))
+                segments[j]["cuts"].append((u,p))
+    nodes={}
+    adjacency={}
+    def node_id(p):
+        key=(round(p[0],2),round(p[1],2))
+        if key not in nodes:
+            nodes[key]=len(nodes); adjacency[nodes[key]]=set()
+        return nodes[key]
+    for seg in segments:
+        cuts=sorted(seg["cuts"],key=lambda item:item[0])
+        expanded=[]
+        for (ta,pa),(tb,pb) in zip(cuts,cuts[1:]):
+            length=math.hypot(pb[0]-pa[0],pb[1]-pa[1])
+            count=max(1,int(math.ceil(length/24.0)))
+            for step in range(count):
+                t=step/count
+                expanded.append((pa[0]+(pb[0]-pa[0])*t,pa[1]+(pb[1]-pa[1])*t))
+        expanded.append(cuts[-1][1])
+        ids=[node_id(p) for p in expanded]
+        for a,b in zip(ids,ids[1:]):
+            if a!=b:
+                adjacency[a].add(b); adjacency[b].add(a)
+    ordered=sorted(nodes.items(),key=lambda item:item[1])
+    payload={"nodes":[{"x":p[0],"z":p[1],"connections":sorted(adjacency[index])}
+                      for p,index in ordered]}
+    with open(output_path,"w",encoding="utf-8") as handle:
+        json.dump(payload,handle,separators=(",",":"))
+    print("Exported road network: %d nodes" % len(payload["nodes"]))
+
 def build_city():
     # Mixed American-city street plan: downtown grid is intentionally absent
     # from this first environment pass; arterials, curving neighborhoods,
@@ -127,6 +182,7 @@ def build_city():
                     cube("Road centre dash",(ax+(bx-ax)*t,ay+(by-ay)*t,0.11),(3.8,0.16,0.025),YELLOW,0.015)
 
     road_paths=[r[1] for r in roads]
+    build_road_network_data(roads, os.path.join(OUT, "RoadNetwork.json"))
     # Buildings occupy irregular parcels away from the curved road corridors.
     import random
     rng=random.Random(7319)
