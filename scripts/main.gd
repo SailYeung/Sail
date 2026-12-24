@@ -13,6 +13,8 @@ var mission_stage := 0
 var civilians: Array[Node3D] = []
 var traffic_stop_active := false
 var checked_civilian: Node3D
+var pursuit_target: Node3D
+var stopped_car: CharacterBody3D
 var dispatch_message := "单位 1-ADAM-12：待命中"
 var siren_enabled := false
 var police_light_left: MeshInstance3D
@@ -140,6 +142,10 @@ func _spawn_car(pos: Vector3, color_index: int) -> void:
 	car.name = "StreetCar"
 	car.position = pos
 	car.set_meta("speed", 0.0)
+	car.set_meta("is_police", color_index == 3)
+	car.set_meta("ai_traffic", color_index != 3)
+	car.set_meta("stopped", false)
+	car.set_meta("cruise_speed", 5.0 + float(color_index) * 1.5)
 	add_child(car)
 	var colors := [Color(0.75,0.12,0.08), Color(0.08,0.2,0.65), Color(0.82,0.72,0.18), Color(0.08,0.09,0.11)]
 	var body := MeshInstance3D.new()
@@ -262,6 +268,8 @@ func _update_hud() -> void:
 		mission_label.text += "\n" + dispatch_message
 
 func _process(delta: float) -> void:
+	_update_traffic(delta)
+	_update_pursuit(delta)
 	if siren_enabled:
 		siren_clock += delta
 		var red_on := fmod(siren_clock, 0.5) < 0.25
@@ -346,7 +354,10 @@ func _start_traffic_stop() -> void:
 			nearest_car = car
 	if nearest_car:
 		traffic_stop_active = true
-		dispatch_message = "交通拦查：车辆已要求停车。靠近驾驶员后按「逮捕」完成处置。"
+		stopped_car = nearest_car
+		stopped_car.set_meta("stopped", true)
+		stopped_car.set_meta("speed", 0.0)
+		dispatch_message = "交通拦查：目标车辆已靠边停车。点击「查验」检查附近人员。"
 	else:
 		dispatch_message = "电台：附近没有可拦查车辆，请靠近道路上的车辆。"
 
@@ -370,32 +381,54 @@ func _check_nearby() -> void:
 	nearest.set_meta("checked", true)
 	checked_civilian = nearest
 	if nearest.get_meta("suspect", false):
-		dispatch_message = "查验结果：发现可疑人员。确认身份后可执行逮捕。"
+		pursuit_target = nearest
+		wanted = maxi(wanted, 1)
+		dispatch_message = "查验结果：发现通缉嫌疑人！目标正在逃跑，立即追捕。"
 	else:
 		dispatch_message = "查验结果：身份正常，没有发现违法行为。"
 
 func _arrest_nearby() -> void:
-	if not traffic_stop_active:
-		dispatch_message = "电台：请先对附近车辆执行交通拦查。"
-		return
-	var nearest := _nearest_civilian(5.0)
+	var nearest := _nearest_civilian(2.4)
 	if not nearest:
-		dispatch_message = "请靠近驾驶员/行人再执行逮捕。"
+		dispatch_message = "追捕中：继续靠近嫌疑人，再点击「逮捕」。"
 		return
 	if not nearest.get_meta("checked", false):
 		dispatch_message = "请先点击「查验」核实身份。"
 		return
 	if not nearest.get_meta("suspect", false):
 		dispatch_message = "查验无异常：该人员已被释放。"
-		traffic_stop_active = false
-		checked_civilian = null
 		return
 	civilians.erase(nearest)
 	nearest.queue_free()
-	cash += 100
-	traffic_stop_active = false
+	pursuit_target = null
 	checked_civilian = null
-	dispatch_message = "处置完成：嫌疑人已控制，获得 $100。"
+	cash += 250
+	wanted = 0
+	dispatch_message = "追捕成功：嫌疑人已控制，获得 $250。"
+
+func _update_traffic(delta: float) -> void:
+	for car in cars:
+		if not is_instance_valid(car) or car == active_car:
+			continue
+		if not car.get_meta("ai_traffic", false) or car.get_meta("stopped", false):
+			continue
+		var cruise: float = car.get_meta("cruise_speed")
+		car.velocity = -car.global_transform.basis.z * cruise
+		car.move_and_slide()
+		if abs(car.global_position.z) > 245.0:
+			car.global_position.z = -sign(car.global_position.z) * 235.0
+
+func _update_pursuit(delta: float) -> void:
+	if not is_instance_valid(pursuit_target):
+		pursuit_target = null
+		return
+	if player == null or active_car != null:
+		return
+	var away := pursuit_target.global_position - player.global_position
+	away.y = 0.0
+	if away.length() > 0.1:
+		pursuit_target.global_position += away.normalized() * 4.2 * delta
+		pursuit_target.look_at(pursuit_target.global_position + away.normalized(), Vector3.UP)
 
 func _toggle_siren() -> void:
 	siren_enabled = not siren_enabled
