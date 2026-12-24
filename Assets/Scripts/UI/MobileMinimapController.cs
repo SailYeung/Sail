@@ -22,7 +22,6 @@ namespace MetroPolice.UI
 
         [Header("Map")]
         [SerializeField] private MapOrientation orientation = MapOrientation.NorthUp;
-        [SerializeField, Min(10f)] private float viewHeight = 90f;
         [SerializeField, Min(20f)] private float orthographicSize = 75f;
         [SerializeField, Min(0f)] private float followSharpness = 12f;
         [SerializeField] private float cameraHeight = 120f;
