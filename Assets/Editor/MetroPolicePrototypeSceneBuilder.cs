@@ -25,10 +25,10 @@ namespace MetroPolice.EditorTools
 
             CreateLighting();
             bool importedCity = CreateGroundAndStreet();
-            CreateRoadNavigationGraph();
+            var roadGraph = CreateRoadNavigationGraph();
             var player = CreatePlayer(importedCity);
             var cameraRig = CreateCamera(player.transform);
-            CreateMobileUi(player, cameraRig);
+            CreateMobileUi(player, cameraRig, roadGraph);
 
             var spawn = new GameObject("PlayerSpawn");
             spawn.transform.position = player.transform.position;
@@ -43,13 +43,13 @@ namespace MetroPolice.EditorTools
             Debug.Log("[METRO POLICE] Graybox prototype scene created at " + ScenePath);
         }
 
-        private static void CreateRoadNavigationGraph()
+        private static MetroPolice.Navigation.RoadNavigationGraph CreateRoadNavigationGraph()
         {
             var source = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Generated/RoadNetwork.json");
             if (source == null)
             {
                 Debug.LogWarning("[METRO POLICE] RoadNetwork.json not found in Assets/Generated. Navigation graph was not created.");
-                return;
+                return null;
             }
 
             var graphObject = new GameObject("RoadNavigationGraph");
@@ -57,6 +57,7 @@ namespace MetroPolice.EditorTools
             var serialized = new SerializedObject(graph);
             serialized.FindProperty("roadNetworkJson").objectReferenceValue = source;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return graph;
         }
 
         private static void CreateLighting()
@@ -207,7 +208,8 @@ namespace MetroPolice.EditorTools
             foreach (Transform child in target.transform) SetLayerRecursively(child.gameObject, layer);
         }
 
-        private static void CreateMobileUi(GameObject player, ThirdPersonCameraRig cameraRig)
+        private static void CreateMobileUi(GameObject player, ThirdPersonCameraRig cameraRig,
+            MetroPolice.Navigation.RoadNavigationGraph roadGraph)
         {
             var eventSystem = new GameObject("EventSystem");
             eventSystem.AddComponent<EventSystem>();
@@ -251,6 +253,7 @@ namespace MetroPolice.EditorTools
 
             CreateMinimap(canvas.transform, player.transform);
             CreatePatrolVehicle(canvas.transform, player, cameraRig);
+            CreateDispatchHud(canvas.transform, player.transform, roadGraph);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -306,6 +309,92 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("waypointMarker").objectReferenceValue = waypointMarker.GetComponent<RectTransform>();
             serialized.FindProperty("routeRenderer").objectReferenceValue = routeRenderer;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CreateDispatchHud(Transform canvas, Transform player,
+            MetroPolice.Navigation.RoadNavigationGraph roadGraph)
+        {
+            if (roadGraph == null) return;
+            var minimapObject = canvas.Find("MinimapDisplay");
+            var minimap = minimapObject != null ? minimapObject.GetComponent<MobileMinimapController>() : null;
+            if (minimap == null) return;
+
+            var dispatchObject = new GameObject("DispatchSystem");
+            var dispatch = dispatchObject.AddComponent<MetroPolice.Dispatch.DispatchSystem>();
+            var dispatchSerialized = new SerializedObject(dispatch);
+            dispatchSerialized.FindProperty("playerTransform").objectReferenceValue = player;
+            dispatchSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var navigation = dispatchObject.AddComponent<MetroPolice.Dispatch.DispatchNavigationBridge>();
+            var navigationSerialized = new SerializedObject(navigation);
+            navigationSerialized.FindProperty("dispatch").objectReferenceValue = dispatch;
+            navigationSerialized.FindProperty("roadGraph").objectReferenceValue = roadGraph;
+            navigationSerialized.FindProperty("minimap").objectReferenceValue = minimap;
+            navigationSerialized.FindProperty("player").objectReferenceValue = player;
+            navigationSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var seeder = dispatchObject.AddComponent<MetroPolice.World.DispatchSpawnPointSeeder>();
+            var seederSerialized = new SerializedObject(seeder);
+            seederSerialized.FindProperty("roadGraph").objectReferenceValue = roadGraph;
+            seederSerialized.FindProperty("dispatch").objectReferenceValue = dispatch;
+            seederSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var panel = CreatePanel("DispatchCalloutPanel", canvas, new Vector2(0.18f, 0.79f),
+                new Vector2(560f, 280f), new Color(0.045f, 0.065f, 0.085f, 0.94f));
+            var heading = CreateTextLabel(panel.transform, "IncidentHeading", "DISPATCH", new Vector2(0.5f, 0.88f),
+                new Vector2(520f, 42f), 22, TextAnchor.MiddleLeft);
+            var description = CreateTextLabel(panel.transform, "IncidentDescription", "Awaiting calls...",
+                new Vector2(0.5f, 0.58f), new Vector2(520f, 105f), 17, TextAnchor.UpperLeft);
+            var status = CreateTextLabel(panel.transform, "IncidentStatus", "AVAILABLE",
+                new Vector2(0.5f, 0.31f), new Vector2(520f, 28f), 15, TextAnchor.MiddleLeft);
+
+            var accept = CreateVehicleButton("AcceptCalloutButton", panel.transform,
+                new Vector2(0.14f, 0.12f), new Vector2(125f, 62f), "ACCEPT");
+            var decline = CreateVehicleButton("DeclineCalloutButton", panel.transform,
+                new Vector2(0.38f, 0.12f), new Vector2(125f, 62f), "DECLINE");
+            var onScene = CreateVehicleButton("OnSceneCalloutButton", panel.transform,
+                new Vector2(0.62f, 0.12f), new Vector2(125f, 62f), "ON SCENE");
+            var resolve = CreateVehicleButton("ResolveCalloutButton", panel.transform,
+                new Vector2(0.86f, 0.12f), new Vector2(125f, 62f), "RESOLVE");
+            onScene.SetActive(false);
+            resolve.SetActive(false);
+
+            var hud = canvas.gameObject.AddComponent<MetroPolice.UI.DispatchMobileHudController>();
+            var hudSerialized = new SerializedObject(hud);
+            hudSerialized.FindProperty("dispatch").objectReferenceValue = dispatch;
+            hudSerialized.FindProperty("navigation").objectReferenceValue = navigation;
+            hudSerialized.FindProperty("panel").objectReferenceValue = panel;
+            hudSerialized.FindProperty("heading").objectReferenceValue = heading;
+            hudSerialized.FindProperty("description").objectReferenceValue = description;
+            hudSerialized.FindProperty("status").objectReferenceValue = status;
+            hudSerialized.FindProperty("acceptButton").objectReferenceValue = accept.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("declineButton").objectReferenceValue = decline.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("onSceneButton").objectReferenceValue = onScene.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("resolveButton").objectReferenceValue = resolve.GetComponent<MobileActionButton>();
+            hudSerialized.ApplyModifiedPropertiesWithoutUndo();
+            panel.SetActive(false);
+        }
+
+        private static Text CreateTextLabel(Transform parent, string name, string value,
+            Vector2 anchor, Vector2 size, int fontSize, TextAnchor alignment)
+        {
+            var labelObject = new GameObject(name, typeof(RectTransform), typeof(Text));
+            labelObject.transform.SetParent(parent, false);
+            var rect = labelObject.GetComponent<RectTransform>();
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = size;
+            var text = labelObject.GetComponent<Text>();
+            text.text = value;
+            text.alignment = alignment;
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = fontSize;
+            text.color = Color.white;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            return text;
         }
 
         private static void CreatePatrolVehicle(Transform canvas, GameObject player,
