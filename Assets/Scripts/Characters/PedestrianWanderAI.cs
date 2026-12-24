@@ -42,6 +42,7 @@ namespace MetroPolice.Characters
 
             if (TryFindEmergencyVehicle(out Vector3 policePosition))
             {
+                if (!fleeing) nextDestinationTime = 0f;
                 fleeing = true;
                 if (Time.time >= nextDestinationTime)
                 {
