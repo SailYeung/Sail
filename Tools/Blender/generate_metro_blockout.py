@@ -130,12 +130,14 @@ def offset_polyline(points, offset):
         result.append((x+nx*offset,y+ny*offset))
     return result
 
-def add_road_markings(name, points, width):
-    # Two-way roads get a double-yellow centreline and white edge lines.
-    # Wider arterials additionally get dashed lane separators.
-    if width >= 12:
+def add_road_markings(name, points, width, one_way=False):
+    # Two-way roads get a double-yellow centreline; one-way roads use a
+    # dashed white lane divider when wide enough.
+    if width >= 12 and not one_way:
         for offset in (-0.16,0.16):
             road_curve("Double yellow | "+name,offset_polyline(points,offset),0.12,YELLOW,0.105)
+    elif one_way and width >= 10:
+        road_curve("One-way lane divider | "+name,points,0.10,WHITE,0.105)
     edge_offset=max(2.8,width*0.5-0.55)
     for offset in (-edge_offset,edge_offset):
         road_curve("Road edge | "+name,offset_polyline(points,offset),0.10,WHITE,0.105)
@@ -245,7 +247,7 @@ def build_city():
     for road in roads:
         name, points, width = road[:3]
         road_surface(name, points, width, ASPHALT, 0.025)
-        add_road_markings(name, points, width)
+        add_road_markings(name, points, width, bool(road[3]) if len(road)>3 else False)
 
     road_paths=[r[1] for r in roads]
     build_road_network_data(roads, os.path.join(OUT, "RoadNetwork.json"))
