@@ -160,6 +160,25 @@ namespace MetroPolice.Navigation
             return true;
         }
 
+        public int NodeCount => nodes == null ? 0 : nodes.Count;
+
+        public bool TryGetNodePosition(int index, out Vector3 position)
+        {
+            position = Vector3.zero;
+            if (nodes == null || index < 0 || index >= nodes.Count ||
+                nodes[index] == null || nodes[index].point == null) return false;
+            position = nodes[index].point.position;
+            return true;
+        }
+
+        public List<int> GetNodeConnections(int index)
+        {
+            if (nodes == null || index < 0 || index >= nodes.Count || nodes[index] == null)
+                return new List<int>();
+            return nodes[index].connections == null
+                ? new List<int>() : new List<int>(nodes[index].connections);
+        }
+
         private int FindNearestNode(Vector3 position)
         {
             int nearest = -1;
