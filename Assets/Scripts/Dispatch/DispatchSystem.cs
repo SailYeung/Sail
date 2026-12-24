@@ -39,6 +39,11 @@ namespace MetroPolice.Dispatch
         public event Action<PoliceIncident> IncidentCreated;
         public event Action<PoliceIncident> IncidentChanged;
 
+        public void SetCalloutSpawnPoints(Transform[] points)
+        {
+            calloutSpawnPoints = points ?? new Transform[0];
+        }
+
         private void OnEnable()
         {
             // Calls are available whenever the player is in-game; no shifts or clock-in.
