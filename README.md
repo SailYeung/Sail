@@ -3,13 +3,15 @@
 An original mobile 3D police-patrol sandbox prototype made with Godot 4.
 
 ## Current prototype
-- Stylized 3D police officer protagonist with navy uniform, cap, badge and duty belt.
-- Third-person character movement, sprint and jump.
+- Stylized third-person police officer with navy uniform, cap, badge and duty belt.
+- Touchscreen movement, sprint, jump, vehicle entry/exit and police interaction buttons.
 - Procedurally generated coastal city blocks, roads, buildings, trees and water.
-- Marked black-and-white police patrol cruiser with flashing red/blue lightbar toggle.
-- Drivable prototype vehicles with enter/exit interaction.
-- Police radio/dispatch prompt, traffic-stop interaction and a basic arrest interaction.
-- On-screen mobile controls plus keyboard controls for desktop testing.
+- Marked black-and-white patrol cruiser with a flashing red/blue lightbar toggle.
+- Basic vehicle driving and simple AI civilian traffic that moves along city roads.
+- Mobile traffic-stop interaction that stops a nearby civilian vehicle (not the player's patrol car).
+- Identity checks for nearby pedestrians, with innocent and suspect outcomes.
+- Suspects flee after being identified; the player can chase and arrest them at close range for an in-game reward.
+- Dispatch feedback and a basic wanted-level indicator.
 
 ## Controls
 - WASD / arrow keys: move
@@ -17,11 +19,11 @@ An original mobile 3D police-patrol sandbox prototype made with Godot 4.
 - Space: jump
 - E: enter or exit a nearby car
 - R: radio / dispatch
-- T: initiate a nearby traffic stop
-- F: arrest / complete an interaction when close
-- Android: use the on-screen buttons.
+- T: stop a nearby civilian vehicle
+- F: arrest a checked suspect when close
+- Android: use the on-screen buttons, including Siren, Radio, Stop, Check and Arrest.
 
 ## Build
 Open with Godot 4.3 or newer. Install the matching Android export templates, configure Android SDK/JDK, then export an APK.
 
-This is an original prototype inspired by police-roleplay gameplay such as LSPDFR. It does not include GTA or LSPDFR copyrighted assets, maps, characters, or code. The current stop/arrest interactions are early gameplay placeholders and are not a complete simulation.
+This is an original prototype inspired by police-roleplay gameplay such as LSPDFR. It does not include GTA or LSPDFR copyrighted assets, maps, characters, or code. Traffic and pursuit behavior are currently simple prototype systems, not a complete simulation.
