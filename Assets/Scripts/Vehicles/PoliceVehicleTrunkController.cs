@@ -153,29 +153,32 @@ namespace MetroPolice.Vehicles
 
         public bool DeployHeldEquipment()
         {
+            Vector3 origin = placementOrigin != null ? placementOrigin.position : transform.position;
+            Vector3 forward = placementOrigin != null ? placementOrigin.forward : transform.forward;
+            Vector3 candidate = origin + forward * placementForwardDistance;
+            if (!Physics.Raycast(candidate + Vector3.up * 2f, Vector3.down, out RaycastHit hit,
+                5f, placementGroundMask, QueryTriggerInteraction.Ignore))
+            {
+                Notify("No suitable ground found.");
+                return false;
+            }
+            return TryDeployHeldEquipmentAt(hit.point, Quaternion.LookRotation(
+                Vector3.ProjectOnPlane(forward, Vector3.up).normalized, Vector3.up), out _);
+        }
+
+        public bool TryDeployHeldEquipmentAt(Vector3 position, Quaternion rotation, out GameObject deployed)
+        {
+            deployed = null;
             if (heldObject == null || string.IsNullOrEmpty(HeldEquipmentId)) return false;
             if (!equipmentById.TryGetValue(HeldEquipmentId, out TrunkEquipment item)) return false;
-
             if (item.id != "traffic_cone" && item.id != "road_flare" && item.id != "portable_work_light")
             {
                 Notify("This equipment cannot be deployed on the ground.");
                 return false;
             }
+            if (item.handPrefab == null) return false;
 
-            Vector3 origin = placementOrigin != null ? placementOrigin.position : transform.position;
-            Vector3 forward = placementOrigin != null ? placementOrigin.forward : transform.forward;
-            Vector3 candidate = origin + forward * placementForwardDistance;
-            if (Physics.Raycast(candidate + Vector3.up * 2f, Vector3.down, out RaycastHit hit,
-                5f, placementGroundMask, QueryTriggerInteraction.Ignore))
-                candidate = hit.point;
-            else
-            {
-                Notify("No suitable ground found.");
-                return false;
-            }
-
-            GameObject deployed = Instantiate(item.handPrefab, candidate, Quaternion.LookRotation(
-                Vector3.ProjectOnPlane(forward, Vector3.up).normalized, Vector3.up));
+            deployed = Instantiate(item.handPrefab, position, rotation);
             deployed.transform.SetParent(null);
             Destroy(heldObject);
             heldObject = null;
