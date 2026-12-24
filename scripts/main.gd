@@ -180,26 +180,39 @@ func _build_hud() -> void:
 	_add_touch_button("←", Vector2(38, -125), "move_left")
 	_add_touch_button("→", Vector2(150, -125), "move_right")
 	_add_touch_button("跑", Vector2(222, -178), "sprint")
-	_add_touch_button("跳", Vector2(-175, -115), "jump")
-	_add_touch_button("上车", Vector2(-175, -55), "interact")
-	_add_touch_button("电台", Vector2(-245, -180), "radio")
-	_add_touch_button("拦停", Vector2(-245, -115), "traffic_stop")
-	_add_touch_button("逮捕", Vector2(-245, -50), "arrest")
+	_add_touch_button("跳", Vector2(-170, -132), "jump")
+	_add_touch_button("上车", Vector2(-170, -59), "interact")
+	_add_touch_button("电台", Vector2(-250, -205), "radio")
+	_add_touch_button("拦停", Vector2(-250, -132), "traffic_stop")
+	_add_touch_button("逮捕", Vector2(-250, -59), "arrest")
 
 func _add_touch_button(label_text: String, offset: Vector2, action: String) -> void:
 	var b := Button.new()
 	b.text = label_text
-	b.custom_minimum_size = Vector2(54,54)
+	b.custom_minimum_size = Vector2(68, 64)
+	b.size = Vector2(68, 64)
 	b.anchor_left = 1.0 if offset.x < 0 else 0.0
 	b.anchor_right = 1.0 if offset.x < 0 else 0.0
 	b.anchor_top = 1.0
 	b.anchor_bottom = 1.0
 	b.position = offset
-	b.add_theme_font_size_override("font_size",20)
-	b.modulate = Color(1,1,1,0.82)
+	b.add_theme_font_size_override("font_size", 20)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.modulate = Color(1, 1, 1, 0.94)
 	hud.add_child(b)
-	b.button_down.connect(func(): Input.action_press(action))
-	b.button_up.connect(func(): Input.action_release(action))
+	# Tap actions are called directly so they work reliably on touchscreens.
+	if action == "radio":
+		b.pressed.connect(_radio_call)
+	elif action == "traffic_stop":
+		b.pressed.connect(_start_traffic_stop)
+	elif action == "arrest":
+		b.pressed.connect(_arrest_nearby)
+	elif action == "interact":
+		b.pressed.connect(_toggle_vehicle)
+	else:
+		b.button_down.connect(func(): Input.action_press(action))
+		b.button_up.connect(func(): Input.action_release(action))
 
 func _update_hud() -> void:
 	status_label.text = "VICE CITY POLICE   $%d   ★ %d" % [cash, wanted]
@@ -208,7 +221,7 @@ func _update_hud() -> void:
 	else:
 		mission_label.text = "巡逻模式  ·  接收警情并处置事件"
 	if mission_stage == 0:
-		mission_label.text += "\n任务：找到街边的红色跑车"
+		mission_label.text += "\n任务：按「电台」接收巡逻任务"
 
 func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("interact"):
