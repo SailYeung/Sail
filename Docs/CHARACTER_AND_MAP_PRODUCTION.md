@@ -97,3 +97,11 @@ Map milestone:
 
 ## 7. Asset production status
 This repository currently stores scripts and documentation. A Git commit cannot create finished 3D meshes, textures, animation clips, Unity scenes or baked NavMesh data. Those assets must be authored/imported and configured in Unity. Do not mark a character or map milestone complete until the actual Unity assets and in-editor tests exist.
+
+
+## Runtime character bridges
+
+- `HumanoidAnimationDriver` reads CharacterController, NavMeshAgent or Rigidbody velocity and drives the shared Mecanim parameters `Speed` and `Grounded`.
+- When a `SuspectBehaviorAI` is assigned, it also drives `HandsUp`, `Kneeling`, `Detained`, `Escorted` and `Fleeing` parameters.
+- `PedestrianWanderAI` uses a baked NavMesh to wander inside a configured radius and moves away from nearby patrol vehicles when emergency lights or siren are active.
+- These scripts are animation/AI bridges only. They do not create animation clips, final character meshes, Avatar assets, pedestrian prefabs or baked NavMesh data.
