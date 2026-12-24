@@ -73,10 +73,15 @@ namespace MetroPolice.Vehicles
             float forwardSpeed = Vector3.Dot(body.linearVelocity, transform.forward);
             if (throttle && forwardSpeed < maxSpeed)
                 body.AddForce(transform.forward * acceleration, ForceMode.Acceleration);
-            if (brake && forwardSpeed > 0.5f)
-                body.AddForce(-transform.forward * brakeStrength, ForceMode.Acceleration);
-            else if (brake && forwardSpeed <= 0.5f)
-                body.AddForce(-transform.forward * reverseAcceleration, ForceMode.Acceleration);
+            if (brake)
+            {
+                if (forwardSpeed > 0.5f)
+                    body.AddForce(-transform.forward * brakeStrength, ForceMode.Acceleration);
+                else if (forwardSpeed < -0.5f)
+                    body.AddForce(transform.forward * brakeStrength, ForceMode.Acceleration);
+                else
+                    body.AddForce(-transform.forward * reverseAcceleration, ForceMode.Acceleration);
+            }
 
             float speedFactor = Mathf.Clamp01(body.linearVelocity.magnitude / 3f);
             if (Mathf.Abs(steer) > 0.01f && speedFactor > 0.02f)
@@ -129,6 +134,9 @@ namespace MetroPolice.Vehicles
             if (sirenAudio.clip == null) sirenAudio.clip = CreateProceduralSiren();
             sirenAudio.loop = true;
             sirenAudio.volume = 0.22f;
+            sirenAudio.spatialBlend = 1f;
+            sirenAudio.minDistance = 5f;
+            sirenAudio.maxDistance = 120f;
             if (sirenOn) sirenAudio.Play();
             else sirenAudio.Stop();
         }
