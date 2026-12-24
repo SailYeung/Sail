@@ -4,7 +4,7 @@ using UnityEngine;
 namespace MetroPolice.Police
 {
     public enum SuspectDisposition { Cooperative, Nervous, Defiant }
-    public enum SuspectState { Calm, HandsVisible, FacingAway, Kneeling, Refusing, Fleeing, Detained, Escorted, Released }
+    public enum SuspectState { Calm, HandsVisible, FacingAway, Kneeling, Refusing, Fleeing, Detained, Escorted, Released, Transported, AtStation }
     public enum SuspectCommand { Stop, ShowHands, TurnAround, Kneel, Stand, Stay, FollowOfficer }
 
     /// <summary>Lightweight, configurable civilian response state machine.</summary>
@@ -136,6 +136,30 @@ namespace MetroPolice.Police
             SetState(SuspectState.Detained);
             Notify("The subject is detained.");
             return true;
+        }
+
+        public void SetTransported()
+        {
+            if (state != SuspectState.Detained && state != SuspectState.Escorted && state != SuspectState.AtStation) return;
+            SetState(SuspectState.Transported);
+            Notify("The detained subject is secured in the transport vehicle.");
+        }
+
+        public void SetAtStation()
+        {
+            if (state != SuspectState.Transported) return;
+            SetState(SuspectState.AtStation);
+            Notify("The detained subject has arrived at the station.");
+        }
+
+        public void CompleteBooking()
+        {
+            if (state != SuspectState.AtStation)
+            {
+                Notify("The subject must arrive at the station before booking.");
+                return;
+            }
+            Notify("Booking completed.");
         }
 
         public void ReleaseSubject()
