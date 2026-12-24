@@ -411,12 +411,12 @@ func _nearest_civilian(max_distance: float) -> Node3D:
 	return nearest
 
 func _check_nearby() -> void:
+	if traffic_stop_active and is_instance_valid(stopped_car) and player.global_position.distance_to(stopped_car.global_position) <= 8.0:
+		_check_stopped_vehicle()
+		return
 	var nearest := _nearest_civilian(5.0)
 	if not nearest:
 		dispatch_message = "查验：请靠近行人或驾驶员。"
-		return
-	if traffic_stop_active and is_instance_valid(stopped_car) and player.global_position.distance_to(stopped_car.global_position) <= 8.0:
-		_check_stopped_vehicle()
 		return
 	nearest.set_meta("checked", true)
 	checked_civilian = nearest
