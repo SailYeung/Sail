@@ -35,6 +35,14 @@ jobs:
         run: |
           yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
           sdkmanager --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          # The hosted runner may already contain an older "latest" folder.
+          # sdkmanager then installs the requested package as latest-2; promote it.
+          if [ -d "$ANDROID_SDK_ROOT/cmdline-tools/latest-2" ]; then
+            mv "$ANDROID_SDK_ROOT/cmdline-tools/latest" "$ANDROID_SDK_ROOT/cmdline-tools/preinstalled" || true
+            mv "$ANDROID_SDK_ROOT/cmdline-tools/latest-2" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          fi
+          test -x "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --version
 
       - name: Configure Godot Android paths
         run: |
