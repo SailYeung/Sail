@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using UnityEngine;
+using MetroPolice.Navigation;
+
+namespace MetroPolice.Traffic
+{
+    /// <summary>
+    /// Builds a directional lane waypoint chain from the generated road graph.
+    /// The offset keeps vehicles on one side of the road centreline.
+    /// </summary>
+    public sealed class RoadTrafficRouteBuilder : MonoBehaviour
+    {
+        [SerializeField] private RoadNavigationGraph roadGraph;
+        [SerializeField, Min(3)] private int minimumRouteNodes = 12;
+        [SerializeField, Min(4)] private int maximumRouteNodes = 32;
+        [SerializeField, Min(0f)] private float laneOffset = 1.8f;
+        [SerializeField] private float roadHeightOffset = 0.2f;
+        [SerializeField, Min(1)] private int buildAttempts = 20;
+
+        public bool TryBuildRandomRoute(Transform routeParent, List<Transform> output)
+        {
+            if (routeParent == null || output == null || roadGraph == null ||
+                roadGraph.NodeCount < minimumRouteNodes) return false;
+
+            output.Clear();
+            int chosenStart = -1;
+            List<int> path = new List<int>();
+            int targetLength = Random.Range(minimumRouteNodes, maximumRouteNodes + 1);
+
+            for (int attempt = 0; attempt < buildAttempts; attempt++)
+            {
+                path.Clear();
+                int start = Random.Range(0, roadGraph.NodeCount);
+                if (roadGraph.GetNodeConnections(start).Count == 0) continue;
+                path.Add(start);
+                int previous = -1;
+                int current = start;
+
+                while (path.Count < targetLength)
+                {
+                    List<int> options = roadGraph.GetNodeConnections(current);
+                    options.RemoveAll(index => index == previous || path.Contains(index));
+                    if (options.Count == 0) break;
+                    int next = options[Random.Range(0, options.Count)];
+                    previous = current;
+                    current = next;
+                    path.Add(current);
+                }
+
+                if (path.Count >= minimumRouteNodes)
+                {
+                    chosenStart = start;
+                    break;
+                }
+            }
+
+            if (chosenStart < 0 || path.Count < minimumRouteNodes) return false;
+
+            for (int i = 0; i < path.Count; i++)
+            {
+                if (!roadGraph.TryGetNodePosition(path[i], out Vector3 position))
+                {
+                    output.Clear();
+                    return false;
+                }
+
+                Vector3 tangent;
+                if (i == 0)
+                {
+                    if (!roadGraph.TryGetNodePosition(path[i + 1], out Vector3 next)) continue;
+                    tangent = next - position;
+                }
+                else if (i == path.Count - 1)
+                {
+                    if (!roadGraph.TryGetNodePosition(path[i - 1], out Vector3 previous)) continue;
+                    tangent = position - previous;
+                }
+                else
+                {
+                    roadGraph.TryGetNodePosition(path[i - 1], out Vector3 previous);
+                    roadGraph.TryGetNodePosition(path[i + 1], out Vector3 next);
+                    tangent = next - previous;
+                }
+
+                tangent.y = 0f;
+                if (tangent.sqrMagnitude < 0.001f) continue;
+                Vector3 right = Vector3.Cross(Vector3.up, tangent.normalized);
+                GameObject point = new GameObject("TrafficLanePoint_" + i.ToString("D2"));
+                point.transform.SetParent(routeParent, false);
+                point.transform.position = position + right * laneOffset + Vector3.up * roadHeightOffset;
+                output.Add(point.transform);
+            }
+
+            return output.Count >= minimumRouteNodes;
+        }
+    }
+}
