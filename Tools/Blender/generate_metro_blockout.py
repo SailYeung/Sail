@@ -1,0 +1,157 @@
+# METRO POLICE procedural blockout generator
+# Run: blender -b --python generate_metro_blockout.py
+# Outputs: Generated/MetroCity_Blockout.blend, MetroCity_Blockout.glb, Officer_Proxy.glb
+import bpy, math, os
+from mathutils import Vector
+
+ROOT = os.path.abspath(os.path.dirname(__file__))
+OUT = os.path.join(ROOT, "Generated")
+os.makedirs(OUT, exist_ok=True)
+
+def clear_scene():
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials):
+        for block in list(datablocks):
+            if block.users == 0:
+                datablocks.remove(block)
+
+def mat(name, color, rough=0.8):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.roughness = rough
+    return m
+
+ASPHALT = mat("Road | asphalt", (0.075,0.085,0.095))
+CONCRETE = mat("Sidewalk | concrete", (0.42,0.43,0.42))
+WHITE = mat("Road marking | white", (0.9,0.9,0.86))
+YELLOW = mat("Road marking | yellow", (0.95,0.68,0.08))
+GLASS = mat("Building | blue grey glass", (0.18,0.29,0.36), 0.35)
+WALLS = [mat("Building | warm concrete", (0.55,0.49,0.4)), mat("Building | brick", (0.43,0.25,0.19)), mat("Building | pale stone", (0.64,0.62,0.55))]
+GREEN = mat("Street trees | foliage", (0.12,0.28,0.15))
+TRUNK = mat("Street trees | trunk", (0.24,0.15,0.09))
+DARK = mat("Uniform | navy", (0.035,0.075,0.14))
+SKIN = mat("Character | skin proxy", (0.62,0.43,0.32))
+BLACK = mat("Character | boots and belt", (0.025,0.03,0.035))
+BADGE = mat("Character | badge", (0.72,0.62,0.25), 0.35)
+
+def cube(name, loc, scale, material, bevel=0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o=bpy.context.object; o.name=name; o.dimensions=scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if material: o.data.materials.append(material)
+    if bevel:
+        mod=o.modifiers.new("Soft edges","BEVEL"); mod.width=bevel; mod.segments=2
+        o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
+    return o
+
+def cyl(name, loc, radius, depth, material, vertices=12):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc)
+    o=bpy.context.object; o.name=name
+    if material: o.data.materials.append(material)
+    return o
+
+def build_city():
+    # Compact 320m x 260m downtown/residential-edge test district.
+    cube("District ground",(0,0,-0.35),(320,260,0.6),mat("Ground | muted green",(0.19,0.23,0.18)))
+    # Two arterials and connected cross streets.
+    for y in (-70,0,70):
+        cube("Road | east west",(0,y,0.02),(320,14,0.12),ASPHALT)
+        for x in range(-145,160,12):
+            cube("Lane dash",(x,y,0.095),(5,0.16,0.025),WHITE)
+        for side in (-1,1):
+            cube("Sidewalk",(0,y+side*9,0.18),(320,3.8,0.32),CONCRETE)
+    for x in (-105,0,105):
+        cube("Road | north south",(x,0,0.02),(14,260,0.12),ASPHALT)
+        for y in range(-120,130,12):
+            cube("Lane dash",(x,y,0.095),(0.16,5,0.025),WHITE)
+        for side in (-1,1):
+            cube("Sidewalk",(x+side*9,0,0.18),(3.8,260,0.32),CONCRETE)
+    # Crosswalks at the central intersection.
+    for n in range(-5,6):
+        cube("Crosswalk stripe",(n*1.25,-9,0.12),(0.72,5,0.035),WHITE)
+        cube("Crosswalk stripe",(n*1.25,9,0.12),(0.72,5,0.035),WHITE)
+    # Building blocks in parcels, leaving roads and pedestrian routes clear.
+    parcels=[]
+    for x in (-155,-52,53,158):
+        for y in (-120,-35,35,120):
+            parcels.append((x,y))
+    for idx,(x,y) in enumerate(parcels):
+        if abs(x)<70 and abs(y)<45: continue
+        w=48 if x not in (-155,158) else 40
+        d=34 if y not in (-120,120) else 42
+        floors=2+(idx%5)
+        h=floors*3.3
+        base=cube("Building mass %02d"%idx,(x,y,h/2),(w,h*0+ d,h),WALLS[idx%len(WALLS)],0.25)
+        base.name="Building mass %02d"%idx
+        # Repeated facade window bands on street-facing sides.
+        for floor in range(floors):
+            z=2.0+floor*3.3
+            for wx in (-w*0.32,0,w*0.32):
+                cube("Facade window",(x+wx,y-d/2-0.07,z),(3.2,0.12,1.45),GLASS)
+    # Street lights and sparse trees along sidewalks.
+    for y in (-70,0,70):
+        for x in range(-140,150,35):
+            cyl("Streetlight pole",(x,y+11,3.0),0.12,5.8,BLACK,8)
+            cube("Streetlight head",(x,y+11,5.9),(1.0,0.35,0.18),WHITE)
+    for x in (-145,-65,65,145):
+        for y in (-105,-35,35,105):
+            cyl("Tree trunk",(x,y,1.3),0.28,2.6,TRUNK)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1.8,location=(x,y,3.5))
+            tree=bpy.context.object; tree.name="Street tree crown"; tree.scale=(1,1,1.2); tree.data.materials.append(GREEN)
+    # Simple police parking apron in the southwest block.
+    cube("Police parking apron",(-145,-20,0.1),(34,24,0.2),CONCRETE)
+    for x in (-157,-145,-133):
+        cube("Parking bay line",(x,-20,0.22),(0.15,18,0.03),WHITE)
+    # Scene camera and sun for a useful first inspection render.
+    bpy.ops.object.light_add(type='SUN', location=(0,0,100))
+    bpy.context.object.data.energy=2.0
+    bpy.ops.object.camera_add(location=(250,-300,260))
+    cam=bpy.context.object; cam.name="Blockout overview camera"
+    direction=Vector((0,0,0))-cam.location; cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
+    cam.data.lens=45; bpy.context.scene.camera=cam
+    bpy.context.scene.render.resolution_x=1400; bpy.context.scene.render.resolution_y=1000
+    bpy.context.scene.render.resolution_percentage=70
+
+def build_officer_proxy():
+    # Stylized proportion proxy, not a finished realistic character.
+    origin=Vector((0,0,0))
+    parts=[]
+    def part(name, loc, scale, material):
+        o=cube(name,loc,scale,material,0.04); parts.append(o); return o
+    # Feet, legs, torso, head and arms. Human height approx 1.8m.
+    part("Officer boot L",(-0.13,-0.05,0.09),(0.22,0.38,0.18),BLACK)
+    part("Officer boot R",(0.13,-0.05,0.09),(0.22,0.38,0.18),BLACK)
+    part("Officer leg L",(-0.13,0,0.52),(0.22,0.25,0.78),DARK)
+    part("Officer leg R",(0.13,0,0.52),(0.22,0.25,0.78),DARK)
+    part("Officer torso",(0,0,1.25),(0.58,0.32,0.62),DARK)
+    part("Officer duty belt",(0,0,0.98),(0.62,0.36,0.09),BLACK)
+    part("Officer arm L",(-0.39,0,1.24),(0.19,0.22,0.58),DARK)
+    part("Officer arm R",(0.39,0,1.24),(0.19,0.22,0.58),DARK)
+    part("Officer head",(0,0,1.77),(0.25,0.24,0.30),SKIN)
+    part("Officer cap",(0,0,1.94),(0.31,0.28,0.10),DARK)
+    part("Officer badge",(0.16,-0.168,1.39),(0.08,0.025,0.11),BADGE)
+    # Join proxy pieces for simple single-object import; preserve material slots.
+    bpy.ops.object.select_all(action='DESELECT')
+    for p in parts: p.select_set(True)
+    bpy.context.view_layer.objects.active=parts[0]
+    bpy.ops.object.join()
+    officer=bpy.context.object; officer.name="MP_Officer_Proxy"
+    officer["asset_status"]="Blockout proxy only; replace with production humanoid mesh and rig"
+    return officer
+
+def export_selected(path, objects):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects: o.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0]
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True)
+
+clear_scene()
+build_city()
+city_objects=list(bpy.context.scene.objects)
+export_selected(os.path.join(OUT,"MetroCity_Blockout.glb"),city_objects)
+# Keep city in blend, create and export separate officer proxy.
+officer=build_officer_proxy()
+export_selected(os.path.join(OUT,"Officer_Proxy.glb"),[officer])
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"MetroCity_Blockout.blend"))
+print("METRO POLICE blockout generated in: "+OUT)
