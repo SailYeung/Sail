@@ -47,6 +47,7 @@ namespace MetroPolice.Traffic
         {
             if (routeFinished || waypoints == null || waypoints.Count == 0) return;
             AdvanceWaypointIfReached();
+            if (routeFinished) return;
 
             bool mustStop = ShouldStopAtSignal();
             float targetSpeed = mustStop ? 0f : cruiseSpeed;
