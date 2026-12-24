@@ -20,6 +20,7 @@ namespace MetroPolice.Dispatch
 
         private string trackedIncidentId;
         private float nextRefresh;
+        private bool routeUnavailable;
         private readonly List<Vector3> route = new List<Vector3>();
 
         public string TrackedIncidentId => trackedIncidentId;
@@ -61,6 +62,7 @@ namespace MetroPolice.Dispatch
         public void ClearTrackedIncident()
         {
             trackedIncidentId = null;
+            routeUnavailable = false;
             route.Clear();
             if (minimap != null)
             {
@@ -73,8 +75,9 @@ namespace MetroPolice.Dispatch
         public void MarkTrackedIncidentOnScene()
         {
             if (dispatch == null || string.IsNullOrEmpty(trackedIncidentId)) return;
-            dispatch.MarkOnScene(trackedIncidentId);
-            ClearTrackedIncident();
+            string incidentId = trackedIncidentId;
+            if (!dispatch.MarkOnScene(incidentId)) return;
+            if (!string.IsNullOrEmpty(trackedIncidentId)) ClearTrackedIncident();
         }
 
         private void RefreshRoute()
@@ -88,11 +91,16 @@ namespace MetroPolice.Dispatch
 
             if (roadGraph.TryFindRouteAvoidingClosures(player.position,
                 incident.worldPosition, route))
+            {
+                routeUnavailable = false;
                 minimap.SetRoute(route);
+            }
             else
             {
                 minimap.ClearRoute();
-                NavigationMessage?.Invoke("No road route is currently available to this incident.");
+                if (!routeUnavailable)
+                    NavigationMessage?.Invoke("No road route is currently available to this incident.");
+                routeUnavailable = true;
             }
         }
 
