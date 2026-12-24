@@ -61,9 +61,34 @@ def cyl(name, loc, radius, depth, material, vertices=12):
     if material: o.data.materials.append(material)
     return o
 
+def point_segment_distance(px, py, ax, ay, bx, by):
+    dx, dy = bx-ax, by-ay
+    denom = dx*dx + dy*dy
+    t = 0.0 if denom == 0 else max(0.0, min(1.0, ((px-ax)*dx+(py-ay)*dy)/denom))
+    return math.hypot(px-(ax+t*dx), py-(ay+t*dy))
+
+def path_distance(px, py, points):
+    return min(point_segment_distance(px,py,*a,*b) for a,b in zip(points,points[1:]))
+
+def road_curve(name, points, width, material, z=0.02):
+    curve = bpy.data.curves.new(name, type='CURVE')
+    curve.dimensions = '3D'
+    curve.resolution_u = 16
+    curve.bevel_depth = width * 0.5
+    curve.bevel_resolution = 3
+    spline = curve.splines.new('POLY')
+    spline.points.add(len(points)-1)
+    for p, (x,y) in zip(spline.points, points):
+        p.co = (x,y,z,1)
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(material)
+    return obj
+
 def build_city():
-    # Continuous 3 x 3 district layout. Each district is 320 m x 260 m.
-    # Global road coordinates align across district boundaries.
+    # Mixed American-city street plan: downtown grid is intentionally absent
+    # from this first environment pass; arterials, curving neighborhoods,
+    # cul-de-sacs and a diagonal express corridor define the test city.
     city_w, city_h = 960, 780
     district_w, district_h = 320, 260
     ground_mat = mat("Ground | muted green",(0.19,0.23,0.18))
@@ -75,60 +100,82 @@ def build_city():
             marker.hide_render=True
             marker["district_id"]="D%d_%d"%(ix,iy)
             marker["district_size_m"]="%d x %d"%(district_w,district_h)
-    # A regular street grid crosses district seams without offsets.
-    x_roads=list(range(-480,481,160))
-    y_roads=list(range(-390,391,130))
-    for y in y_roads:
-        cube("Road | east west",(0,y,0.02),(city_w,14,0.12),ASPHALT)
-        for x in range(-475,476,12):
-            cube("Lane dash",(x,y,0.095),(5,0.16,0.025),WHITE)
-        for side in (-1,1):
-            cube("Sidewalk",(0,y+side*9,0.18),(city_w,3.8,0.32),CONCRETE)
-    for x in x_roads:
-        cube("Road | north south",(x,0,0.02),(14,city_h,0.12),ASPHALT)
-        for y in range(-385,386,12):
-            cube("Lane dash",(x,y,0.095),(0.16,5,0.025),WHITE)
-        for side in (-1,1):
-            cube("Sidewalk",(x+side*9,0,0.18),(3.8,city_h,0.32),CONCRETE)
-    # Crosswalks at every major grid intersection.
-    for x in x_roads:
-        for y in y_roads:
-            for n in range(-5,6):
-                cube("Crosswalk stripe",(x+n*1.25,y-9,0.12),(0.72,5,0.035),WHITE)
-                cube("Crosswalk stripe",(x+n*1.25,y+9,0.12),(0.72,5,0.035),WHITE)
-    # Place building groups in every block, leaving road and sidewalk margins.
+
+    # Roads are authored as curved centerlines, not repeated orthogonal rows.
+    roads = [
+        ("Arterial | north sweep",[(-480,-165),(-350,-150),(-230,-118),(-95,-105),(45,-125),(185,-112),(330,-65),(480,-42)],18),
+        ("Arterial | south sweep",[(-480,-335),(-350,-300),(-225,-285),(-90,-305),(55,-325),(205,-300),(350,-250),(480,-235)],16),
+        ("Arterial | central curve",[(-300,-390),(-275,-280),(-235,-170),(-195,-55),(-150,65),(-95,185),(-35,285),(15,390)],17),
+        ("Residential connector east",[(70,-390),(105,-315),(135,-245),(175,-185),(205,-120),(230,-45),(270,25),(330,75),(405,105),(480,118)],12),
+        ("Residential connector west",[(-480,105),(-400,85),(-335,45),(-290,-10),(-270,-75),(-290,-145),(-350,-205),(-420,-240),(-480,-250)],12),
+        ("Express corridor",[(-480,350),(-350,290),(-220,225),(-80,160),(60,90),(200,15),(340,-65),(480,-145)],24),
+        ("North neighborhood loop",[(-410,210),(-375,275),(-310,315),(-235,300),(-195,245),(-215,185),(-285,160),(-360,170),(-410,210)],10),
+        ("Central neighborhood loop",[(-80,-35),(-35,25),(35,45),(105,20),(130,-35),(100,-90),(25,-110),(-45,-90),(-80,-35)],9),
+        ("East neighborhood loop",[(250,165),(300,215),(375,225),(430,190),(435,130),(390,90),(320,105),(270,130),(250,165)],10),
+        ("South cul-de-sac",[(-130,-365),(-65,-350),(5,-355),(65,-380)],9),
+        ("East cul-de-sac",[(350,315),(390,300),(425,270),(445,235)],8),
+    ]
+    for name, points, width in roads:
+        road_curve(name, points, width, ASPHALT, 0.025)
+        # Dashed centre markings are sampled along the road polyline.
+        if width >= 12:
+            for (ax,ay),(bx,by) in zip(points,points[1:]):
+                length=math.hypot(bx-ax,by-ay)
+                steps=max(1,int(length/15))
+                for i in range(0,steps,2):
+                    t=(i+0.5)/steps
+                    cube("Road centre dash",(ax+(bx-ax)*t,ay+(by-ay)*t,0.11),(3.8,0.16,0.025),YELLOW,0.015)
+
+    road_paths=[r[1] for r in roads]
+    # Buildings occupy irregular parcels away from the curved road corridors.
+    import random
+    rng=random.Random(7319)
     parcel_index=0
-    for xi in range(len(x_roads)-1):
-        for yi in range(len(y_roads)-1):
-            left,right=x_roads[xi],x_roads[xi+1]
-            bottom,top=y_roads[yi],y_roads[yi+1]
-            bx=(left+right)*0.5; by=(bottom+top)*0.5
-            for ox,oy in [(-34,-27),(34,-27),(-34,27),(34,27)]:
-                x,y=bx+ox,by+oy
-                w=42; d=32
-                floors=2+(parcel_index%7)
-                h=floors*3.3
-                base=cube("Building mass %03d"%parcel_index,(x,y,h/2),(w,d,h),WALLS[parcel_index%len(WALLS)],0.25)
-                base["district_cell"]="X%d_Y%d"%(xi,yi)
-                for floor in range(floors):
-                    z=2.0+floor*3.3
-                    for wx in (-w*0.32,0,w*0.32):
-                        cube("Facade window",(x+wx,y-d/2-0.07,z),(3.2,0.12,1.45),GLASS)
-                parcel_index+=1
-    # Streetlights and trees are placed consistently along sidewalks.
-    for y in y_roads:
-        for x in range(-460,461,40):
-            cyl("Streetlight pole",(x,y+11,3.0),0.12,5.8,BLACK,8)
-            cube("Streetlight head",(x,y+11,5.9),(1.0,0.35,0.18),WHITE)
-    for x in range(-440,441,80):
-        for y in range(-350,351,65):
-            if any(abs(x-r)<22 for r in x_roads) or any(abs(y-r)<22 for r in y_roads):
-                continue
-            cyl("Tree trunk",(x,y,1.3),0.28,2.6,TRUNK)
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1.8,location=(x,y,3.5))
-            tree=bpy.context.object; tree.name="Street tree crown"
-            tree.scale=(1,1,1.2); tree.data.materials.append(GREEN)
-    # Police parking apron near the central district.
+    attempts=0
+    while parcel_index < 92 and attempts < 1800:
+        attempts+=1
+        x=rng.uniform(-455,455); y=rng.uniform(-365,365)
+        if min(path_distance(x,y,p) for p in road_paths) < 25:
+            continue
+        w=rng.uniform(18,38); d=rng.uniform(16,32)
+        floors=rng.randint(1,8); h=floors*rng.uniform(3.0,3.5)
+        base=cube("Building mass %03d"%parcel_index,(x,y,h/2),(w,d,h),WALLS[parcel_index%len(WALLS)],0.35)
+        base.rotation_euler[2]=rng.uniform(-0.35,0.35)
+        base["district_cell"]="irregular"
+        # Simple facade glazing on the street-facing side.
+        for floor in range(floors):
+            z=2.0+floor*3.3
+            for wx in (-w*0.28,0,w*0.28):
+                cube("Facade window",(x+wx,y-d/2-0.07,z),(max(1.2,w*0.12),0.12,1.35),GLASS)
+        parcel_index+=1
+
+    # Sidewalk-like pedestrian strips and street furniture are sampled along
+    # selected local streets; the express corridor remains grade-separated-ready.
+    for name, points, width in roads:
+        if width > 12:
+            continue
+        for (ax,ay),(bx,by) in zip(points,points[1:]):
+            dx,dy=bx-ax,by-ay
+            length=math.hypot(dx,dy) or 1
+            nx,ny=-dy/length,dx/length
+            for side in (-1,1):
+                road_curve("Sidewalk | "+name,[(ax+nx*(width/2+2.2)*side,ay+ny*(width/2+2.2)*side),(bx+nx*(width/2+2.2)*side,by+ny*(width/2+2.2)*side)],3.2,CONCRETE,0.17)
+        for i in range(1,len(points)-1):
+            x,y=points[i]
+            cyl("Streetlight pole",(x+width/2+4,y,3.0),0.10,5.8,BLACK,8)
+            cube("Streetlight head",(x+width/2+4,y,5.9),(0.9,0.3,0.16),WHITE)
+
+    # Parks and trees fill selected open pockets without imposing a street grid.
+    for px,py in [(-365,5),(-5,245),(365,-165),(120,285)]:
+        cube("Neighborhood park",(px,py,0.03),(48,38,0.12),GREEN,0.4)
+        for i in range(7):
+            tx=px+rng.uniform(-19,19); ty=py+rng.uniform(-14,14)
+            cyl("Tree trunk",(tx,ty,1.1),0.22,2.2,TRUNK,10)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1.5,location=(tx,ty,2.9))
+            tree=bpy.context.object; tree.name="Park tree crown"
+            tree.scale=(1,1,1.15); tree.data.materials.append(GREEN)
+
+    # Police parking apron near the west-central arterial.
     cube("Police parking apron",(-420,-20,0.1),(34,24,0.2),CONCRETE)
     for x in (-432,-420,-408):
         cube("Parking bay line",(x,-20,0.22),(0.15,18,0.03),WHITE)
