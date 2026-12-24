@@ -39,7 +39,7 @@ jobs:
           if 'android:screenOrientation="landscape"' not in source:
               if marker not in source:
                   raise SystemExit('MainActivity declaration not found in AndroidManifest.xml')
-              source = source.replace(marker, marker + '\\n            android:screenOrientation="landscape"', 1)
+              source = source.replace(marker, marker + '\n            android:screenOrientation="landscape"', 1)
               manifest.write_text(source)
           PY
       - name: Sync web assets
