@@ -33,7 +33,10 @@ Build the world from reusable, measured chunks rather than one enormous scene:
 4. Measure memory, CPU/GPU frame time and sustained frame rate on the target phone.
 5. Expand the world only after the streaming budget is stable.
 
-## Street network direction\nThe first city generator pass now uses curved arterial corridors, irregular neighborhood connectors, residential loops, cul-de-sacs and a diagonal express corridor instead of a uniform orthogonal street grid. The nine streaming sectors remain rectangular for predictable loading; sector boundaries are a technical partition, not a rule that streets must be straight or orthogonal. Road continuity, intersections, driveability and route graph connectivity still require Blender/Unity validation.\n\n## Current status and limitations
+## Street network direction
+The first city generator pass now uses curved arterial corridors, irregular neighborhood connectors, residential loops, cul-de-sacs and a diagonal express corridor instead of a uniform orthogonal street grid. The nine streaming sectors remain rectangular for predictable loading; sector boundaries are a technical partition, not a rule that streets must be straight or orthogonal. Road continuity, intersections, driveability and route graph connectivity still require Blender/Unity validation.
+
+## Current status and limitations
 The Blender script currently generates a blockout district, not a finished city. No final world boundary, full road graph, production terrain, Unity streaming scene or Android performance benchmark has been completed. The final map size must be selected after a representative multi-district performance test.
 
 
