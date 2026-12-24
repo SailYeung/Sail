@@ -50,8 +50,9 @@ namespace MetroPolice.World
             {
                 if (chunk == null || string.IsNullOrWhiteSpace(chunk.sceneName)) continue;
                 Vector2 delta = chunk.worldCenter - playerPosition;
-                float distanceInChunks = delta.magnitude / 320f;
-                if (distanceInChunks <= loadRadius + (keepOneRingLoaded ? 0.5f : 0f))
+                float chunkDistance = Mathf.Max(Mathf.Abs(delta.x) / 320f,
+                    Mathf.Abs(delta.y) / 260f);
+                if (chunkDistance <= loadRadius + (keepOneRingLoaded ? 0.5f : 0f))
                     wanted.Add(chunk.sceneName);
             }
 
