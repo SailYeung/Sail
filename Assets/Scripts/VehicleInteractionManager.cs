@@ -16,6 +16,7 @@ namespace MetroPolice.Interaction
         [SerializeField] private Transform exitPoint;
         [SerializeField] private Transform vehicleCameraTarget;
         [SerializeField] private Transform vehicleFirstPersonTarget;
+        [SerializeField] private Transform onFootFirstPersonTarget;
         [SerializeField] private ThirdPersonCameraRig cameraRig;
         [SerializeField, Min(1f)] private float enterDistance = 3f;
         [SerializeField, Min(0f)] private float maximumEntrySpeed = 0.5f;
@@ -74,6 +75,7 @@ namespace MetroPolice.Interaction
             if (cameraRig != null)
             {
                 cameraRig.SetFollowTarget(playerRoot);
+                if (onFootFirstPersonTarget != null) cameraRig.SetFirstPersonTarget(onFootFirstPersonTarget);
                 cameraRig.SetThirdPerson();
             }
             VehicleOccupancyChanged?.Invoke(false);
