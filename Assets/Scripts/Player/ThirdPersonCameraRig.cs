@@ -18,6 +18,10 @@ namespace MetroPolice.Player
         [SerializeField] private float minPitch = -25f;
         [SerializeField] private float maxPitch = 65f;
         [SerializeField] private float followSharpness = 14f;
+        [Header("Camera collision")]
+        [SerializeField] private LayerMask collisionMask = ~0;
+        [SerializeField, Min(0.05f)] private float collisionRadius = 0.2f;
+        [SerializeField, Min(0.01f)] private float collisionPadding = 0.12f;
 
         private float yaw;
         private float pitch = 12f;
@@ -53,6 +57,12 @@ namespace MetroPolice.Player
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 pivot = followTarget.position + Vector3.up * height;
             Vector3 desiredPosition = pivot - rotation * Vector3.forward * distance;
+            Vector3 cameraOffset = desiredPosition - pivot;
+            float cameraDistance = cameraOffset.magnitude;
+            if (cameraDistance > 0.001f && Physics.SphereCast(pivot, collisionRadius,
+                cameraOffset / cameraDistance, out RaycastHit hit, cameraDistance,
+                collisionMask, QueryTriggerInteraction.Ignore))
+                desiredPosition = hit.point + hit.normal * collisionPadding;
             controlledCamera.transform.position = Vector3.Lerp(
                 controlledCamera.transform.position,
                 desiredPosition,
