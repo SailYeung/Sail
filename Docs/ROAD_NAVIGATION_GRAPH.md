@@ -72,3 +72,18 @@ After importing the road meshes into Unity:
 - Assign the intersection controller's green, yellow and all-red durations.
 
 The coordinated cycle gives one axis green at a time, followed by yellow and an all-red clearance interval. This is signal-state logic only: civilian vehicles do not yet obey red lights, detect stop lines or reserve junction paths. Do not treat the intersection as traffic-AI complete.
+
+## Civilian road traffic prototype
+New components:
+- `CivilianRoadTrafficAI`: Rigidbody-based lane waypoint follower with acceleration, steering rotation, braking lights and signal approach checks.
+- `TrafficStopLine`: one stop-line marker per approach, linked to the signal controlling that lane.
+
+### Unity setup
+1. Create a lane-centre waypoint chain for each NPC route. Place points in driving order and keep them inside the drivable lane; turn paths must curve through the intersection rather than cut across it.
+2. Add a non-kinematic Rigidbody and suitable vehicle collider to the NPC vehicle, then add `CivilianRoadTrafficAI`. Set the waypoint list, cruise speed and braking parameters. Ensure the vehicle model's forward axis is Unity +Z.
+3. Place a `TrafficStopLine` object just before each stop line. Assign the signal head/controller for that approach and set its detection radius.
+4. Put all stop-line objects on layers included by the vehicle's Stop Line Layer mask. Call `RefreshStopLines()` after adding/removing stop-line objects at runtime.
+5. Use `TrafficIntersectionController` to coordinate the signal heads. Assign the same phase group to all heads governing the same approach.
+
+### Current limits
+This is a first traffic prototype, not a full traffic simulation. Routes are authored as lane waypoints; they are not yet generated from the road graph, and there is no lane changing, overtaking, congestion model, collision avoidance, pedestrian right-of-way, or junction reservation. The signal detector selects the nearest forward stop-line marker and uses a simple braking-distance estimate. Validate vehicle scale, Rigidbody mass/drag, collider shape, stop-line placement and turning paths in Unity before populating the city with traffic.
