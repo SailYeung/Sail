@@ -168,7 +168,54 @@ def build_officer_proxy():
     bpy.context.view_layer.objects.active=parts[0]
     bpy.ops.object.join()
     officer=bpy.context.object; officer.name="MP_Officer_Proportion_Proxy"
-    officer["asset_status"]="Anatomical proportion proxy; not rigged or final photorealistic art"
+    # Build a deform rig using Blender/Unity-friendly humanoid bone names.
+    arm_data=bpy.data.armatures.new("MP_Officer_HumanoidRig")
+    arm=bpy.data.objects.new("MP_Officer_HumanoidRig",arm_data)
+    bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active=arm
+    arm.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    specs = [
+        ("Hips",(0,0,0.90),(0,0,1.08),None),
+        ("Spine",(0,0,1.08),(0,0,1.30),"Hips"),
+        ("Chest",(0,0,1.30),(0,0,1.52),"Spine"),
+        ("Neck",(0,0,1.52),(0,0,1.62),"Chest"),
+        ("Head",(0,0,1.62),(0,0,1.84),"Neck"),
+    ]
+    for side,label in [(-1,"L"),(1,"R")]:
+        specs += [
+            ("Shoulder."+label,(0,0,1.48),(side*0.265,0,1.48),"Chest"),
+            ("UpperArm."+label,(side*0.265,0,1.48),(side*0.34,0,1.18),"Shoulder."+label),
+            ("LowerArm."+label,(side*0.34,0,1.18),(side*0.35,-0.02,0.94),"UpperArm."+label),
+            ("Hand."+label,(side*0.35,-0.02,0.94),(side*0.35,-0.04,0.84),"LowerArm."+label),
+            ("UpperLeg."+label,(side*0.10,0,0.90),(side*0.105,0,0.48),"Hips"),
+            ("LowerLeg."+label,(side*0.105,0,0.48),(side*0.105,0,0.15),"UpperLeg."+label),
+            ("Foot."+label,(side*0.105,0,0.15),(side*0.105,-0.16,0.07),"LowerLeg."+label),
+        ]
+    bones={}
+    for name,head,tail,parent in specs:
+        bone=arm_data.edit_bones.new(name)
+        bone.head=head; bone.tail=tail
+        if parent: bone.parent=arm_data.edit_bones.get(parent)
+        bones[name]=bone
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # Assign each vertex to the closest bone segment for a stable first-pass skin.
+    import mathutils
+    groups={name:officer.vertex_groups.new(name=name) for name,_,_,_ in specs}
+    for v in officer.data.vertices:
+        p=officer.matrix_world @ v.co
+        best_name=None; best_dist=1e9
+        for name,head,tail,parent in specs:
+            a=Vector(head); b=Vector(tail); ab=b-a
+            t=max(0.0,min(1.0,(p-a).dot(ab)/(ab.length_squared or 1.0)))
+            d=(p-(a+t*ab)).length
+            if d<best_dist: best_dist=d; best_name=name
+        groups[best_name].add([v.index],1.0,'REPLACE')
+    mod=officer.modifiers.new("Humanoid skin","ARMATURE"); mod.object=arm
+    officer.parent=arm
+    arm.show_in_front=True
+    officer["asset_status"]="Rigged anatomical proportion proxy; not final photorealistic character"
+    officer["rig_standard"]="Unity Humanoid-compatible naming; verify avatar mapping in Unity"
     return officer
 
 def export_selected(path, objects):
