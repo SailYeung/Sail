@@ -1,0 +1,74 @@
+using System;
+using UnityEngine;
+
+namespace MetroPolice.Traffic
+{
+    public enum TrafficSignalPhase
+    {
+        Green,
+        Yellow,
+        AllRed
+    }
+
+    /// <summary>
+    /// Lightweight intersection signal cycle. Configure separate controllers
+    /// for conflicting traffic directions; do not use one controller for all approaches.
+    /// </summary>
+    public sealed class TrafficSignalController : MonoBehaviour
+    {
+        [SerializeField] private Renderer redLamp;
+        [SerializeField] private Renderer yellowLamp;
+        [SerializeField] private Renderer greenLamp;
+        [SerializeField, Min(1f)] private float greenDuration = 18f;
+        [SerializeField, Min(0.5f)] private float yellowDuration = 3f;
+        [SerializeField, Min(0.5f)] private float allRedDuration = 1.5f;
+        [SerializeField] private bool startGreen = true;
+
+        public TrafficSignalPhase Phase { get; private set; }
+        public bool MayProceed => Phase == TrafficSignalPhase.Green;
+        public event Action<TrafficSignalPhase> PhaseChanged;
+
+        private float phaseTimer;
+
+        private void OnEnable()
+        {
+            SetPhase(startGreen ? TrafficSignalPhase.Green : TrafficSignalPhase.AllRed);
+        }
+
+        private void Update()
+        {
+            phaseTimer += Time.deltaTime;
+            float duration = Phase == TrafficSignalPhase.Green ? greenDuration :
+                Phase == TrafficSignalPhase.Yellow ? yellowDuration : allRedDuration;
+            if (phaseTimer < duration) return;
+
+            switch (Phase)
+            {
+                case TrafficSignalPhase.Green: SetPhase(TrafficSignalPhase.Yellow); break;
+                case TrafficSignalPhase.Yellow: SetPhase(TrafficSignalPhase.AllRed); break;
+                default: SetPhase(TrafficSignalPhase.Green); break;
+            }
+        }
+
+        public void ForcePhase(TrafficSignalPhase phase)
+        {
+            SetPhase(phase);
+        }
+
+        private void SetPhase(TrafficSignalPhase phase)
+        {
+            Phase = phase;
+            phaseTimer = 0f;
+            SetLamp(redLamp, phase == TrafficSignalPhase.AllRed);
+            SetLamp(yellowLamp, phase == TrafficSignalPhase.Yellow);
+            SetLamp(greenLamp, phase == TrafficSignalPhase.Green);
+            PhaseChanged?.Invoke(phase);
+        }
+
+        private static void SetLamp(Renderer lamp, bool enabled)
+        {
+            if (lamp == null) return;
+            lamp.enabled = enabled;
+        }
+    }
+}
