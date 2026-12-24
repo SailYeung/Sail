@@ -109,6 +109,7 @@ namespace MetroPolice.EditorTools
             {
                 CheckReference(dispatchHud, "dispatch", ref errors);
                 CheckReference(dispatchHud, "navigation", ref errors);
+                CheckReference(dispatchHud, "player", ref errors);
                 CheckReference(dispatchHud, "panel", ref errors);
                 CheckReference(dispatchHud, "acceptButton", ref errors);
                 CheckReference(dispatchHud, "declineButton", ref errors);
