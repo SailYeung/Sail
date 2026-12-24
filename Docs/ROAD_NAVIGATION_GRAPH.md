@@ -98,7 +98,7 @@ The road graph now exposes read-only node position/connection access for traffic
 1. Ensure the `RoadNavigationGraph` has loaded the generated `RoadNetwork.json` TextAsset.
 2. Create a traffic manager GameObject. Add `RoadTrafficRouteBuilder` and assign the graph. Set minimum/maximum route nodes and lane offset (start around 1.8 m; tune to road width).
 3. Add `RoadTrafficSpawner` to the manager. Assign the route builder and a vehicle prefab containing `CivilianRoadTrafficAI`, Rigidbody and a suitable collider.
-4. Set a conservative initial count and active cap for mobile profiling. Start with 4–8 vehicles; increase only after measuring frame time and physics cost on the target device.
+4. Set a conservative initial count and active cap for mobile profiling. Start with 4–8 vehicles; increase only after measuring frame time and physics cost on the target device. The spawner enforces a configurable minimum distance between spawn positions to reduce initial overlaps.
 5. Ensure vehicle forward is +Z, the Rigidbody is non-kinematic, and the prefab's collider does not intersect the road surface.
 6. Configure stop-line markers and traffic signal groups separately; generated routes do not automatically create signals.
 
