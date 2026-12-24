@@ -57,66 +57,86 @@ def cyl(name, loc, radius, depth, material, vertices=12):
     return o
 
 def build_city():
-    # Compact 320m x 260m downtown/residential-edge test district.
-    cube("District ground",(0,0,-0.35),(320,260,0.6),mat("Ground | muted green",(0.19,0.23,0.18)))
-    # Two arterials and connected cross streets.
-    for y in (-70,0,70):
-        cube("Road | east west",(0,y,0.02),(320,14,0.12),ASPHALT)
-        for x in range(-145,160,12):
+    # Continuous 3 x 3 district layout. Each district is 320 m x 260 m.
+    # Global road coordinates align across district boundaries.
+    city_w, city_h = 960, 780
+    district_w, district_h = 320, 260
+    ground_mat = mat("Ground | muted green",(0.19,0.23,0.18))
+    for ix in range(3):
+        for iy in range(3):
+            cx=(ix-1)*district_w; cy=(iy-1)*district_h
+            cube("District ground %d_%d"%(ix,iy),(cx,cy,-0.35),(district_w,district_h,0.6),ground_mat)
+            marker=cube("District marker %d_%d"%(ix,iy),(cx,cy,-0.02),(1,1,0.02),None)
+            marker.hide_render=True
+            marker["district_id"]="D%d_%d"%(ix,iy)
+            marker["district_size_m"]="%d x %d"%(district_w,district_h)
+    # A regular street grid crosses district seams without offsets.
+    x_roads=list(range(-480,481,160))
+    y_roads=list(range(-390,391,130))
+    for y in y_roads:
+        cube("Road | east west",(0,y,0.02),(city_w,14,0.12),ASPHALT)
+        for x in range(-475,476,12):
             cube("Lane dash",(x,y,0.095),(5,0.16,0.025),WHITE)
         for side in (-1,1):
-            cube("Sidewalk",(0,y+side*9,0.18),(320,3.8,0.32),CONCRETE)
-    for x in (-105,0,105):
-        cube("Road | north south",(x,0,0.02),(14,260,0.12),ASPHALT)
-        for y in range(-120,130,12):
+            cube("Sidewalk",(0,y+side*9,0.18),(city_w,3.8,0.32),CONCRETE)
+    for x in x_roads:
+        cube("Road | north south",(x,0,0.02),(14,city_h,0.12),ASPHALT)
+        for y in range(-385,386,12):
             cube("Lane dash",(x,y,0.095),(0.16,5,0.025),WHITE)
         for side in (-1,1):
-            cube("Sidewalk",(x+side*9,0,0.18),(3.8,260,0.32),CONCRETE)
-    # Crosswalks at the central intersection.
-    for n in range(-5,6):
-        cube("Crosswalk stripe",(n*1.25,-9,0.12),(0.72,5,0.035),WHITE)
-        cube("Crosswalk stripe",(n*1.25,9,0.12),(0.72,5,0.035),WHITE)
-    # Building blocks in parcels, leaving roads and pedestrian routes clear.
-    parcels=[]
-    for x in (-155,-52,53,158):
-        for y in (-120,-35,35,120):
-            parcels.append((x,y))
-    for idx,(x,y) in enumerate(parcels):
-        if abs(x)<70 and abs(y)<45: continue
-        w=48 if x not in (-155,158) else 40
-        d=34 if y not in (-120,120) else 42
-        floors=2+(idx%5)
-        h=floors*3.3
-        base=cube("Building mass %02d"%idx,(x,y,h/2),(w,h*0+ d,h),WALLS[idx%len(WALLS)],0.25)
-        base.name="Building mass %02d"%idx
-        # Repeated facade window bands on street-facing sides.
-        for floor in range(floors):
-            z=2.0+floor*3.3
-            for wx in (-w*0.32,0,w*0.32):
-                cube("Facade window",(x+wx,y-d/2-0.07,z),(3.2,0.12,1.45),GLASS)
-    # Street lights and sparse trees along sidewalks.
-    for y in (-70,0,70):
-        for x in range(-140,150,35):
+            cube("Sidewalk",(x+side*9,0,0.18),(3.8,city_h,0.32),CONCRETE)
+    # Crosswalks at every major grid intersection.
+    for x in x_roads:
+        for y in y_roads:
+            for n in range(-5,6):
+                cube("Crosswalk stripe",(x+n*1.25,y-9,0.12),(0.72,5,0.035),WHITE)
+                cube("Crosswalk stripe",(x+n*1.25,y+9,0.12),(0.72,5,0.035),WHITE)
+    # Place building groups in every block, leaving road and sidewalk margins.
+    parcel_index=0
+    for xi in range(len(x_roads)-1):
+        for yi in range(len(y_roads)-1):
+            left,right=x_roads[xi],x_roads[xi+1]
+            bottom,top=y_roads[yi],y_roads[yi+1]
+            bx=(left+right)*0.5; by=(bottom+top)*0.5
+            for ox,oy in [(-34,-27),(34,-27),(-34,27),(34,27)]:
+                x,y=bx+ox,by+oy
+                w=42; d=32
+                floors=2+(parcel_index%7)
+                h=floors*3.3
+                base=cube("Building mass %03d"%parcel_index,(x,y,h/2),(w,d,h),WALLS[parcel_index%len(WALLS)],0.25)
+                base["district_cell"]="X%d_Y%d"%(xi,yi)
+                for floor in range(floors):
+                    z=2.0+floor*3.3
+                    for wx in (-w*0.32,0,w*0.32):
+                        cube("Facade window",(x+wx,y-d/2-0.07,z),(3.2,0.12,1.45),GLASS)
+                parcel_index+=1
+    # Streetlights and trees are placed consistently along sidewalks.
+    for y in y_roads:
+        for x in range(-460,461,40):
             cyl("Streetlight pole",(x,y+11,3.0),0.12,5.8,BLACK,8)
             cube("Streetlight head",(x,y+11,5.9),(1.0,0.35,0.18),WHITE)
-    for x in (-145,-65,65,145):
-        for y in (-105,-35,35,105):
+    for x in range(-440,441,80):
+        for y in range(-350,351,65):
+            if any(abs(x-r)<22 for r in x_roads) or any(abs(y-r)<22 for r in y_roads):
+                continue
             cyl("Tree trunk",(x,y,1.3),0.28,2.6,TRUNK)
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1.8,location=(x,y,3.5))
-            tree=bpy.context.object; tree.name="Street tree crown"; tree.scale=(1,1,1.2); tree.data.materials.append(GREEN)
-    # Simple police parking apron in the southwest block.
-    cube("Police parking apron",(-145,-20,0.1),(34,24,0.2),CONCRETE)
-    for x in (-157,-145,-133):
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1.8,location=(x,y,3.5))
+            tree=bpy.context.object; tree.name="Street tree crown"
+            tree.scale=(1,1,1.2); tree.data.materials.append(GREEN)
+    # Police parking apron near the central district.
+    cube("Police parking apron",(-420,-20,0.1),(34,24,0.2),CONCRETE)
+    for x in (-432,-420,-408):
         cube("Parking bay line",(x,-20,0.22),(0.15,18,0.03),WHITE)
-    # Scene camera and sun for a useful first inspection render.
     bpy.ops.object.light_add(type='SUN', location=(0,0,100))
     bpy.context.object.data.energy=2.0
-    bpy.ops.object.camera_add(location=(250,-300,260))
+    bpy.ops.object.camera_add(location=(760,-900,780))
     cam=bpy.context.object; cam.name="Blockout overview camera"
-    direction=Vector((0,0,0))-cam.location; cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
+    direction=Vector((0,0,0))-cam.location
+    cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
     cam.data.lens=45; bpy.context.scene.camera=cam
-    bpy.context.scene.render.resolution_x=1400; bpy.context.scene.render.resolution_y=1000
-    bpy.context.scene.render.resolution_percentage=70
+    bpy.context.scene.render.resolution_x=1800
+    bpy.context.scene.render.resolution_y=1400
+    bpy.context.scene.render.resolution_percentage=60
 
 def ellipsoid(name, loc, scale, material):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=loc)
