@@ -13,6 +13,7 @@ From a terminal:
 
 The script writes files to Tools/Blender/Generated:
 - MetroCity_Blockout.blend — editable Blender scene.
+- RoadNetwork.json — curved road centreline waypoint graph with intersection links.
 - MetroCity_Blockout.glb — combined city blockout export.
 - Districts/District_0_0.glb through District_2_2.glb — nine first-pass district exports for separate Unity import.
 - Officer_Rigged_Proxy.glb — rigged anatomical officer proxy (not final character art).
@@ -51,6 +52,9 @@ The generator now exports `Generated/Officer_Rigged_Proxy.glb` with a first-pass
 ### Hand and face proxy controls
 The officer generator now adds separate proxy finger/thumb geometry, two-segment finger bones, thumb bones, and lightweight Jaw/Eye controls. These are structural placeholders for later animation and facial work; they do not provide production-quality hand deformation, facial expressions, or final skinning. The GLB export includes both the skinned mesh and armature.
 
+
+## Generated road navigation data
+The generator writes `Generated/RoadNetwork.json`. It samples curved road centre-lines, splits crossing road segments at detected intersections, and stores bidirectional waypoint connections. Import this JSON as a Unity `TextAsset`, assign it to `RoadNavigationGraph.roadNetworkJson`, and keep the graph component at the same world origin as the generated map. `maximumSnapDistance` rejects route requests too far from the road network. Validate intersection topology and route output in Unity before relying on it for traffic or dispatch navigation.
 
 ## District exports
 The generator also writes nine district GLBs under `Generated/Districts/`, using the same 320 m × 260 m district grid as the runtime chunk streamer. Objects whose world-space bounds intersect a district are included in that district export. This is an initial partitioning pass: long road/sidewalk meshes can be duplicated in neighboring exports and are not clipped at district borders. Check seams and remove duplicate geometry or replace these exports with properly clipped modular road segments before production. The script has not yet been run in a Blender environment as part of this repository workflow.
