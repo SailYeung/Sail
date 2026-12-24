@@ -69,11 +69,11 @@ namespace MetroPolice.EditorTools
             locomotion.motion = blend;
             machine.defaultState = locomotion;
 
-            AddActionState(machine, locomotion, "Kneeling", kneel, "Kneeling", true);
-            AddActionState(machine, locomotion, "Detained", detained, "Detained", true);
-            AddActionState(machine, locomotion, "Escorted", escorted, "Escorted", true);
-            AddActionState(machine, locomotion, "Fleeing", fleeing, "Fleeing", true);
-            AddActionState(machine, locomotion, "HandsUp", handsUp, "HandsUp", true);
+            AddActionState(machine, locomotion, "Kneeling", kneel, "Kneeling");
+            AddActionState(machine, locomotion, "Detained", detained, "Detained");
+            AddActionState(machine, locomotion, "Escorted", escorted, "Escorted");
+            AddActionState(machine, locomotion, "Fleeing", fleeing, "Fleeing");
+            AddActionState(machine, locomotion, "HandsUp", handsUp, "HandsUp");
 
             var prefabPath = "Assets/Generated/Prefabs/Officer_Proxy.prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
@@ -82,6 +82,11 @@ namespace MetroPolice.EditorTools
                 var root = PrefabUtility.LoadPrefabContents(prefabPath);
                 var animator = root.GetComponent<Animator>();
                 if (animator == null) animator = root.AddComponent<Animator>();
+                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(ModelPath))
+                {
+                    if (asset is Avatar avatar) { animator.avatar = avatar; break; }
+                }
+                animator.applyRootMotion = false;
                 animator.runtimeAnimatorController = controller;
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 PrefabUtility.UnloadPrefabContents(root);
@@ -93,7 +98,7 @@ namespace MetroPolice.EditorTools
         }
 
         private static void AddActionState(AnimatorStateMachine machine, AnimatorState locomotion,
-            string stateName, Motion motion, string parameter, bool boolParameter)
+            string stateName, Motion motion, string parameter)
         {
             var state = machine.AddState(stateName);
             state.motion = motion;
