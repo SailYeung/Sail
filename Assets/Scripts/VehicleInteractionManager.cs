@@ -70,7 +70,7 @@ namespace MetroPolice.Interaction
             SetPlayerVisible(true);
             characterController.enabled = true;
             playerController.enabled = true;
-            vehicleController.enabled = false;
+            // Keep the vehicle controller alive so emergency lights/siren continue while the officer is outside.
             IsInVehicle = false;
             if (cameraRig != null)
             {
