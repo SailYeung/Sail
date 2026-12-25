@@ -36,8 +36,7 @@ def load_glb(path):
         if len(chunk) != length:
             fail("%s has a truncated GLB chunk" % path)
         if chunk_type == b"JSON":
-            document = json.loads(chunk.decode("utf-8").rstrip(" \t\r
-\0"))
+            document = json.loads(chunk.decode("utf-8").rstrip(" \t\r\n\0"))
         elif chunk_type == b"BIN\0":
             binary = chunk
         offset += length
