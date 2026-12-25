@@ -181,6 +181,8 @@ def main():
             fail("%s contains no glTF scene" % path)
         print("GLB STRUCTURE OK: %s" % path.name)
     validate_character(officer, "Officer")
+    material_signature(officer)
+    print("OFFICER PBR TEXTURES OK")
     civilian = root / "Civilian_Proxy.glb"
     if not civilian.is_file() or civilian.stat().st_size == 0:
         fail("missing or empty file: %s" % civilian)
