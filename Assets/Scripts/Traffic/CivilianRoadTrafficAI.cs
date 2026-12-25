@@ -898,7 +898,10 @@ namespace MetroPolice.Traffic
                 {
                     if (LastMergeWinners.TryGetValue(mergeKey, out int lastWinner))
                     {
-                        if (lastWinner == other.GetInstanceID())
+                        if (lastWinner == other.GetInstanceID() ||
+                            (lastWinner != GetInstanceID() &&
+                             lastWinner != other.GetInstanceID() &&
+                             other.GetInstanceID() < GetInstanceID()))
                         {
                             mustYield = true;
                             break;
