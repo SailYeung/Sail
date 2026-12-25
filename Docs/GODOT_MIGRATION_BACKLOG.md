@@ -13,9 +13,9 @@
 - [x] Third-person player controller and virtual joystick prototype.
 - [x] First-pass patrol sedan physics proxy and mobile drive controls.
 - [x] Enter/exit vehicle and separate vehicle camera.
-- [x] Basic minimap, incident marker and straight-line route indicator.
+- [x] Player-centered minimap, incident marker and road-graph route overlay.
 - [x] First dispatch callout lifecycle.
-- [ ] Production camera orbit/look, touch sensitivity and interaction range checks.
+- [x] Right-side touch drag camera look, configurable sensitivity and mobile sprint control (interaction range checks remain).
 - [ ] Real vehicle wheel/suspension physics, handling tuning and siren audio.
 
 ## Phase 2 — Police systems
@@ -37,7 +37,7 @@
 - [x] Add offline road graph pathfinding.
 - [x] Add civilian traffic lane-following proxy and signal compliance.
 - [x] Add red/yellow/green intersection signal prototype.
-- [ ] Stream nine district chunks dynamically rather than loading the full blockout.
+- [x] Stream nine district GLB chunks around the player; keep nearby districts loaded.
 - [ ] Add pedestrian population, crosswalk logic and civilian behavior.
 - [ ] Add lane graph integration for full traffic route selection, junction turns and detours.
 - [ ] Optimize draw calls, collision complexity, LOD and memory for mobile.
