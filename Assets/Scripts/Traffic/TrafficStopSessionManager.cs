@@ -1,0 +1,162 @@
+using UnityEngine;
+using UnityEngine.UI;
+using MetroPolice.Police;
+
+namespace MetroPolice.Traffic
+{
+    /// <summary>
+    /// Finds compliant vehicles that have pulled over, opens a nearby mobile
+    /// traffic-stop workflow, and advances the documented procedure one step
+    /// at a time. The UI is wired by the prototype scene builder.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class TrafficStopSessionManager : MonoBehaviour
+    {
+        [SerializeField] private Transform player;
+        [SerializeField, Min(2f)] private float discoveryRadius = 8f;
+        [SerializeField] private GameObject panel;
+        [SerializeField] private Text heading;
+        [SerializeField] private Text details;
+        [SerializeField] private Text status;
+        [SerializeField] private MobileActionButton actionButton;
+
+        private TrafficStopInteractionController activeController;
+        private CivilianRoadTrafficAI activeVehicle;
+        private PoliceProcedureManager activeProcedure;
+        private float nextScanTime;
+
+        private void Start()
+        {
+            if (panel != null) panel.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (activeVehicle == null || !activeVehicle.isActiveAndEnabled ||
+                !activeVehicle.IsPulledOverForPolice || player == null ||
+                Vector3.Distance(player.position, activeVehicle.transform.position) > discoveryRadius)
+            {
+                ClearSession();
+                if (Time.time >= nextScanTime)
+                {
+                    nextScanTime = Time.time + 0.35f;
+                    FindNearbyStoppedVehicle();
+                }
+            }
+
+            if (activeController == null) return;
+            if (actionButton != null && actionButton.WasPressedThisFrame)
+                AdvanceProcedure();
+            RefreshPanel();
+        }
+
+        private void FindNearbyStoppedVehicle()
+        {
+            if (player == null) return;
+            CivilianRoadTrafficAI[] vehicles =
+                FindObjectsByType<CivilianRoadTrafficAI>(FindObjectsSortMode.None);
+            CivilianRoadTrafficAI nearest = null;
+            float nearestSqr = discoveryRadius * discoveryRadius;
+            for (int i = 0; i < vehicles.Length; i++)
+            {
+                CivilianRoadTrafficAI candidate = vehicles[i];
+                if (candidate == null || !candidate.isActiveAndEnabled ||
+                    !candidate.IsPulledOverForPolice) continue;
+                float distance = (candidate.transform.position - player.position).sqrMagnitude;
+                if (distance < nearestSqr)
+                {
+                    nearest = candidate;
+                    nearestSqr = distance;
+                }
+            }
+            if (nearest == null) return;
+
+            CivilianDriverProfile profile = nearest.GetComponent<CivilianDriverProfile>();
+            if (profile == null) profile = nearest.gameObject.AddComponent<CivilianDriverProfile>();
+            PoliceProcedureManager procedure = nearest.GetComponent<PoliceProcedureManager>();
+            if (procedure == null) procedure = nearest.gameObject.AddComponent<PoliceProcedureManager>();
+            TrafficStopInteractionController controller =
+                nearest.GetComponent<TrafficStopInteractionController>();
+            if (controller == null)
+                controller = nearest.gameObject.AddComponent<TrafficStopInteractionController>();
+
+            controller.Configure(player, nearest, profile, procedure);
+            if (procedure.Stage == StopStage.NotStarted || procedure.Stage == StopStage.Closed)
+            {
+                procedure.BeginStop("Observed vehicle violation; driver complied with emergency equipment.");
+                procedure.ConfirmVehicleStopped();
+            }
+
+            activeVehicle = nearest;
+            activeProcedure = procedure;
+            activeController = controller;
+            if (panel != null) panel.SetActive(true);
+            RefreshPanel();
+        }
+
+        private void AdvanceProcedure()
+        {
+            if (activeController == null || activeProcedure == null) return;
+            switch (activeProcedure.Stage)
+            {
+                case StopStage.VehicleStopped:
+                case StopStage.DispatchNotified:
+                    activeController.BeginContact();
+                    break;
+                case StopStage.ContactMade:
+                    activeController.RequestDocuments();
+                    break;
+                case StopStage.DocumentsRequested:
+                    activeController.CheckDocuments();
+                    break;
+                case StopStage.DocumentsChecked:
+                    activeController.SelectPlayerOutcome(StopOutcome.VerbalWarning,
+                        "No further enforcement action selected in this prototype stop.");
+                    break;
+                case StopStage.OutcomeSelected:
+                    activeController.SubmitReport("Traffic stop completed. Driver and vehicle records reviewed; verbal warning issued.");
+                    if (activeProcedure.Stage == StopStage.Closed) ClearSession();
+                    break;
+            }
+        }
+
+        private void RefreshPanel()
+        {
+            if (activeController == null || activeProcedure == null) return;
+            if (heading != null)
+                heading.text = "TRAFFIC STOP  |  " +
+                    (activeVehicle != null && activeVehicle.GetComponent<CivilianDriverProfile>() != null
+                        ? activeVehicle.GetComponent<CivilianDriverProfile>().DriverName.ToUpperInvariant()
+                        : "DRIVER");
+            if (details != null)
+                details.text = activeVehicle != null
+                    ? "Vehicle pulled over. Approach the driver's window and complete the stop procedure."
+                    : string.Empty;
+            if (status != null) status.text = activeProcedure.Stage.ToString().ToUpperInvariant();
+
+            if (actionButton != null)
+            {
+                Text buttonText = actionButton.GetComponentInChildren<Text>();
+                if (buttonText == null) return;
+                switch (activeProcedure.Stage)
+                {
+                    case StopStage.VehicleStopped:
+                    case StopStage.DispatchNotified: buttonText.text = "MAKE CONTACT"; break;
+                    case StopStage.ContactMade: buttonText.text = "REQUEST DOCUMENTS"; break;
+                    case StopStage.DocumentsRequested: buttonText.text = "CHECK DOCUMENTS"; break;
+                    case StopStage.DocumentsChecked: buttonText.text = "ISSUE WARNING"; break;
+                    case StopStage.OutcomeSelected: buttonText.text = "FILE REPORT"; break;
+                    default: buttonText.text = "COMPLETE"; break;
+                }
+            }
+        }
+
+        private void ClearSession()
+        {
+            activeController = null;
+            activeVehicle = null;
+            activeProcedure = null;
+            if (panel != null && panel.activeSelf) panel.SetActive(false);
+        }
+    }
+}
