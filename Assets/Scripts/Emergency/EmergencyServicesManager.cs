@@ -157,7 +157,6 @@ namespace MetroPolice.Emergency
         [SerializeField] private Text status;
         [SerializeField] private MobileActionButton ambulanceButton;
         [SerializeField] private MobileActionButton doctorButton;
-        [SerializeField] private MobileActionButton helicopterButton;
         [SerializeField] private MobileActionButton coronerButton;
         [SerializeField] private float groundSpawnDistance = 38f;
         private readonly List<GameObject> activeUnits = new List<GameObject>();
@@ -166,7 +165,6 @@ namespace MetroPolice.Emergency
         {
             if (ambulanceButton != null && ambulanceButton.WasPressedThisFrame) RequestGroundMedical(false);
             if (doctorButton != null && doctorButton.WasPressedThisFrame) RequestGroundMedical(true);
-            if (helicopterButton != null && helicopterButton.WasPressedThisFrame) RequestAirMedical();
             if (coronerButton != null && coronerButton.WasPressedThisFrame) RequestCoroner();
             activeUnits.RemoveAll(unit => unit == null);
         }
