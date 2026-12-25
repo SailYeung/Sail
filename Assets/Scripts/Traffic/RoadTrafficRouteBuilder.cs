@@ -101,7 +101,8 @@ namespace MetroPolice.Traffic
                 GameObject point = new GameObject("TrafficLanePoint_" + i.ToString("D2"));
                 point.transform.SetParent(routeParent, false);
                 laneData = point.AddComponent<RoadLaneWaypointData>();
-                laneData.Configure(roadWidth, laneCount, laneIndex, oneWay);
+                laneData.Configure(roadWidth, laneCount, laneIndex, oneWay,
+                    roadGraph.IsIntersectionNode(path[i]));
                 float offset = laneData.GetLaneOffset(laneIndex);
                 point.transform.position = position + right * offset + Vector3.up * roadHeightOffset;
                 output.Add(point.transform);
