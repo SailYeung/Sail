@@ -391,6 +391,7 @@ namespace MetroPolice.EditorTools
             var detaineeSerialized = new SerializedObject(detaineeTransport);
             detaineeSerialized.FindProperty("player").objectReferenceValue = player;
             detaineeSerialized.FindProperty("roadGraph").objectReferenceValue = roadGraph;
+            detaineeSerialized.FindProperty("minimap").objectReferenceValue = Object.FindFirstObjectByType<MetroPolice.UI.MobileMinimapController>();
             detaineeSerialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
