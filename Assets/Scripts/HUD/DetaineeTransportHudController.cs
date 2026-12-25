@@ -264,9 +264,13 @@ namespace MetroPolice.HUD
                 }
             }
             actionLabel.text = label;
-            if (action != null) action.interactable = enabled &&
-                !(has && active.Suspect.State == SuspectState.Transported &&
-                  (transportBody == null || Vector3.Distance(transportBody.position, station.position) > stationArrivalRange));
+            if (action != null)
+            {
+                bool transportReadyForUnload = transportBody != null && station != null &&
+                    Vector3.Distance(transportBody.position, station.position) <= stationArrivalRange;
+                action.interactable = enabled &&
+                    !(has && active.Suspect.State == SuspectState.Transported && !transportReadyForUnload);
+            }
         }
 
         private void PerformAction()
