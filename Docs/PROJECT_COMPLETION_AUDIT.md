@@ -1,6 +1,6 @@
 # METRO POLICE — Project Completion Audit
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 This audit distinguishes committed source code from assets and runtime work that has not been executed or validated. A script existing in GitHub does not mean the corresponding Unity feature is playable.
 
