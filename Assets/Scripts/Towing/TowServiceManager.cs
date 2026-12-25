@@ -99,7 +99,7 @@ namespace MetroPolice.Towing
             {
                 var candidate = vehicles[i];
                 if (candidate == null || !candidate.isActiveAndEnabled ||
-                    candidate.IsBeingRecovered || candidate.IsRouteFinished) continue;
+                    candidate.IsBeingRecovered || candidate.IsRouteFinished || !candidate.CanBeRecovered) continue;
                 if (candidate.CurrentSpeed > 0.45f && !candidate.IsPulledOverForPolice &&
                     !candidate.IsStoppedForSignal) continue;
                 float distance = (candidate.transform.position - player.position).sqrMagnitude;
@@ -117,8 +117,8 @@ namespace MetroPolice.Towing
         {
             if (selectedVehicle == null || player == null || state == TowServiceState.EnRoute ||
                 state == TowServiceState.Loading || state == TowServiceState.Departing) return;
-            if (selectedVehicle.CurrentSpeed > 0.45f && !selectedVehicle.IsPulledOverForPolice &&
-                !selectedVehicle.IsStoppedForSignal)
+            if (!selectedVehicle.CanBeRecovered || (selectedVehicle.CurrentSpeed > 0.45f &&
+                !selectedVehicle.IsPulledOverForPolice))
             {
                 SetStatus("Vehicle must be stopped before recovery.");
                 return;
