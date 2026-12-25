@@ -79,12 +79,21 @@ namespace MetroPolice.HUD
             forward.y = 0f;
             if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
             Vector3 position = nearest.transform.position + forward.normalized * 8f;
-            deployed = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            deployed.name = "Police Portable Roadblock";
-            deployed.transform.SetPositionAndRotation(position + Vector3.up * 0.55f,
+            deployed = new GameObject("Police Portable Roadblock");
+            deployed.transform.SetPositionAndRotation(
+                nearest.transform.position + forward.normalized * 8f,
                 Quaternion.LookRotation(forward.normalized, Vector3.up));
-            deployed.transform.localScale = new Vector3(6.5f, 1.1f, 0.35f);
-            Renderer renderer = deployed.GetComponent<Renderer>();
+            var barrierCollider = deployed.AddComponent<BoxCollider>();
+            barrierCollider.size = new Vector3(6.5f, 1.1f, 0.35f);
+            deployed.AddComponent<RoadClosureBarrier>().Configure(6.5f, 0.35f, 1.1f, 35f);
+            GameObject beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            beam.name = "Roadblock Beam";
+            beam.transform.SetParent(deployed.transform, false);
+            beam.transform.localPosition = Vector3.up * 0.55f;
+            beam.transform.localScale = new Vector3(6.5f, 1.1f, 0.35f);
+            Collider beamCollider = beam.GetComponent<Collider>();
+            if (beamCollider != null) Destroy(beamCollider);
+            Renderer renderer = beam.GetComponent<Renderer>();
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (renderer != null && shader != null)
             {
@@ -92,9 +101,8 @@ namespace MetroPolice.HUD
                 material.color = new Color(0.9f, 0.55f, 0.08f);
                 renderer.sharedMaterial = material;
             }
-            deployed.AddComponent<RoadClosureBarrier>().Configure(6.5f, 0.35f, 1.1f, 35f);
-            CreateCone(deployed.transform, new Vector3(-2.7f, -0.25f, 0f));
-            CreateCone(deployed.transform, new Vector3(2.7f, -0.25f, 0f));
+            CreateCone(deployed.transform, new Vector3(-2.7f, 0.15f, 0f));
+            CreateCone(deployed.transform, new Vector3(2.7f, 0.15f, 0f));
         }
 
         private static void CreateCone(Transform parent, Vector3 localPosition)
