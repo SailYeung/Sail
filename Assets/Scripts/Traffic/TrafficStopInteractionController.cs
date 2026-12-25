@@ -103,7 +103,7 @@ namespace MetroPolice.Traffic
         private bool CanInteract()
         {
             if (!ReferencesReady()) return false;
-            if (trafficAI.State != CivilianDriverState.Stopped)
+            if (!IsVehicleStopped())
                 return Reject("The vehicle is no longer stopped.");
             if (!IsInRange())
                 return Reject("Move closer to the driver's window.");
