@@ -38,7 +38,8 @@
 - [x] Add civilian traffic lane-following proxy and signal compliance.
 - [x] Add red/yellow/green intersection signal prototype.
 - [x] Stream nine district GLB chunks around the player; keep nearby districts loaded.
-- [ ] Add pedestrian population, crosswalk logic and civilian behavior.
+- [x] Add civilian pedestrian population with sidewalk waypoint movement proxy.
+- [ ] Add crosswalk logic, pedestrian signal compliance and richer civilian behavior.
 - [ ] Add lane graph integration for full traffic route selection, junction turns and detours.
 - [ ] Optimize draw calls, collision complexity, LOD and memory for mobile.
 
