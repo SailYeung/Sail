@@ -32,6 +32,13 @@ namespace MetroPolice.Dispatch
         [SerializeField] private Transform[] calloutSpawnPoints;
         [SerializeField] private Transform playerTransform;
 
+        private static readonly IncidentType[] CoreCalloutTypes =
+        {
+            IncidentType.TrafficCollision, IncidentType.SpeedingComplaint,
+            IncidentType.DisabledVehicle, IncidentType.NoiseComplaint,
+            IncidentType.ShopTheftReport, IncidentType.SuspiciousActivity
+        };
+
         private readonly List<PoliceIncident> activeIncidents = new List<PoliceIncident>();
         private Coroutine generationRoutine;
 
@@ -77,8 +84,7 @@ namespace MetroPolice.Dispatch
 
         private PoliceIncident CreateIncident()
         {
-            IncidentType type = (IncidentType)UnityEngine.Random.Range(0,
-                Enum.GetValues(typeof(IncidentType)).Length);
+            IncidentType type = CoreCalloutTypes[UnityEngine.Random.Range(0, CoreCalloutTypes.Length)];
             Transform location = GetCalloutLocation();
             Vector3 position = location != null ? location.position :
                 (playerTransform != null ? playerTransform.position : transform.position);
