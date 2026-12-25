@@ -54,6 +54,15 @@ jobs:
           unzip -oq /tmp/metro-police-blockout.zip -d Assets/Generated
           test -s Assets/Generated/MetroCity_Blockout.glb
           test -s Assets/Generated/RoadNetwork.json
+
+      - name: Persist generated assets for future cloud builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: metro-police-generated-assets
+          path: Assets/Generated/
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Install Godot 4.8 and matching Android export templates
         run: |
           curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/godot.zip
