@@ -40,6 +40,8 @@ namespace MetroPolice.Towing
         private Vector3 loadStartLocalPosition;
         private Quaternion loadStartLocalRotation;
         private float stateTimer;
+        private float towBlockedDuration;
+        [SerializeField, Min(1f)] private float maximumBlockedWait = 15f;
         [SerializeField, Min(0.5f)] private float loadingDuration = 2.4f;
 
         public TowServiceState State => state;
@@ -69,6 +71,7 @@ namespace MetroPolice.Towing
             {
                 case TowServiceState.EnRoute:
                     MoveTruck(destination, truckApproachSpeed);
+                    if (towTruck == null) break;
                     if (FlatDistance(towTruck.transform.position, destination) < 1.4f)
                     {
                         towTruck.transform.position = destination;
@@ -87,6 +90,7 @@ namespace MetroPolice.Towing
                     break;
                 case TowServiceState.Departing:
                     MoveTruck(departureTarget, truckDepartureSpeed);
+                    if (towTruck == null) break;
                     if (FlatDistance(towTruck.transform.position, departureTarget) < 2f)
                     {
                         if (selectedVehicle != null)
@@ -170,6 +174,7 @@ namespace MetroPolice.Towing
             }
             state = TowServiceState.EnRoute;
             stateTimer = 0f;
+            towBlockedDuration = 0f;
             SetStatus("Tow unit dispatched. Estimated arrival: en route.");
         }
 
@@ -263,10 +268,14 @@ namespace MetroPolice.Towing
             if (IsTowPathBlocked(direction, Mathf.Min(towObstacleLookAhead,
                 Mathf.Max(1.25f, toWaypoint.magnitude))))
             {
+                towBlockedDuration += Time.deltaTime;
                 SetStatus("Tow unit waiting for a clear path.");
+                if (towBlockedDuration >= maximumBlockedWait)
+                    AbortRecovery("Tow unit could not pass the obstruction. Recovery cancelled safely.");
                 return;
             }
 
+            towBlockedDuration = 0f;
             Vector3 next = Vector3.MoveTowards(towTruck.transform.position, waypoint, speed * Time.deltaTime);
             towTruck.transform.position = next;
             Vector3 steering = waypoint - next;
@@ -310,6 +319,7 @@ namespace MetroPolice.Towing
             towTruck = null;
             selectedVehicle = null;
             state = TowServiceState.Complete;
+            towBlockedDuration = 0f;
             SetStatus(message);
         }
 
