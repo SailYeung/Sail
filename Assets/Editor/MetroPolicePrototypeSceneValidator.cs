@@ -132,6 +132,26 @@ namespace MetroPolice.EditorTools
                 CheckReference(spawnSeeder, "roadGraph", ref errors);
                 CheckReference(spawnSeeder, "dispatch", ref errors);
             }
+            if (trunk != null)
+            {
+                CheckReference(trunk, "player", ref errors);
+                CheckReference(trunk, "trunkInteractionPoint", ref errors);
+                CheckReference(trunk, "hatch", ref errors);
+                CheckReference(trunk, "handSocket", ref errors);
+                CheckReference(trunk, "placementOrigin", ref errors);
+            }
+            if (trunkHud != null)
+            {
+                CheckReference(trunkHud, "player", ref errors);
+                CheckReference(trunkHud, "trunk", ref errors);
+                CheckReference(trunkHud, "extinguisher", ref errors);
+            }
+            if (detaineeTransportHud != null)
+            {
+                CheckReference(detaineeTransportHud, "player", ref errors);
+                CheckReference(detaineeTransportHud, "roadGraph", ref errors);
+            }
+            if (roadblockHud != null) CheckReference(roadblockHud, "player", ref errors);
             if (vehicleInput != null)
             {
                 CheckReference(vehicleInput, "interaction", ref errors);
