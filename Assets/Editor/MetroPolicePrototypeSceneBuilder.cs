@@ -383,6 +383,10 @@ namespace MetroPolice.EditorTools
             CreateBackupSupportHud(canvas.transform, player.transform);
             CreateSuspectInteractionHud(canvas.transform, player.transform);
             CreateMdtHud(canvas.transform);
+            var detaineeTransport = canvas.gameObject.AddComponent<MetroPolice.HUD.DetaineeTransportHudController>();
+            var detaineeSerialized = new SerializedObject(detaineeTransport);
+            detaineeSerialized.FindProperty("player").objectReferenceValue = player;
+            detaineeSerialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -915,6 +919,9 @@ namespace MetroPolice.EditorTools
             var blue = CreateEmergencyLamp("BlueEmergencyLamp", car.transform,
                 new Vector3(0.32f, 2.0f, -0.15f), new Color(0.03f, 0.25f, 1f));
 
+            var detaineeSeat = new GameObject("DetaineeSeat");
+            detaineeSeat.transform.SetParent(car.transform, false);
+            detaineeSeat.transform.localPosition = new Vector3(0.35f, 0.95f, -1.05f);
             var seat = new GameObject("DriverSeat");
             seat.transform.SetParent(car.transform, false);
             seat.transform.localPosition = new Vector3(-0.42f, 0.9f, 0.1f);
