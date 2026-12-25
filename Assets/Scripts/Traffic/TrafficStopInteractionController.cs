@@ -93,7 +93,7 @@ namespace MetroPolice.Traffic
 
         public bool SubmitReport(string summary)
         {
-            if (!ReferencesReady()) return false;
+            if (!CanInteract()) return false;
             if (procedure.Stage != StopStage.OutcomeSelected)
                 return Reject("Select an outcome before filing the report.");
             if (string.IsNullOrWhiteSpace(summary))
