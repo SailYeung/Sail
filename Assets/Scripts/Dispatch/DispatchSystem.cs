@@ -21,6 +21,7 @@ namespace MetroPolice.Dispatch
         public Vector3 worldPosition;
         public bool accepted;
         public bool resolved;
+        [NonSerialized] public GameObject scenarioActor;
     }
 
     public class DispatchSystem : MonoBehaviour
@@ -108,11 +109,11 @@ namespace MetroPolice.Dispatch
                     (UnityEngine.Random.value < 0.25f ? MetroPolice.Emergency.MedicalCondition.Critical :
                     MetroPolice.Emergency.MedicalCondition.Injured));
             if (type == IncidentType.ShopTheftReport || type == IncidentType.SuspiciousActivity)
-                CreateIncidentSuspect(position, incident.incidentId);
+                incident.scenarioActor = CreateIncidentSuspect(position, incident.incidentId);
             return incident;
         }
 
-        private static void CreateIncidentSuspect(Vector3 position, string incidentId)
+        private static GameObject CreateIncidentSuspect(Vector3 position, string incidentId)
         {
             GameObject suspect = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             suspect.name = "Callout Suspect " + incidentId;
@@ -231,6 +232,7 @@ namespace MetroPolice.Dispatch
             if (incident == null || incident.state != IncidentState.Available) return false;
             incident.state = IncidentState.Cancelled;
             incident.resolved = true;
+            CleanupScenarioActor(incident);
             IncidentChanged?.Invoke(incident);
             return true;
         }
@@ -251,8 +253,16 @@ namespace MetroPolice.Dispatch
                 incident.state != IncidentState.OnScene)) return false;
             incident.state = IncidentState.Resolved;
             incident.resolved = true;
+            CleanupScenarioActor(incident);
             IncidentChanged?.Invoke(incident);
             return true;
+        }
+
+        private static void CleanupScenarioActor(PoliceIncident incident)
+        {
+            if (incident == null || incident.scenarioActor == null) return;
+            Destroy(incident.scenarioActor);
+            incident.scenarioActor = null;
         }
 
         private PoliceIncident FindIncident(string incidentId)
