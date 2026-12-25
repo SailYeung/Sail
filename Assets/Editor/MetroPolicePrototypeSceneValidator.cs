@@ -34,6 +34,7 @@ namespace MetroPolice.EditorTools
             var dispatchHud = Object.FindFirstObjectByType<DispatchMobileHudController>();
             var trafficStopHud = Object.FindFirstObjectByType<MetroPolice.Traffic.TrafficStopSessionManager>();
             var trafficSpawner = Object.FindFirstObjectByType<MetroPolice.Traffic.RoadTrafficSpawner>();
+            var pursuitHud = Object.FindFirstObjectByType<MetroPolice.HUD.PursuitMobileHudController>();
             var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
             var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
@@ -47,6 +48,7 @@ namespace MetroPolice.EditorTools
             Check(dispatchHud != null, "DispatchMobileHudController exists", ref errors);
             Check(trafficStopHud != null, "TrafficStopSessionManager exists", ref errors);
             Check(trafficSpawner != null, "RoadTrafficSpawner exists", ref errors);
+            Check(pursuitHud != null, "PursuitMobileHudController exists", ref errors);
             Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
             Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
@@ -117,6 +119,14 @@ namespace MetroPolice.EditorTools
                 CheckReference(trafficStopHud, "details", ref errors);
                 CheckReference(trafficStopHud, "status", ref errors);
                 CheckReference(trafficStopHud, "actionButton", ref errors);
+            }
+            if (pursuitHud != null)
+            {
+                CheckReference(pursuitHud, "panel", ref errors);
+                CheckReference(pursuitHud, "heading", ref errors);
+                CheckReference(pursuitHud, "details", ref errors);
+                CheckReference(pursuitHud, "status", ref errors);
+                CheckReference(pursuitHud, "terminateButton", ref errors);
             }
             if (trafficSpawner != null)
             {
