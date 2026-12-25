@@ -125,6 +125,7 @@ namespace MetroPolice.EditorTools
                 wheel.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.055f, 0.055f, 0.06f));
             }
 
+            template.AddComponent<MetroPolice.Traffic.CivilianDriverProfile>();
             var trafficAI = template.AddComponent<MetroPolice.Traffic.CivilianRoadTrafficAI>();
             trafficAI.enabled = true;
             template.SetActive(true);
