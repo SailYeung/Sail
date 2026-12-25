@@ -14,6 +14,7 @@ namespace MetroPolice.Characters
         [Header("References")]
         [SerializeField] private Transform player;
         [SerializeField] private GameObject civilianPrefab;
+        [SerializeField] private GameObject[] civilianVariants = new GameObject[0];
 
         [Header("Population budget")]
         [SerializeField, Min(0)] private int targetPopulation = 18;
@@ -41,6 +42,20 @@ namespace MetroPolice.Characters
                 Spawn(position);
         }
 
+        private GameObject SelectCivilianPrefab()
+        {
+            if (civilianVariants != null && civilianVariants.Length > 0)
+            {
+                int start = Random.Range(0, civilianVariants.Length);
+                for (int i = 0; i < civilianVariants.Length; i++)
+                {
+                    GameObject candidate = civilianVariants[(start + i) % civilianVariants.Length];
+                    if (candidate != null) return candidate;
+                }
+            }
+            return civilianPrefab;
+        }
+
         private bool TryFindSpawnPoint(out Vector3 position)
         {
             position = Vector3.zero;
@@ -65,7 +80,7 @@ namespace MetroPolice.Characters
 
         private void Spawn(Vector3 position)
         {
-            GameObject pedestrian = pool.Count > 0 ? pool.Pop() : Instantiate(civilianPrefab);
+            GameObject pedestrian = pool.Count > 0 ? pool.Pop() : Instantiate(SelectCivilianPrefab());
             pedestrian.transform.SetPositionAndRotation(position,
                 Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             pedestrian.SetActive(true);
