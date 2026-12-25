@@ -37,6 +37,7 @@ namespace MetroPolice.EditorTools
             var pursuitHud = Object.FindFirstObjectByType<MetroPolice.HUD.PursuitMobileHudController>();
             var towHud = Object.FindFirstObjectByType<MetroPolice.Towing.TowServiceManager>();
             var emergencyServices = Object.FindFirstObjectByType<MetroPolice.Emergency.EmergencyServicesManager>();
+            var policeAirSupport = Object.FindFirstObjectByType<MetroPolice.Support.PoliceAirSupportManager>();
             var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
             var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
@@ -53,6 +54,7 @@ namespace MetroPolice.EditorTools
             Check(pursuitHud != null, "PursuitMobileHudController exists", ref errors);
             Check(towHud != null, "TowServiceManager exists", ref errors);
             Check(emergencyServices != null, "EmergencyServicesManager exists", ref errors);
+            Check(policeAirSupport != null, "PoliceAirSupportManager exists", ref errors);
             Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
             Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
@@ -123,6 +125,11 @@ namespace MetroPolice.EditorTools
                 CheckReference(trafficStopHud, "details", ref errors);
                 CheckReference(trafficStopHud, "status", ref errors);
                 CheckReference(trafficStopHud, "actionButton", ref errors);
+            }
+            if (policeAirSupport != null)
+            {
+                CheckReference(policeAirSupport, "requestButton", ref errors);
+                CheckReference(policeAirSupport, "statusText", ref errors);
             }
             if (emergencyServices != null)
             {
