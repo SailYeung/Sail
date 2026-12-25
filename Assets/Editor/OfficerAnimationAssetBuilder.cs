@@ -102,6 +102,8 @@ namespace MetroPolice.EditorTools
                 }
                 animator.applyRootMotion = false;
                 animator.runtimeAnimatorController = controller;
+                if (root.GetComponent<MetroPolice.Characters.HumanoidAnimationDriver>() == null)
+                    root.AddComponent<MetroPolice.Characters.HumanoidAnimationDriver>();
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
