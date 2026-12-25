@@ -110,7 +110,7 @@ func _build_hud() -> void:
 	joystick.size = Vector2(210, 210)
 	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(joystick)
-	_player.joystick = joystick
+	_player.set("joystick", joystick)
 	var new_button := Button.new()
 	new_button.text = "NEW CALL"
 	new_button.position = Vector2(2050, 38)
