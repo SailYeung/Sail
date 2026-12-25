@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
+using System.Collections.Generic;
+using MetroPolice.Navigation;
 using MetroPolice.Traffic;
 using MetroPolice.UI;
 
@@ -15,6 +17,9 @@ namespace MetroPolice.Towing
     public sealed class TowServiceManager : MonoBehaviour
     {
         [SerializeField] private Transform player;
+        [SerializeField] private RoadNavigationGraph roadGraph;
+        private readonly List<Vector3> truckRoute = new List<Vector3>();
+        private int truckRouteIndex;
         [SerializeField] private GameObject panel;
         [SerializeField] private Text heading;
         [SerializeField] private Text details;
@@ -144,6 +149,11 @@ namespace MetroPolice.Towing
             spawn.y = selectedVehicle.transform.position.y;
             towTruck = CreateTowTruck(spawn, Quaternion.LookRotation(direction, Vector3.up));
             departureTarget = destination + direction * 45f;
+            if (!BuildTruckRoute(destination))
+            {
+                AbortRecovery("Tow unit could not find a drivable road route to the vehicle.");
+                return;
+            }
             state = TowServiceState.EnRoute;
             stateTimer = 0f;
             SetStatus("Tow unit dispatched. Estimated arrival: en route.");
@@ -180,17 +190,36 @@ namespace MetroPolice.Towing
         {
             // Keep the recovered vehicle reserved in the traffic pool until the
             // truck has completed its departure animation.
+            if (!BuildTruckRoute(departureTarget))
+            {
+                AbortRecovery("Tow departure route unavailable; vehicle recovery cancelled.");
+                return;
+            }
             state = TowServiceState.Departing;
             SetStatus("Vehicle loaded. Tow unit departing.");
+        }
+
+        private bool BuildTruckRoute(Vector3 target)
+        {
+            truckRoute.Clear();
+            truckRouteIndex = 0;
+            if (roadGraph == null || !roadGraph.TryFindRouteAvoidingClosures(
+                towTruck != null ? towTruck.transform.position : target, target, truckRoute))
+                return false;
+            return truckRoute.Count > 1;
         }
 
         private void MoveTruck(Vector3 target, float speed)
         {
             if (towTruck == null) return;
-            Vector3 next = Vector3.MoveTowards(towTruck.transform.position, target,
-                speed * Time.deltaTime);
+            if (truckRoute.Count == 0) return;
+            while (truckRouteIndex < truckRoute.Count - 1 &&
+                FlatDistance(towTruck.transform.position, truckRoute[truckRouteIndex]) < 2f)
+                truckRouteIndex++;
+            Vector3 waypoint = truckRoute[Mathf.Clamp(truckRouteIndex, 0, truckRoute.Count - 1)];
+            Vector3 next = Vector3.MoveTowards(towTruck.transform.position, waypoint, speed * Time.deltaTime);
             towTruck.transform.position = next;
-            Vector3 direction = target - next;
+            Vector3 direction = waypoint - next;
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.01f)
                 towTruck.transform.rotation = Quaternion.RotateTowards(towTruck.transform.rotation,
