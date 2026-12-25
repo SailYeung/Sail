@@ -95,25 +95,41 @@ Map milestone:
 - Sector boundaries do not break roads or navigation.
 - The test district remains performant on the OnePlus 13 target.
 
-## Unity character build pipeline
+## Unity character and first-world build pipeline
 
-After the Blender workflow generates both `Officer_Proxy.fbx` and `Civilian_Proxy.fbx`, copy them into `Assets/Generated/` in the Unity project. Then run:
+The Blender workflow generates:
+- `Officer_Proxy.fbx`: uniform, vest, duty belt, badge, radio, holster, cap, boots and a deform rig.
+- `Civilian_Proxy.fbx` and `Civilian_Alt_Proxy.fbx`: civilian outfit variants.
+- `Driver_Proxy.fbx`: driver appearance variant.
+- `Suspect_Proxy.fbx`: suspect appearance variant.
+- Nine district FBX models, the city FBX and the directed `RoadNetwork.json`.
 
-1. `METRO POLICE → Characters → Build All Character Assets`
-2. `METRO POLICE → Characters → Validate Character Assets` (also run independently after changing FBX import settings).
+Copy the full generated artifact contents into Unity at `Assets/Generated/`, preserving the `Districts/` folder. Then run the single entry point:
 
-The pipeline creates officer/civilian prefabs, builds the shared Mecanim controller and prototype clips, assigns the Humanoid Avatars and animation driver, then checks the required mapped bones and controller references. The controller includes idle/walk/run, hands-up, kneeling, detained, escorted, fleeing, seated and turning states. Seated and turning are exposed through `HumanoidAnimationDriver.SetSeated` and `SetTurning`; they are not automatically invoked by gameplay until a vehicle/turning animation event calls them.
+`METRO POLICE → Build First Playable World (All Steps)`
 
-This is a repeatable Unity Editor asset setup step, not a substitute for reviewing the skinned mesh, Avatar mapping, clip transitions and actual motion in the Animation/Animator windows. The generated proxy remains placeholder geometry; do not treat it as final realistic character art.
+It imports all FBX models, creates Humanoid prefabs, generates the shared Mecanim clips/controller, validates avatar bone mappings, creates nine additive district scenes, builds the first prototype scene, bakes the NavMesh before dynamic actors are spawned, and runs scene/district validation.
+
+Useful individual commands:
+- `METRO POLICE → Characters → Build All Character Assets`
+- `METRO POLICE → Characters → Validate Character Assets`
+- `METRO POLICE → Characters → Validate and Preview Animation Clips`
+- `METRO POLICE → World → Build Navigation Mesh`
+- `METRO POLICE → World → Validate Navigation Mesh`
+- `METRO POLICE → Validate Active Prototype Scene`
+
+The shared Mecanim controller includes idle/walk/run, hands-up, kneeling, detained, escorted, fleeing, seated and turning states. `HumanoidAnimationDriver` derives seated state from the suspect's transported state and triggers a short in-place turn when the character rotates while nearly stationary. The Editor preview command checks every clip's transform bindings and samples the clips on all five Humanoid prefabs. It is not a Play Mode test.
+
+**Art-quality boundary:** these are improved procedural prototype models with layered uniform details, procedural fabric micro-surface, normalized joint weights and outfit/proportion variants. They are not photorealistic final characters, scanned faces, mocap animation or production-grade facial rigs. Final realism still requires detailed sculpted anatomy, UVs, authored texture maps, facial topology and motion-capture cleanup. Do not mark that art milestone complete until those assets replace the proxies and are reviewed in Unity.
 
 ## 7. Asset production status
-This repository currently stores scripts and documentation. A Git commit cannot create finished 3D meshes, textures, animation clips, Unity scenes or baked NavMesh data. Those assets must be authored/imported and configured in Unity. Do not mark a character or map milestone complete until the actual Unity assets and in-editor tests exist.
+The repository now contains procedural Blender generation for the first city, district chunks, rigged character prototypes and civilian outfit variants, plus Unity Editor import/build/validation tooling. Generated binaries are delivered as a GitHub Actions artifact rather than committed into the source tree. Unity still must import the artifact, create the actual Prefabs/Scenes/Animator assets and bake the NavMesh. Do not mark those Unity milestones complete until the Editor pipeline and Play Mode checks have actually run.
 
 
 ## Runtime character bridges
 
 - `HumanoidAnimationDriver` reads CharacterController, NavMeshAgent or Rigidbody velocity and drives the shared Mecanim parameters `Speed` and `Grounded`.
-- When a `SuspectBehaviorAI` is assigned, it also drives `HandsUp`, `Kneeling`, `Detained`, `Escorted` and `Fleeing` parameters.
+- When a `SuspectBehaviorAI` is assigned, it also drives `HandsUp`, `Kneeling`, `Detained`, `Escorted`, `Fleeing` and `Seated` parameters; low-speed in-place rotation drives `Turning`.
 - `PedestrianWanderAI` uses a baked NavMesh to wander inside a configured radius and moves away from nearby patrol vehicles when emergency lights or siren are active.
 - These scripts are animation/AI bridges only. They do not create animation clips, final character meshes, Avatar assets, pedestrian prefabs or baked NavMesh data.
 
