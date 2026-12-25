@@ -20,6 +20,13 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(0.5f)] private float waypointReachDistance = 3f;
         [SerializeField, Min(30f)] private float turnSpeedDegrees = 100f;
 
+        [Header("Intersection approach")]
+        [SerializeField, Min(1f)] private float tightTurnSpeed = 4.5f;
+        [SerializeField, Min(1f)] private float broadTurnSpeed = 7.5f;
+        [SerializeField, Range(10f, 90f)] private float turnSlowdownAngle = 25f;
+        [SerializeField, Min(0f)] private float cornerBrakingBuffer = 1.5f;
+
+
         [Header("Traffic control")]
         [SerializeField] private LayerMask stopLineLayer = ~0;
         [SerializeField, Min(2f)] private float signalLookAhead = 22f;
@@ -262,6 +269,8 @@ namespace MetroPolice.Traffic
             if (RoadClosureBarrier.ActiveBarriers.Count == 0 && !detouringAroundClosure)
                 lastAttemptedClosureRevision = -1;
             float targetSpeed = mustStop || blockedByClosure ? 0f : GetFollowingSpeedLimit();
+            if (!mustStop && !blockedByClosure)
+                targetSpeed = Mathf.Min(targetSpeed, GetIntersectionApproachSpeedLimit());
             bool followingBrake = targetSpeed < cruiseSpeed - 0.1f;
             float rate = targetSpeed < currentSpeed ? acceleration * 3f : acceleration;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * Time.fixedDeltaTime);
@@ -423,6 +432,46 @@ namespace MetroPolice.Traffic
                 if (longitudinal <= safeStopDistance + 1.5f) return true;
             }
             return false;
+        }
+
+        private float GetIntersectionApproachSpeedLimit()
+        {
+            if (waypoints == null || waypoints.Count < 2 ||
+                waypointIndex < 0 || waypointIndex >= waypoints.Count)
+                return cruiseSpeed;
+
+            Transform corner = waypoints[waypointIndex];
+            if (corner == null) return cruiseSpeed;
+
+            int nextIndex = waypointIndex + 1;
+            if (nextIndex >= waypoints.Count)
+            {
+                if (!loopRoute) return cruiseSpeed;
+                nextIndex = 0;
+            }
+
+            Transform next = waypoints[nextIndex];
+            if (next == null) return cruiseSpeed;
+
+            Vector3 incoming = corner.position - body.position;
+            Vector3 outgoing = next.position - corner.position;
+            incoming.y = 0f;
+            outgoing.y = 0f;
+            if (incoming.sqrMagnitude < 0.01f || outgoing.sqrMagnitude < 0.01f)
+                return cruiseSpeed;
+
+            float turnAngle = Vector3.Angle(incoming, outgoing);
+            if (turnAngle < turnSlowdownAngle) return cruiseSpeed;
+
+            float cornerT = Mathf.InverseLerp(turnSlowdownAngle, 90f, turnAngle);
+            float safeCornerSpeed = Mathf.Lerp(broadTurnSpeed, tightTurnSpeed, cornerT);
+            float distanceToCorner = Mathf.Max(0f, incoming.magnitude - cornerBrakingBuffer);
+            float deceleration = Mathf.Max(0.5f, acceleration * 2.2f);
+            // Kinematic braking envelope: slow before the waypoint instead of
+            // attempting to rotate a full-speed vehicle at the intersection.
+            float approachLimit = Mathf.Sqrt(safeCornerSpeed * safeCornerSpeed +
+                2f * deceleration * distanceToCorner);
+            return Mathf.Min(cruiseSpeed, approachLimit);
         }
 
         private float GetFollowingSpeedLimit()
