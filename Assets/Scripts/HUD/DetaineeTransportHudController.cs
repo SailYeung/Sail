@@ -18,6 +18,7 @@ namespace MetroPolice.HUD
         [SerializeField] private float suspectRange = 4f;
         [SerializeField] private float stationArrivalRange = 14f;
         private DetaineeTransportController active;
+        private GameObject panel;
         private Transform station;
         private GameObject panel;
         private Text status;
@@ -120,6 +121,7 @@ namespace MetroPolice.HUD
             textMesh.anchor = TextAnchor.MiddleCenter;
             station = marker.transform;
             station.gameObject.SetActive(false);
+            station.gameObject.SetActive(false);
         }
 
         private void BuildHud()
@@ -161,6 +163,8 @@ namespace MetroPolice.HUD
         private void UpdateHud()
         {
             bool has = active != null && active.Suspect != null;
+            if (panel != null) panel.SetActive(has);
+            if (station != null) station.gameObject.SetActive(has && active.Suspect.State == SuspectState.Transported);
             if (panel != null) panel.SetActive(has);
             if (station != null) station.gameObject.SetActive(has && active.Suspect.State == SuspectState.Transported);
             if (status != null)
