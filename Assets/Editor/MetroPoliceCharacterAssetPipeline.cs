@@ -121,7 +121,7 @@ namespace MetroPolice.EditorTools
             }
 
             if (passed)
-                Debug.Log("[METRO POLICE] Character asset validation passed: officer and civilian prefabs have Humanoid Avatars, required bone mappings, Animator Controllers and animation drivers. Review actual deformation and motion in Unity before gameplay approval.");
+                Debug.Log("[METRO POLICE] Character asset validation passed: all five officer, civilian, driver and suspect prefabs have Humanoid Avatars, required bone mappings, Animator Controllers and animation drivers. Review actual deformation and motion in Unity before gameplay approval.");
         }
 
         [MenuItem("METRO POLICE/Characters/Validate and Preview Animation Clips")]
