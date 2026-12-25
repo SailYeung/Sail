@@ -145,7 +145,7 @@ namespace MetroPolice.Traffic
                 return;
 
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-            float safeLateralOffset = 1.5f;
+            float safeLateralOffset = 1.0f;
             if (waypointIndex >= 0 && waypointIndex < waypoints.Count &&
                 waypoints[waypointIndex] != null)
             {
@@ -155,7 +155,8 @@ namespace MetroPolice.Traffic
                 {
                     float roadEdge = lane.RoadWidth * 0.5f;
                     float currentOffset = lane.GetLaneOffset(lane.LaneIndex);
-                    float available = Mathf.Max(0.6f, roadEdge - currentOffset - 0.65f);
+                    float available = roadEdge - currentOffset - 1.15f;
+                    if (available < 0.5f) return;
                     safeLateralOffset = Mathf.Min(emergencyYieldLateralOffset, available);
                 }
             }
