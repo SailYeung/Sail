@@ -216,7 +216,8 @@ namespace MetroPolice.Traffic
         private void AdvanceWaypointIfReached()
         {
             Transform target = waypoints[waypointIndex];
-            if (target == null || Vector3.Distance(body.position, target.position) > waypointReachDistance)
+            float reachDistance = pullingOverForPolice ? pullOverReachDistance : waypointReachDistance;
+            if (target == null || Vector3.Distance(body.position, target.position) > reachDistance)
                 return;
 
             int next = waypointIndex + 1;
