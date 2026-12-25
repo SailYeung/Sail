@@ -284,6 +284,7 @@ namespace MetroPolice.Traffic
                     {
                         pullingOverForPolice = false;
                         stoppedForPolice = true;
+                        recoveryEligible = true;
                         routeFinished = true;
                         SetBrakeLights(true);
                         return;
