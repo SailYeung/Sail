@@ -114,8 +114,16 @@ namespace MetroPolice.EditorTools
                 }
                 animator.applyRootMotion = false;
                 animator.runtimeAnimatorController = controller;
-                if (root.GetComponent<MetroPolice.Characters.HumanoidAnimationDriver>() == null)
-                    root.AddComponent<MetroPolice.Characters.HumanoidAnimationDriver>();
+                var animationDriver = root.GetComponent<MetroPolice.Characters.HumanoidAnimationDriver>();
+                if (animationDriver == null)
+                    animationDriver = root.AddComponent<MetroPolice.Characters.HumanoidAnimationDriver>();
+                var driverSettings = new SerializedObject(animationDriver);
+                var startSeated = driverSettings.FindProperty("startSeated");
+                if (startSeated != null)
+                {
+                    startSeated.boolValue = prefabPath.EndsWith("/Driver_Proxy.prefab");
+                    driverSettings.ApplyModifiedPropertiesWithoutUndo();
+                }
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
