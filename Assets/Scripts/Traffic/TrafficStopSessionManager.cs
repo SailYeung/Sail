@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using MetroPolice.Police;
+using MetroPolice.UI;
 
 namespace MetroPolice.Traffic
 {
