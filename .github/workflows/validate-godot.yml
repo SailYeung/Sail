@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p Assets/Generated
-          ASSET_ID=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/SailYeung/Sail/actions/artifacts?per_page=100 | jq -r '[.artifacts[] | select(.name == "metro-police-generated-assets" and .expired == false)] | sort_by(.created_at) | last | .id // empty')
+          ASSET_ID=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/SailYeung/Sail/actions/artifacts?per_page=100" | jq -r '[.artifacts[] | select(.name == "metro-police-generated-assets" and .expired == false)] | sort_by(.created_at) | last | .id // empty')
           if [ -z "$ASSET_ID" ]; then ASSET_ID=17822808816; fi
           curl -L --fail --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/SailYeung/Sail/actions/artifacts/$ASSET_ID/zip" \
