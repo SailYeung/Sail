@@ -776,7 +776,7 @@ namespace MetroPolice.Traffic
 
             // Check beside, ahead and farther ahead in the target lane so a
             // vehicle alongside cannot be clipped during the lateral transition.
-            for (int sample = 0; sample < 3; sample++)
+            for (int sample = -1; sample < 4; sample++)
             {
                 Vector3 clearanceCenter = body.position + Vector3.up * 0.8f +
                     forward * (laneChangeLookAhead * sample) + right * lateralDelta;
