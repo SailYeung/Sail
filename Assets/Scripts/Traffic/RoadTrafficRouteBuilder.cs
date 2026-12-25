@@ -70,7 +70,7 @@ namespace MetroPolice.Traffic
                 if (!roadGraph.TryGetConnectionLaneInfo(fromNode, toNode,
                     out float roadWidth, out int laneCount, out bool oneWay))
                 {
-                    roadWidth = Mathf.Max(4f, laneOffset * 4f);
+                    roadWidth = Mathf.Max(4f, laneOffset * 2f);
                     laneCount = 1;
                     oneWay = false;
                 }
@@ -102,8 +102,7 @@ namespace MetroPolice.Traffic
                 point.transform.SetParent(routeParent, false);
                 laneData = point.AddComponent<RoadLaneWaypointData>();
                 laneData.Configure(roadWidth, laneCount, laneIndex, oneWay);
-                float offset = laneCount > 1 || oneWay
-                    ? laneData.GetLaneOffset(laneIndex) : laneOffset;
+                float offset = laneData.GetLaneOffset(laneIndex);
                 point.transform.position = position + right * offset + Vector3.up * roadHeightOffset;
                 output.Add(point.transform);
             }
