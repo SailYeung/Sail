@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate generated Metro Police GLB files and officer skinning data."""
+"""Validate generated Metro Police GLB files and humanoid skinning data."""
 import json
 import math
 import struct
@@ -36,8 +36,9 @@ def load_glb(path):
         if len(chunk) != length:
             fail("%s has a truncated GLB chunk" % path)
         if chunk_type == b"JSON":
-            document = json.loads(chunk.decode("utf-8").rstrip(" \t\r\n\0"))
-        elif chunk_type == b"BIN\\0":
+            document = json.loads(chunk.decode("utf-8").rstrip(" \t\r
+\0"))
+        elif chunk_type == b"BIN\0":
             binary = chunk
         offset += length
     if document is None:
@@ -129,8 +130,8 @@ def validate_character(path, label):
             vertex_count += len(joints0)
     if skinned_primitives == 0:
         fail("%s GLB contains no skinned mesh primitive" % label)
-    print("OFFICER GLB OK: %d joints, %d skinned primitives, %d vertices" %
-          (joint_count, skinned_primitives, vertex_count))
+    print("%s GLB OK: %d joints, %d skinned primitives, %d vertices" %
+          (label.upper(), joint_count, skinned_primitives, vertex_count))
 
 
 def main():
@@ -144,7 +145,11 @@ def main():
         if not document.get("scenes"):
             fail("%s contains no glTF scene" % path)
         print("GLB STRUCTURE OK: %s" % path.name)
-    validate_character(officer, "Officer")\n    civilian = root / "Civilian_Proxy.glb"\n    if not civilian.is_file() or civilian.stat().st_size == 0:\n        fail("missing or empty file: %s" % civilian)\n    validate_character(civilian, "Civilian")
+    validate_character(officer, "Officer")
+    civilian = root / "Civilian_Proxy.glb"
+    if not civilian.is_file() or civilian.stat().st_size == 0:
+        fail("missing or empty file: %s" % civilian)
+    validate_character(civilian, "Civilian")
     districts = sorted((root / "Districts").glob("District_*.glb"))
     if len(districts) != 9:
         fail("expected 9 district GLBs, found %d" % len(districts))
