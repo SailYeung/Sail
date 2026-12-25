@@ -26,11 +26,13 @@ namespace MetroPolice.Traffic
         public bool IsIntersection { get; private set; }
         public bool IsMerge { get; private set; }
         public RoadTurnDirection TurnDirection { get; private set; }
+        public int NodeIndex { get; private set; } = -1;
         public bool IsValid { get; private set; }
 
         public void Configure(float roadWidth, int laneCount, int laneIndex, bool oneWay,
             bool isIntersection = false, bool isMerge = false,
-            RoadTurnDirection turnDirection = RoadTurnDirection.Straight)
+            RoadTurnDirection turnDirection = RoadTurnDirection.Straight,
+            int nodeIndex = -1)
         {
             RoadWidth = Mathf.Max(4f, roadWidth);
             LaneCount = Mathf.Clamp(laneCount, 1, 4);
@@ -39,6 +41,7 @@ namespace MetroPolice.Traffic
             IsIntersection = isIntersection;
             IsMerge = isMerge;
             TurnDirection = turnDirection;
+            NodeIndex = nodeIndex;
             LaneWidth = OneWay ? RoadWidth / LaneCount : RoadWidth / (LaneCount * 2f);
             IsValid = true;
         }
