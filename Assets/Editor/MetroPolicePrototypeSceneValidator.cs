@@ -48,6 +48,8 @@ namespace MetroPolice.EditorTools
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
             var detaineeTransportHud = Object.FindFirstObjectByType<MetroPolice.HUD.DetaineeTransportHudController>();
             var roadblockHud = Object.FindFirstObjectByType<MetroPolice.HUD.RoadblockDeploymentHudController>();
+            var trunk = Object.FindFirstObjectByType<MetroPolice.Vehicles.PoliceVehicleTrunkController>();
+            var trunkHud = Object.FindFirstObjectByType<MetroPolice.HUD.PoliceTrunkMobileHudController>();
             var navMeshSurface = Object.FindFirstObjectByType<Unity.AI.Navigation.NavMeshSurface>();
 
             Check(player != null, "ThirdPersonMobileController exists", ref errors);
@@ -73,6 +75,8 @@ namespace MetroPolice.EditorTools
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
             Check(detaineeTransportHud != null, "DetaineeTransportHudController exists", ref errors);
             Check(roadblockHud != null, "RoadblockDeploymentHudController exists", ref errors);
+            Check(trunk != null, "PoliceVehicleTrunkController exists", ref errors);
+            Check(trunkHud != null, "PoliceTrunkMobileHudController exists", ref errors);
             if (navMeshSurface == null)
             {
                 warnings++;
