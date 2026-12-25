@@ -867,10 +867,12 @@ namespace MetroPolice.Traffic
             }
 
             if (mergePoint == null || ownDistance > 35f) return cruiseSpeed;
-            Vector3Int mergeKey = new Vector3Int(
-                Mathf.RoundToInt(mergePoint.position.x / 10f),
-                Mathf.RoundToInt(mergePoint.position.y / 5f),
-                Mathf.RoundToInt(mergePoint.position.z / 10f));
+            RoadLaneWaypointData mergeData = mergePoint.GetComponent<RoadLaneWaypointData>();
+            Vector3Int mergeKey = mergeData != null && mergeData.NodeIndex >= 0
+                ? new Vector3Int(mergeData.NodeIndex, 0, 0)
+                : new Vector3Int(Mathf.RoundToInt(mergePoint.position.x / 10f),
+                    Mathf.RoundToInt(mergePoint.position.y / 5f),
+                    Mathf.RoundToInt(mergePoint.position.z / 10f));
 
             Vector3 forward = body.rotation * Vector3.forward;
             bool mustYield = false;
