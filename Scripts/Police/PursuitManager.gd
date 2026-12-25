@@ -31,7 +31,9 @@ func update_visual_contact(observer: Node3D, max_distance := 180.0) -> bool:
 		has_visual = false
 		return false
 	var query := PhysicsRayQueryParameters3D.create(from + Vector3.UP, to + Vector3.UP)
-	query.exclude = [observer.get_rid()]
+	var observer_body := observer as CollisionObject3D
+	if observer_body:
+		query.exclude = [observer_body.get_rid()]
 	var hit := observer.get_world_3d().direct_space_state.intersect_ray(query)
 	has_visual = hit.is_empty() or hit.get("collider") == target
 	if has_visual:
