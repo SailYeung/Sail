@@ -502,11 +502,11 @@ namespace MetroPolice.Traffic
         {
             Vector3 origin = body.position + Vector3.up * 0.65f;
             Vector3 forward = body.rotation * Vector3.forward;
-            RaycastHit[] hits = Physics.SphereCastAll(origin, obstacleCastRadius, forward,
-                obstacleDetectionDistance, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < hits.Length; i++)
+            int hitCount = Physics.SphereCastNonAlloc(origin, obstacleCastRadius, forward,
+                ObstacleHits, obstacleDetectionDistance, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hitCount; i++)
             {
-                Collider hit = hits[i].collider;
+                Collider hit = ObstacleHits[i].collider;
                 if (hit == null || hit.transform.IsChildOf(transform)) continue;
                 if (hit.GetComponentInParent<CivilianRoadTrafficAI>() != null) continue;
                 if (hit.GetComponentInParent<PoliceVehicleController>() != null) continue;
