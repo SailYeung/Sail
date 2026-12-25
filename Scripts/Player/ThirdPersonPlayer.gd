@@ -1,20 +1,34 @@
 extends CharacterBody3D
-## Third-person on-foot controller. Touch joystick and keyboard share one movement path.
+## Third-person on-foot controller. Touch joystick and right-side drag camera look.
 
 @export var walk_speed: float = 4.2
 @export var sprint_speed: float = 6.4
 @export var acceleration: float = 18.0
 @export var gravity: float = 20.0
 @export var joystick: Control
+@export_range(0.0005, 0.02, 0.0005) var look_sensitivity: float = 0.0035
 
 var _camera: Camera3D
+var _look_touch_index: int = -1
 
 func _ready() -> void:
-	_camera = get_viewport().get_camera_3d()
+	_camera = get_node_or_null("Camera3D") as Camera3D
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and _look_touch_index == -1 and event.position.x > get_viewport_rect().size.x * 0.42:
+			_look_touch_index = event.index
+		elif not event.pressed and event.index == _look_touch_index:
+			_look_touch_index = -1
+	elif event is InputEventScreenDrag and event.index == _look_touch_index:
+		rotate_y(-event.relative.x * look_sensitivity)
+		if _camera:
+			_camera.rotation.x = clampf(_camera.rotation.x - event.relative.y * look_sensitivity, deg_to_rad(-58.0), deg_to_rad(-7.0))
+		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
 	if _camera == null:
-		_camera = get_viewport().get_camera_3d()
+		_camera = get_node_or_null("Camera3D") as Camera3D
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if joystick and joystick.has_method("get_output"):
 		var touch_vector: Vector2 = joystick.call("get_output")
