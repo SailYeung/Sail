@@ -34,6 +34,7 @@ namespace MetroPolice.Traffic
         private bool routeFinished;
         private bool beingRecovered;
         private bool recoveryEligible;
+        private bool disabledForRecovery;
         private TrafficStopLine[] cachedStopLines;
         private static readonly List<CivilianRoadTrafficAI> ActiveVehicles = new List<CivilianRoadTrafficAI>(64);
         [Header("Road closure detours")]
@@ -153,6 +154,9 @@ namespace MetroPolice.Traffic
         {
             if (body == null) body = GetComponent<Rigidbody>();
             recoveryEligible = true;
+            disabledForRecovery = true;
+            routeFinished = true;
+            stoppedForPolice = false;
             currentSpeed = 0f;
             if (body != null)
             {
@@ -164,6 +168,8 @@ namespace MetroPolice.Traffic
         public void ClearRecoveryEligibility()
         {
             recoveryEligible = false;
+            disabledForRecovery = false;
+            routeFinished = false;
         }
 
         public bool BeginRecoveryTransport()
@@ -184,7 +190,7 @@ namespace MetroPolice.Traffic
         {
             if (!beingRecovered) return;
             beingRecovered = false;
-            routeFinished = false;
+            routeFinished = disabledForRecovery;
             currentSpeed = 0f;
             if (body != null) body.isKinematic = false;
         }
