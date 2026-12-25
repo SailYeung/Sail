@@ -20,6 +20,9 @@ namespace MetroPolice.Towing
         [SerializeField] private RoadNavigationGraph roadGraph;
         private readonly List<Vector3> truckRoute = new List<Vector3>();
         private int truckRouteIndex;
+        private readonly RaycastHit[] towObstacleHits = new RaycastHit[12];
+        [SerializeField, Min(0.2f)] private float towObstacleRadius = 0.85f;
+        [SerializeField, Min(0.5f)] private float towObstacleLookAhead = 3.5f;
         [SerializeField] private GameObject panel;
         [SerializeField] private Text heading;
         [SerializeField] private Text details;
@@ -246,19 +249,52 @@ namespace MetroPolice.Towing
 
         private void MoveTruck(Vector3 target, float speed)
         {
-            if (towTruck == null) return;
-            if (truckRoute.Count == 0) return;
+            if (towTruck == null || truckRoute.Count == 0) return;
             while (truckRouteIndex < truckRoute.Count - 1 &&
                 FlatDistance(towTruck.transform.position, truckRoute[truckRouteIndex]) < 2f)
                 truckRouteIndex++;
+
             Vector3 waypoint = truckRoute[Mathf.Clamp(truckRouteIndex, 0, truckRoute.Count - 1)];
+            Vector3 toWaypoint = waypoint - towTruck.transform.position;
+            toWaypoint.y = 0f;
+            if (toWaypoint.sqrMagnitude < 0.01f) return;
+
+            Vector3 direction = toWaypoint.normalized;
+            if (IsTowPathBlocked(direction, Mathf.Min(towObstacleLookAhead,
+                Mathf.Max(1.25f, toWaypoint.magnitude))))
+            {
+                SetStatus("Tow unit waiting for a clear path.");
+                return;
+            }
+
             Vector3 next = Vector3.MoveTowards(towTruck.transform.position, waypoint, speed * Time.deltaTime);
             towTruck.transform.position = next;
-            Vector3 direction = waypoint - next;
-            direction.y = 0f;
-            if (direction.sqrMagnitude > 0.01f)
+            Vector3 steering = waypoint - next;
+            steering.y = 0f;
+            if (steering.sqrMagnitude > 0.01f)
                 towTruck.transform.rotation = Quaternion.RotateTowards(towTruck.transform.rotation,
-                    Quaternion.LookRotation(direction.normalized, Vector3.up), 100f * Time.deltaTime);
+                    Quaternion.LookRotation(steering.normalized, Vector3.up), 100f * Time.deltaTime);
+        }
+
+        private bool IsTowPathBlocked(Vector3 direction, float distance)
+        {
+            if (towTruck == null) return true;
+            Vector3 origin = towTruck.transform.position + Vector3.up * 0.75f;
+            int count = Physics.SphereCastNonAlloc(origin, towObstacleRadius, direction,
+                towObstacleHits, distance, ~0, QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < count; i++)
+            {
+                Collider hit = towObstacleHits[i].collider;
+                if (hit == null || hit.isTrigger || hit.transform.IsChildOf(towTruck.transform))
+                    continue;
+                if (selectedVehicle != null &&
+                    (hit.transform == selectedVehicle.transform ||
+                     hit.transform.IsChildOf(selectedVehicle.transform)))
+                    continue;
+                return true;
+            }
+            return false;
         }
 
         private void AbortRecovery(string message)
