@@ -882,11 +882,36 @@ namespace MetroPolice.Traffic
                 if (other == null || other == this || !other.isActiveAndEnabled ||
                     other.body == null) continue;
 
-                Vector3 otherToMerge = mergePoint.position - other.body.position;
-                float otherDistance = otherToMerge.magnitude;
-                if (otherDistance > 35f) continue;
                 Vector3 otherForward = other.body.rotation * Vector3.forward;
                 if (Vector3.Dot(forward, otherForward) < 0.65f) continue;
+
+                float otherDistance = float.PositiveInfinity;
+                float otherRouteDistance = 0f;
+                Vector3 otherPrevious = other.body.position;
+                for (int j = other.waypointIndex; other.waypoints != null &&
+                    j < other.waypoints.Count && otherRouteDistance <= 35f; j++)
+                {
+                    Transform otherPoint = other.waypoints[j];
+                    if (otherPoint == null) continue;
+                    otherRouteDistance += Vector3.Distance(otherPrevious, otherPoint.position);
+                    otherPrevious = otherPoint.position;
+                    RoadLaneWaypointData otherLane = otherPoint.GetComponent<RoadLaneWaypointData>();
+                    if (otherLane == null || !otherLane.IsMerge) continue;
+
+                    bool sameMerge = mergeData != null && mergeData.NodeIndex >= 0
+                        ? otherLane.NodeIndex == mergeData.NodeIndex
+                        : Vector3.Distance(otherPoint.position, mergePoint.position) <= 5f;
+                    if (!sameMerge) continue;
+                    otherDistance = otherRouteDistance;
+                    break;
+                }
+
+                // A vehicle already occupying the merge mouth has priority even
+                // if its route index has advanced beyond the merge waypoint.
+                if (float.IsPositiveInfinity(otherDistance) &&
+                    Vector3.Distance(other.body.position, mergePoint.position) <= 6f)
+                    otherDistance = 0f;
+                if (otherDistance > 35f) continue;
 
                 if (otherDistance < ownDistance - 2f)
                 {
