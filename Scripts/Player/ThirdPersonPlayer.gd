@@ -13,6 +13,8 @@ func _ready() -> void:
 	_camera = get_viewport().get_camera_3d()
 
 func _physics_process(delta: float) -> void:
+	if _camera == null:
+		_camera = get_viewport().get_camera_3d()
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if joystick and joystick.has_method("get_output"):
 		var touch_vector: Vector2 = joystick.call("get_output")
