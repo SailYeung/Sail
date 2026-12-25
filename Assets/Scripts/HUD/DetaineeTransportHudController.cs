@@ -61,10 +61,12 @@ namespace MetroPolice.HUD
                     minimap.ClearRoute();
                     minimap.ClearWaypoint();
                     stationRouteActive = false;
+                    stationRouteAvailable = true;
                 }
                 return;
             }
 
+            stationRouteActive = true;
             if (Time.time < nextStationRouteRefresh) return;
             nextStationRouteRefresh = Time.time + 2f;
             minimap.SetWaypointPosition(station.position);
@@ -77,7 +79,6 @@ namespace MetroPolice.HUD
             else
             {
                 minimap.ClearRoute();
-                stationRouteActive = false;
                 stationRouteAvailable = false;
             }
         }
