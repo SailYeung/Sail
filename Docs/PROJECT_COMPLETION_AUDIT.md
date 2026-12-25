@@ -178,3 +178,16 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 - Character assets and animation clips remain procedural proxies/placeholders. Realistic final meshes, textures, motion capture-quality animation, and Android profiling remain outstanding.
 
 - The station drop-off marker is placed on a reachable generated road-network node when one is available and is only shown during an active detainee transport. A simple procedural station exterior proxy is now placed beside the drop-off when a clear footprint is available. There is still no finished station interior, booking desk workflow, or dedicated station route UI.
+
+
+## Patrol trunk runtime integration
+
+The prototype scene builder now generates a rear trunk interaction point, animated hatch pivot, four stored equipment props, and reusable hand/deployment prefabs for traffic cones, an extinguisher, a road flare, and a portable work light. It also creates the hand socket, a simple extinguisher particle spray, and a contextual mobile inventory panel.
+
+- Walk to the rear of the patrol vehicle and open the trunk.
+- Take a cone, extinguisher, flare, or work light. Stock is tracked by item ID.
+- Deploy cones/flares/work lights onto the ground, or return held equipment to the trunk.
+- Hold the extinguisher spray control while carrying the extinguisher. The spray is currently a particle-only prototype; it does not suppress simulated fire.
+- The panel appears only near the trunk or while carrying equipment.
+
+Run **METRO POLICE / Build Graybox Prototype Scene**, then **METRO POLICE / Validate Prototype Scene** in Unity. Prefab generation and scene wiring are editor operations and have not been executed in this environment.
