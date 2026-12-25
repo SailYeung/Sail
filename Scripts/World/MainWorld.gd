@@ -8,6 +8,7 @@ const JOYSTICK_SCRIPT = preload("res://Scripts/UI/VirtualJoystick.gd")
 const VEHICLE_SCRIPT = preload("res://Scripts/Vehicles/PatrolVehicleController.gd")
 const SUSPECT_SCRIPT = preload("res://Scripts/Police/SuspectBehavior.gd")
 const TRAFFIC_SCRIPT = preload("res://Scripts/Traffic/CivilianTrafficAI.gd")
+const PEDESTRIAN_SCRIPT = preload("res://Scripts/Traffic/CivilianPedestrianAI.gd")
 const TRUNK_SCRIPT = preload("res://Scripts/Police/PoliceTrunk.gd")
 const AIR_SUPPORT_SCRIPT = preload("res://Scripts/Police/PoliceAirSupport.gd")
 const MINIMAP_SCRIPT = preload("res://Scripts/UI/Minimap.gd")
@@ -28,6 +29,7 @@ var _minimap: Control
 var _traffic_vehicle: CharacterBody3D
 var _traffic_stop_active := false
 var _traffic_units: Array[CharacterBody3D] = []
+var _pedestrians: Array[CharacterBody3D] = []
 var _mdt_input: LineEdit
 var _mdt_result: Label
 var _signal_controller: Node3D
@@ -39,6 +41,7 @@ func _ready() -> void:
 	_build_patrol_vehicle()
 	_build_suspect()
 	_build_traffic()
+	_build_pedestrians()
 	_build_air_support()
 	_build_hud()
 	DispatchManager.callout_created.connect(_on_callout_created)
@@ -271,7 +274,7 @@ func _build_traffic() -> void:
 		var traffic := CharacterBody3D.new()
 		traffic.name = "CivilianVehicle_%d" % index
 		traffic.set_script(TRAFFIC_SCRIPT)
-		traffic.position = Vector3(-88.0 if index == 0 else 88.0, 0.65, -3.0 if index == 0 else 3.0)
+		traffic.position = Vector3(-20.0 if index == 0 else 20.0, 0.65, -3.0 if index == 0 else 3.0)
 		var body_shape := BoxShape3D.new()
 		body_shape.size = Vector3(1.8, 0.9, 3.6)
 		var collider := CollisionShape3D.new()
@@ -294,6 +297,37 @@ func _build_traffic() -> void:
 		traffic.call("set_route", route)
 		if index == 0:
 			_traffic_vehicle = traffic
+
+func _build_pedestrians() -> void:
+	for index in range(4):
+		var pedestrian := CharacterBody3D.new()
+		pedestrian.name = "CivilianPedestrian_%d" % index
+		pedestrian.position = Vector3(-11.0 if index % 2 == 0 else 11.0, 1.0, -55.0 + float(index) * 32.0)
+		pedestrian.set_script(PEDESTRIAN_SCRIPT)
+		var collision := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.28
+		capsule.height = 1.65
+		collision.shape = capsule
+		pedestrian.add_child(collision)
+		var civilian_path := "res://Assets/Generated/Civilian_Proxy.glb"
+		if ResourceLoader.exists(civilian_path):
+			var civilian_scene: PackedScene = load(civilian_path)
+			pedestrian.add_child(civilian_scene.instantiate())
+		else:
+			var proxy := MeshInstance3D.new()
+			var mesh := CapsuleMesh.new()
+			mesh.radius = 0.28
+			mesh.height = 1.65
+			proxy.mesh = mesh
+			pedestrian.add_child(proxy)
+		add_child(pedestrian)
+		var route: Array[Vector3] = [
+			Vector3(pedestrian.position.x, 1.0, -75.0 + float(index % 2) * 10.0),
+			Vector3(pedestrian.position.x, 1.0, 75.0 - float(index % 2) * 10.0)
+		]
+		pedestrian.call("set_route", route)
+		_pedestrians.append(pedestrian)
 
 func _build_air_support() -> void:
 	_air_support = Node3D.new()
@@ -326,6 +360,9 @@ func _toggle_air_support() -> void:
 func _request_traffic_stop() -> void:
 	if not is_instance_valid(_traffic_vehicle):
 		return
+	if not TrafficStopSession.active and _player.global_position.distance_to(_traffic_vehicle.global_position) > 45.0:
+		_mdt_result.text = "TRAFFIC STOP: move closer to the vehicle"
+		return
 	if TrafficStopSession.active:
 		TrafficStopSession.end_session()
 		_traffic_stop_active = false
@@ -353,7 +390,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_city_streamer):
 		_city_streamer.call("update_focus", _player.global_position)
 	if PursuitManager.active:
-		PursuitManager.update_visual_contact(_player)
+		PursuitManager.update_visual_contact(_vehicle if _in_vehicle else _player)
 		if not PursuitManager.active and is_instance_valid(_air_support):
 			_air_support.call("recall")
 	if is_instance_valid(_signal_controller):
