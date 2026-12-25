@@ -77,6 +77,9 @@ model_importer = read("Assets/Editor/MetroPoliceGeneratedModelImporter.cs")
 animation_driver = read("Assets/Scripts/Characters/HumanoidAnimationDriver.cs")
 character_scene_builder = scene_builder
 character_scene_validator = scene_validator
+navigation_builder = read("Assets/Editor/MetroPoliceNavigationMeshBuilder.cs")
+pedestrian_spawner = read("Assets/Scripts/Characters/PedestrianPopulationSpawner.cs")
+dispatch_system = read("Assets/Scripts/Dispatch/DispatchSystem.cs")
 
 contracts = {
     "signal controller exposes active movement state":
@@ -181,6 +184,29 @@ contracts = {
         "ValidateCharacterPrefab(\"Assets/Generated/Prefabs/Officer_Proxy.prefab\"" in character_scene_validator and
         "ValidateCharacterPrefab(\"Assets/Generated/Prefabs/Civilian_Proxy.prefab\"" in character_scene_validator and
         "ValidateHumanoidAnimator" in character_scene_validator,
+    "Blender generator exports civilian, driver and suspect skinned variants":
+        all(name in read("Tools/Blender/generate_metro_blockout.py") for name in (
+            "Civilian_Alt_Proxy", "Driver_Proxy", "Suspect_Proxy", "duplicate_character_variant")),
+    "civilian skinning validates normalized joint weights":
+        "Civilian skinning: vertex" in read("Tools/Blender/generate_metro_blockout.py") and
+        "parent_of.get(best_name)==second_name" in read("Tools/Blender/generate_metro_blockout.py"),
+    "Unity importer configures all character variants as Humanoid":
+        all(name in model_importer for name in (
+            "Civilian_Alt_Proxy", "Driver_Proxy", "Suspect_Proxy")),
+    "Unity character pipeline previews all animation clips":
+        "AnimationMode.SampleAnimationClip" in character_pipeline and
+        "AnimationUtility.GetCurveBindings" in character_pipeline,
+    "prototype scene bakes navigation before spawning dynamic actors":
+        character_scene_builder.index("MetroPoliceNavigationMeshBuilder.BuildForScene(scene)") <
+        character_scene_builder.index("var player = CreatePlayer(importedCity)"),
+    "NavMesh builder uses static collider geometry and validates triangles":
+        "NavMeshCollectGeometry.PhysicsColliders" in navigation_builder and
+        "surface.BuildNavMesh();" in navigation_builder and
+        "triangulation.vertices.Length < 3" in navigation_builder,
+    "pedestrian population selects multiple civilian variants":
+        "civilianVariants" in pedestrian_spawner and "SelectCivilianPrefab()" in pedestrian_spawner,
+    "suspect callouts instantiate the rigged suspect prefab":
+        "suspectVisualPrefab" in dispatch_system and "Suspect Humanoid Visual" in dispatch_system,
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
