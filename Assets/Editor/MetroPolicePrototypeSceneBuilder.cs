@@ -376,6 +376,7 @@ namespace MetroPolice.EditorTools
             CreateMinimap(canvas.transform, player.transform);
             CreatePatrolVehicle(canvas.transform, player, cameraRig);
             CreateDispatchHud(canvas.transform, player.transform, roadGraph);
+            CreateTrafficStopHud(canvas.transform, player.transform);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -503,6 +504,33 @@ namespace MetroPolice.EditorTools
             hudSerialized.FindProperty("onSceneButton").objectReferenceValue = onScene.GetComponent<MobileActionButton>();
             hudSerialized.FindProperty("resolveButton").objectReferenceValue = resolve.GetComponent<MobileActionButton>();
             hudSerialized.ApplyModifiedPropertiesWithoutUndo();
+            panel.SetActive(false);
+        }
+
+        private static void CreateTrafficStopHud(Transform canvas, Transform player)
+        {
+            var panel = CreatePanel("TrafficStopPanel", canvas, new Vector2(0.5f, 0.22f),
+                new Vector2(620f, 250f), new Color(0.035f, 0.055f, 0.07f, 0.96f));
+            var heading = CreateTextLabel(panel.transform, "TrafficStopHeading", "TRAFFIC STOP",
+                new Vector2(0.5f, 0.84f), new Vector2(570f, 38f), 21, TextAnchor.MiddleLeft);
+            var details = CreateTextLabel(panel.transform, "TrafficStopDetails",
+                "Approach a vehicle that has pulled over.", new Vector2(0.5f, 0.58f),
+                new Vector2(570f, 70f), 16, TextAnchor.UpperLeft);
+            var status = CreateTextLabel(panel.transform, "TrafficStopStatus", "WAITING",
+                new Vector2(0.5f, 0.32f), new Vector2(570f, 30f), 15, TextAnchor.MiddleLeft);
+            var action = CreateVehicleButton("TrafficStopActionButton", panel.transform,
+                new Vector2(0.5f, 0.10f), new Vector2(250f, 58f), "MAKE CONTACT");
+
+            var manager = canvas.gameObject.AddComponent<MetroPolice.Traffic.TrafficStopSessionManager>();
+            var serialized = new SerializedObject(manager);
+            serialized.FindProperty("player").objectReferenceValue = player;
+            serialized.FindProperty("panel").objectReferenceValue = panel;
+            serialized.FindProperty("heading").objectReferenceValue = heading;
+            serialized.FindProperty("details").objectReferenceValue = details;
+            serialized.FindProperty("status").objectReferenceValue = status;
+            serialized.FindProperty("actionButton").objectReferenceValue =
+                action.GetComponent<MobileActionButton>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
         }
 
