@@ -89,8 +89,8 @@ namespace MetroPolice.Towing
                                     if (selectedVehicle != null)
                         {
                             if (towTruck != null && selectedVehicle.transform.parent == towTruck.transform)
-                    selectedVehicle.transform.SetParent(null, true);
-                selectedVehicle.CancelRecoveryTransport();
+                                selectedVehicle.transform.SetParent(null, true);
+                            selectedVehicle.CompleteRecoveryTransport();
                             Destroy(selectedVehicle.gameObject, 0.1f);
                         }
                         state = TowServiceState.Complete;
