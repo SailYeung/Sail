@@ -14,6 +14,9 @@ namespace MetroPolice.Traffic
         public static int Revision { get; private set; }
         [SerializeField, Min(0.5f)] private float trafficDetectionRadius = 3.5f;
         [SerializeField, Min(0.5f)] private float detectionDistance = 32f;
+        private Vector3 lastPosition;
+        private Quaternion lastRotation;
+        private Vector3 lastScale;
 
         public static IReadOnlyList<RoadClosureBarrier> ActiveBarriers => Active;
         public float TrafficDetectionRadius => trafficDetectionRadius;
@@ -27,21 +30,54 @@ namespace MetroPolice.Traffic
 
         public void Configure(float width, float depth, float height, float approachDistance)
         {
-            trafficDetectionRadius = Mathf.Max(0.5f, width * 0.5f);
-            detectionDistance = Mathf.Max(0.5f, approachDistance);
+            float nextRadius = Mathf.Max(0.5f, width * 0.5f);
+            float nextDetectionDistance = Mathf.Max(0.5f, approachDistance);
             BoxCollider box = GetComponent<BoxCollider>();
+            Vector3 nextSize = new Vector3(Mathf.Max(1f, width), Mathf.Max(0.5f, height),
+                Mathf.Max(0.3f, depth));
+            Vector3 nextCenter = new Vector3(0f, height * 0.5f, 0f);
+            bool changed = !Mathf.Approximately(trafficDetectionRadius, nextRadius) ||
+                !Mathf.Approximately(detectionDistance, nextDetectionDistance);
             if (box != null)
             {
+                changed |= (box.size - nextSize).sqrMagnitude > 0.0001f ||
+                    (box.center - nextCenter).sqrMagnitude > 0.0001f || box.isTrigger;
                 box.isTrigger = false;
-                box.size = new Vector3(Mathf.Max(1f, width), Mathf.Max(0.5f, height),
-                    Mathf.Max(0.3f, depth));
-                box.center = new Vector3(0f, height * 0.5f, 0f);
+                box.size = nextSize;
+                box.center = nextCenter;
             }
+            trafficDetectionRadius = nextRadius;
+            detectionDistance = nextDetectionDistance;
+            if (changed && isActiveAndEnabled) Revision++;
         }
 
         private void OnEnable()
         {
-            if (!Active.Contains(this)) { Active.Add(this); Revision++; }
+            if (!Active.Contains(this))
+            {
+                Active.Add(this);
+                Revision++;
+            }
+            CaptureTransform();
+        }
+
+        private void LateUpdate()
+        {
+            // Moving or scaling a deployed barrier changes which graph routes are valid.
+            if ((transform.position - lastPosition).sqrMagnitude > 0.0001f ||
+                Quaternion.Angle(transform.rotation, lastRotation) > 0.1f ||
+                (transform.lossyScale - lastScale).sqrMagnitude > 0.0001f)
+            {
+                Revision++;
+                CaptureTransform();
+            }
+        }
+
+        private void CaptureTransform()
+        {
+            lastPosition = transform.position;
+            lastRotation = transform.rotation;
+            lastScale = transform.lossyScale;
         }
 
         private void OnDisable() { if (Active.Remove(this)) Revision++; }
