@@ -38,6 +38,8 @@ namespace MetroPolice.Vehicles
         [SerializeField] private LayerMask placementGroundMask = ~0;
 
         public bool IsOpen { get; private set; }
+        public bool IsPlayerInRange => CanReachTrunk();
+        public int EquipmentTypeCount => equipmentById.Count;
         public string HeldEquipmentId { get; private set; }
         public bool IsHoldingEquipment(string id) => heldObject != null && HeldEquipmentId == id;
         public event Action<bool> TrunkStateChanged;
