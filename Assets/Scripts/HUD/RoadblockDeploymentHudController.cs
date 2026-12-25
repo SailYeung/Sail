@@ -13,6 +13,7 @@ namespace MetroPolice.HUD
         [SerializeField, Min(3f)] private float vehicleAccessDistance = 8f;
         private GameObject deployed;
         private GameObject panel;
+        private GameObject panel;
         private Button button;
         private Text label;
 
@@ -52,6 +53,7 @@ namespace MetroPolice.HUD
                 if (distance < best) { best = distance; nearest = patrol; }
             }
             bool canUse = nearest != null;
+            if (panel != null) panel.SetActive(canUse || deployed != null);
             if (button != null) button.interactable = deployed != null || canUse;
             if (label != null) label.text = deployed != null ? "REMOVE ROADBLOCK" :
                 canUse ? "DEPLOY ROADBLOCK" : "NEAR PATROL CAR";
