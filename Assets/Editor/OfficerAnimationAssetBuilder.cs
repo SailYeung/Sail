@@ -8,7 +8,7 @@ namespace MetroPolice.EditorTools
 {
     /// <summary>
     /// Creates a first-pass procedural Mecanim controller and transform-curve clips
-    /// for the generated officer rig. These are functional blockout motions, not mocap.
+    /// for the shared officer/civilian Humanoid rig. These are functional blockout motions, not mocap.
     /// </summary>
     public static class OfficerAnimationAssetBuilder
     {
@@ -82,7 +82,7 @@ namespace MetroPolice.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[METRO POLICE] Officer prototype clips and Animator Controller created. Review the proxy deformations in Unity before production use.");
+            Debug.Log("[METRO POLICE] Shared officer/civilian prototype clips and Animator Controller created. Review the proxy deformations in Unity before production use.");
         }
 
         private static void AssignControllerToPrefab(string prefabPath, string modelPath,
