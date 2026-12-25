@@ -35,6 +35,7 @@ namespace MetroPolice.EditorTools
             var dispatchHud = Object.FindFirstObjectByType<DispatchMobileHudController>();
             var trafficStopHud = Object.FindFirstObjectByType<MetroPolice.Traffic.TrafficStopSessionManager>();
             var trafficSpawner = Object.FindFirstObjectByType<MetroPolice.Traffic.RoadTrafficSpawner>();
+            var trafficSignalSeeder = Object.FindFirstObjectByType<MetroPolice.Traffic.TrafficSignalNetworkSeeder>();
             var pursuitHud = Object.FindFirstObjectByType<MetroPolice.HUD.PursuitMobileHudController>();
             var towHud = Object.FindFirstObjectByType<MetroPolice.Towing.TowServiceManager>();
             var policeAirSupport = Object.FindFirstObjectByType<MetroPolice.Support.PoliceAirSupportManager>();
@@ -62,6 +63,7 @@ namespace MetroPolice.EditorTools
             Check(dispatchHud != null, "DispatchMobileHudController exists", ref errors);
             Check(trafficStopHud != null, "TrafficStopSessionManager exists", ref errors);
             Check(trafficSpawner != null, "RoadTrafficSpawner exists", ref errors);
+            Check(trafficSignalSeeder != null, "TrafficSignalNetworkSeeder exists", ref errors);
             Check(pursuitHud != null, "PursuitMobileHudController exists", ref errors);
             Check(towHud != null, "TowServiceManager exists", ref errors);
             Check(policeAirSupport != null, "PoliceAirSupportManager exists", ref errors);
@@ -111,6 +113,8 @@ namespace MetroPolice.EditorTools
                 CheckReference(camera, "lookArea", ref errors);
             }
             if (graph != null) CheckReference(graph, "roadNetworkJson", ref errors);
+            if (trafficSignalSeeder != null)
+                CheckReference(trafficSignalSeeder, "roadGraph", ref errors);
             if (minimap != null)
             {
                 CheckReference(minimap, "player", ref errors);
