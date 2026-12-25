@@ -50,6 +50,8 @@ namespace MetroPolice.Characters
         private bool hasSeated;
         private bool hasTurning;
         private SuspectState suspectState;
+        private Quaternion previousRotation;
+        private float turningUntil;
 
         private void Awake()
         {
@@ -69,6 +71,7 @@ namespace MetroPolice.Characters
             seatedHash = Animator.StringToHash(seatedParameter);
             turningHash = Animator.StringToHash(turningParameter);
             CacheParameters();
+            previousRotation = transform.rotation;
 
             if (suspect != null) suspectState = suspect.State;
         }
@@ -98,6 +101,12 @@ namespace MetroPolice.Characters
 
             velocity.y = 0f;
             float normalizedSpeed = Mathf.Clamp01(velocity.magnitude / maximumMoveSpeed);
+            float turnRate = Quaternion.Angle(previousRotation, transform.rotation) /
+                Mathf.Max(Time.deltaTime, 0.001f);
+            if (velocity.magnitude < 0.45f && turnRate > 35f)
+                turningUntil = Time.time + 0.25f;
+            previousRotation = transform.rotation;
+            SetBool(hasTurning, turningHash, Time.time < turningUntil);
             if (hasSpeed) animator.SetFloat(speedHash, normalizedSpeed, animationDampTime, Time.deltaTime);
             if (hasGrounded && characterController != null)
                 animator.SetBool(groundedHash, characterController.isGrounded);
@@ -132,6 +141,7 @@ namespace MetroPolice.Characters
                 suspectState == SuspectState.AtStation || suspectState == SuspectState.Booked);
             SetBool(hasEscorted, escortedHash, suspectState == SuspectState.Escorted);
             SetBool(hasFleeing, fleeingHash, suspectState == SuspectState.Fleeing);
+            SetBool(hasSeated, seatedHash, suspectState == SuspectState.Transported);
         }
 
         private void SetBool(bool available, int hash, bool value)
