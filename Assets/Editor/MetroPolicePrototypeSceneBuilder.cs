@@ -608,17 +608,14 @@ namespace MetroPolice.EditorTools
                 new Vector2(0.14f, 0.18f), new Vector2(142f, 42f), "AMBULANCE");
             var doctor = CreateVehicleButton("RequestDoctorButton", panel.transform,
                 new Vector2(0.38f, 0.18f), new Vector2(142f, 42f), "DOCTOR");
-            var helicopter = CreateVehicleButton("RequestAirMedicalButton", panel.transform,
-                new Vector2(0.62f, 0.18f), new Vector2(142f, 42f), "HELICOPTER");
             var coroner = CreateVehicleButton("RequestCoronerButton", panel.transform,
-                new Vector2(0.86f, 0.18f), new Vector2(142f, 42f), "CORONER");
+                new Vector2(0.74f, 0.18f), new Vector2(180f, 42f), "CORONER");
             var manager = canvas.gameObject.AddComponent<MetroPolice.Emergency.EmergencyServicesManager>();
             var serialized = new SerializedObject(manager);
             serialized.FindProperty("player").objectReferenceValue = player;
             serialized.FindProperty("status").objectReferenceValue = status;
             serialized.FindProperty("ambulanceButton").objectReferenceValue = ambulance.GetComponent<MobileActionButton>();
             serialized.FindProperty("doctorButton").objectReferenceValue = doctor.GetComponent<MobileActionButton>();
-            serialized.FindProperty("helicopterButton").objectReferenceValue = helicopter.GetComponent<MobileActionButton>();
             serialized.FindProperty("coronerButton").objectReferenceValue = coroner.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
