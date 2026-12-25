@@ -100,10 +100,16 @@ namespace MetroPolice.Traffic
                 Vector3 right = Vector3.Cross(Vector3.up, tangent.normalized);
                 GameObject point = new GameObject("TrafficLanePoint_" + i.ToString("D2"));
                 point.transform.SetParent(routeParent, false);
+                bool isIntersection = roadGraph.IsIntersectionNode(path[i]);
+                bool isMerge = false;
+                if (i > 0 && roadGraph.TryGetConnectionLaneInfo(path[i - 1], path[i],
+                    out float incomingWidth, out int incomingLaneCount, out bool incomingOneWay))
+                    isMerge = incomingLaneCount > laneCount && incomingOneWay == oneWay;
+
                 laneData = point.AddComponent<RoadLaneWaypointData>();
                 laneData.Configure(roadWidth, laneCount, laneIndex, oneWay,
-                    roadGraph.IsIntersectionNode(path[i]));
-                float offset = laneData.GetLaneOffset(laneIndex);
+                    isIntersection, isMerge);
+                float offset = isIntersection ? 0f : laneData.GetLaneOffset(laneIndex);
                 point.transform.position = position + right * offset + Vector3.up * roadHeightOffset;
                 output.Add(point.transform);
             }
