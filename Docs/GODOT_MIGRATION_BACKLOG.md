@@ -10,7 +10,7 @@
 
 ## Phase 1 — Playable patrol loop
 - [ ] Production-scale player capsule, camera orbit/look and vehicle entry/exit.
-- [ ] Police sedan controller, mobile steering/throttle/brake, lights and siren.
+- [x] First-pass patrol sedan physics proxy, mobile steering/throttle/brake/reverse and emergency light toggle (runtime handling/audio still unverified).
 - [ ] Basic minimap and route navigation.
 - [ ] Traffic stop interaction and first callout objective.
 
