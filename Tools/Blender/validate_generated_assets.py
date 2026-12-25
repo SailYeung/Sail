@@ -83,6 +83,19 @@ def accessor_values(document, binary, accessor_index):
     return values
 
 
+def material_signature(path):
+    document, _ = load_glb(path)
+    materials = document.get("materials", [])
+    if not materials:
+        fail("%s contains no exported materials" % path.name)
+    colors = []
+    for material in materials:
+        pbr = material.get("pbrMetallicRoughness", {})
+        factor = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+        colors.append(tuple(round(float(value), 3) for value in factor))
+    return tuple(sorted(colors))
+
+
 def validate_character(path, label):
     document, binary = load_glb(path)
     skins = document.get("skins", [])
@@ -149,11 +162,15 @@ def main():
     if not civilian.is_file() or civilian.stat().st_size == 0:
         fail("missing or empty file: %s" % civilian)
     validate_character(civilian, "Civilian")
+    base_palette = material_signature(civilian)
     for variant_name in ("Civilian_Alt_Proxy", "Driver_Proxy", "Suspect_Proxy"):
         variant = root / (variant_name + ".glb")
         if not variant.is_file() or variant.stat().st_size == 0:
             fail("missing or empty file: %s" % variant)
         validate_character(variant, variant_name)
+        if material_signature(variant) == base_palette:
+            fail("%s does not contain a distinct exported outfit palette" % variant_name)
+        print("%s OUTFIT PALETTE OK" % variant_name.upper())
     districts = sorted((root / "Districts").glob("District_*.glb"))
     if len(districts) != 9:
         fail("expected 9 district GLBs, found %d" % len(districts))
