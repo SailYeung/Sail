@@ -308,7 +308,7 @@ def build_city():
         floor_height=h/floors
         def add_window_quad(points):
             start=len(window_verts)
-            window_verts.extend(points)
+            window_verts.extend((px,py,pz-h*0.5) for px,py,pz in points)
             window_faces.append((start,start+1,start+2,start+3))
         for floor in range(floors):
             z=(floor+0.55)*floor_height
@@ -334,7 +334,7 @@ def build_city():
             window_mesh.update()
             glazing=bpy.data.objects.new("Facade glazing %03d"%parcel_index,window_mesh)
             bpy.context.collection.objects.link(glazing)
-            glazing.location=(x,y,0)
+            glazing.location=(x,y,h*0.5)
             glazing.rotation_euler[2]=rotation
         # A simple roof cap gives the building a finished silhouette without an interior.
         roof=cube("Building roof cap",(x,y,h+0.12),(w+0.45,d+0.45,0.24),WALLS[parcel_index%len(WALLS)])
