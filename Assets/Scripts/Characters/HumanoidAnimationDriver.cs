@@ -28,6 +28,7 @@ namespace MetroPolice.Characters
         [SerializeField] private string fleeingParameter = "Fleeing";
         [SerializeField] private string seatedParameter = "Seated";
         [SerializeField] private string turningParameter = "Turning";
+        [SerializeField] private bool startSeated;
         [SerializeField, Min(0.1f)] private float maximumMoveSpeed = 5.5f;
         [SerializeField, Min(0f)] private float animationDampTime = 0.12f;
 
@@ -74,6 +75,11 @@ namespace MetroPolice.Characters
             previousRotation = transform.rotation;
 
             if (suspect != null) suspectState = suspect.State;
+        }
+
+        private void Start()
+        {
+            if (startSeated) SetBool(hasSeated, seatedHash, true);
         }
 
         private void OnEnable()
