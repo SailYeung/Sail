@@ -485,7 +485,31 @@ namespace MetroPolice.Traffic
             return targetSpeed;
         }
 
-        public void SetCruiseSpeed(float metresPerSecond)\n        {\n            cruiseSpeed = Mathf.Clamp(metresPerSecond, 2f, 35f);\n        }\n\n        private bool IsBlockedByStaticObstacle()\n        {\n            Vector3 origin = body.position + Vector3.up * 0.65f;\n            Vector3 forward = body.rotation * Vector3.forward;\n            RaycastHit[] hits = Physics.SphereCastAll(origin, obstacleCastRadius, forward,\n                obstacleDetectionDistance, ~0, QueryTriggerInteraction.Ignore);\n            for (int i = 0; i < hits.Length; i++)\n            {\n                Collider hit = hits[i].collider;\n                if (hit == null || hit.transform.IsChildOf(transform)) continue;\n                if (hit.GetComponentInParent<CivilianRoadTrafficAI>() != null) continue;\n                if (hit.GetComponentInParent<PoliceVehicleController>() != null) continue;\n                if (hit.GetComponentInParent<RoadClosureBarrier>() != null) continue;\n                if (hit.isTrigger) continue;\n                return true;\n            }\n            return false;\n        }\n\n        private bool ShouldStopAtSignal()
+        public void SetCruiseSpeed(float metresPerSecond)
+        {
+            cruiseSpeed = Mathf.Clamp(metresPerSecond, 2f, 35f);
+        }
+
+        private bool IsBlockedByStaticObstacle()
+        {
+            Vector3 origin = body.position + Vector3.up * 0.65f;
+            Vector3 forward = body.rotation * Vector3.forward;
+            RaycastHit[] hits = Physics.SphereCastAll(origin, obstacleCastRadius, forward,
+                obstacleDetectionDistance, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider hit = hits[i].collider;
+                if (hit == null || hit.transform.IsChildOf(transform)) continue;
+                if (hit.GetComponentInParent<CivilianRoadTrafficAI>() != null) continue;
+                if (hit.GetComponentInParent<PoliceVehicleController>() != null) continue;
+                if (hit.GetComponentInParent<RoadClosureBarrier>() != null) continue;
+                if (hit.isTrigger) continue;
+                return true;
+            }
+            return false;
+        }
+
+        private bool ShouldStopAtSignal()
         {
             float nearestDistance = float.PositiveInfinity;
             Vector3 origin = body.position + Vector3.up * 0.7f;
