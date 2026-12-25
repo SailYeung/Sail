@@ -377,6 +377,7 @@ namespace MetroPolice.EditorTools
             CreatePatrolVehicle(canvas.transform, player, cameraRig);
             CreateDispatchHud(canvas.transform, player.transform, roadGraph);
             CreateTrafficStopHud(canvas.transform, player.transform);
+            CreatePursuitHud(canvas.transform);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -530,6 +531,30 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("status").objectReferenceValue = status;
             serialized.FindProperty("actionButton").objectReferenceValue =
                 action.GetComponent<MobileActionButton>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            panel.SetActive(false);
+        }
+
+        private static void CreatePursuitHud(Transform canvas)
+        {
+            var panel = CreatePanel("PursuitPanel", canvas, new Vector2(0.5f, 0.91f),
+                new Vector2(620f, 150f), new Color(0.055f, 0.035f, 0.035f, 0.94f));
+            var heading = CreateTextLabel(panel.transform, "PursuitHeading", "ACTIVE VEHICLE PURSUIT",
+                new Vector2(0.5f, 0.78f), new Vector2(570f, 30f), 20, TextAnchor.MiddleLeft);
+            var status = CreateTextLabel(panel.transform, "PursuitStatus", "ACTIVE  |  RISK: LOW",
+                new Vector2(0.5f, 0.53f), new Vector2(570f, 26f), 15, TextAnchor.MiddleLeft);
+            var details = CreateTextLabel(panel.transform, "PursuitDetails", "ELAPSED 0 SEC",
+                new Vector2(0.38f, 0.23f), new Vector2(390f, 28f), 14, TextAnchor.MiddleLeft);
+            var terminate = CreateVehicleButton("TerminatePursuitButton", panel.transform,
+                new Vector2(0.84f, 0.20f), new Vector2(150f, 44f), "TERMINATE");
+            var hud = canvas.gameObject.AddComponent<MetroPolice.HUD.PursuitMobileHudController>();
+            var serialized = new SerializedObject(hud);
+            serialized.FindProperty("panel").objectReferenceValue = panel;
+            serialized.FindProperty("heading").objectReferenceValue = heading;
+            serialized.FindProperty("details").objectReferenceValue = details;
+            serialized.FindProperty("status").objectReferenceValue = status;
+            serialized.FindProperty("terminateButton").objectReferenceValue =
+                terminate.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
         }
