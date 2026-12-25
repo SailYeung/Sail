@@ -113,7 +113,7 @@ namespace MetroPolice.HUD
             var label = new GameObject("StationLabel", typeof(TextMesh));
             label.transform.SetParent(marker.transform, false);
             label.transform.localPosition = Vector3.up * 1.4f;
-            label.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            label.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
             var textMesh = label.GetComponent<TextMesh>();
             textMesh.text = "POLICE STATION / BOOKING";
             textMesh.characterSize = 0.12f;
@@ -129,23 +129,28 @@ namespace MetroPolice.HUD
             Vector3 roadDirection = player != null ? player.forward : Vector3.forward;
             if (roadGraph != null)
             {
-                float nearest = float.PositiveInfinity;
+                int nearestNode = -1;
+                float nearestDistance = float.PositiveInfinity;
                 for (int i = 0; i < roadGraph.NodeCount; i++)
                 {
                     if (!roadGraph.TryGetNodePosition(i, out Vector3 point)) continue;
                     float distance = (point - roadPosition).sqrMagnitude;
-                    if (distance < nearest) { nearest = distance; }
+                    if (distance < nearestDistance) { nearestDistance = distance; nearestNode = i; }
                 }
-                // The drop-off marker is on a road node; use the player's heading as a
-                // conservative frontage direction until a dedicated station parcel exists.
+                if (nearestNode >= 0)
+                {
+                    var connections = roadGraph.GetNodeConnections(nearestNode);
+                    if (connections.Count > 0 && roadGraph.TryGetNodePosition(connections[0], out Vector3 neighbour))
+                        roadDirection = neighbour - roadPosition;
+                }
             }
             roadDirection.y = 0f;
             if (roadDirection.sqrMagnitude < 0.01f) roadDirection = Vector3.forward;
             roadDirection.Normalize();
             Vector3 side = Vector3.Cross(Vector3.up, roadDirection).normalized;
             Vector3 buildingBase = roadPosition + side * 17f;
-            Vector3 halfExtents = new Vector3(7f, 2.6f, 5.5f);
-            if (Physics.CheckBox(buildingBase + Vector3.up * 2.6f, halfExtents,
+            Vector3 halfExtents = new Vector3(7f, 2.2f, 5.5f);
+            if (Physics.CheckBox(buildingBase + Vector3.up * 3f, halfExtents,
                 Quaternion.LookRotation(-side, Vector3.up), ~0, QueryTriggerInteraction.Ignore))
             {
                 buildingBase = roadPosition - side * 17f;
