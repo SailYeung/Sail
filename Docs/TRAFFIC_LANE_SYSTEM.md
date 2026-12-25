@@ -60,3 +60,12 @@ When a patrol activates emergency lights or siren, nearby road traffic detects a
 17. Test road closures and police pull-over interactions; lane changing must not override either system.
 
 This remains a prototype traffic model. It does not yet implement full lane-to-lane connectivity through complex multi-leg junctions, alternating zipper-merge reservations, custom high-detail signal-head models and nonstandard signal layouts, pedestrian crossing right-of-way, or physically simulated emergency pull-over manoeuvres.
+
+
+## Automated source and runtime validation
+
+- GitHub Actions workflow `.github/workflows/validate-unity-csharp.yml` parses all C# files under `Assets` with the tree-sitter C# grammar and checks the traffic-system source contracts.
+- `TrafficSignalNetworkSeeder` reports generated intersection, signal-head, and stop-line counts and validates lamp references and signal-group configuration after building the network.
+- `TrafficIntersectionController` checks every phase transition for more than one simultaneously active green movement group and logs an error if conflicting greens are detected.
+- In Unity Play Mode, run `METRO POLICE/Validate Active Prototype Scene`. The scene validator checks the generated signal network, movement groups, and conflicting green phases.
+- The source workflow is not a Unity compiler. Unity Editor compilation, Play Mode physics/traffic tests, and Android device tests still require a real Unity installation and runtime.
