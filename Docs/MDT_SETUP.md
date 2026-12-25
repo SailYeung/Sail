@@ -26,5 +26,9 @@ Use a small UI bridge script or UnityEvent-compatible wrapper to read each input
 ## Test data
 The profile script includes sample values for prototyping. Replace them in the Inspector and ensure each plate/license number is unique where exact lookup is expected.
 
+## Prototype scene integration
+
+The graybox scene builder now creates an MDT button and a touch-friendly search panel with Plate, License and Name query buttons. The database refreshes from active `CivilianDriverProfile` components before each query. The road traffic spawner assigns distinct fictional driver/vehicle data to each spawned civilian vehicle, so the current traffic population can be queried without manually filling the database list.
+
 ## Prototype limitations
 The database currently scans a serialized list, suitable for a small prototype dataset. A larger city simulation should use a generated index or streaming record service. The MDT does not yet provide a finished visual prefab, network backend, dispatch integration, or jurisdiction-specific legal validation.
