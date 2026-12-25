@@ -61,7 +61,7 @@ namespace MetroPolice.MDT
 
         private bool Ready()
         {
-            if (database != null) return true;
+            if (database != null) { database.RefreshFromScene(); return true; }
             Reject("MDT database reference is not assigned.");
             return false;
         }
