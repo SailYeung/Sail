@@ -185,6 +185,11 @@ namespace MetroPolice.EditorTools
             var serialized = new SerializedObject(graph);
             serialized.FindProperty("roadNetworkJson").objectReferenceValue = source;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var signalSeeder = graphObject.AddComponent<MetroPolice.Traffic.TrafficSignalNetworkSeeder>();
+            var seederSerialized = new SerializedObject(signalSeeder);
+            seederSerialized.FindProperty("roadGraph").objectReferenceValue = graph;
+            seederSerialized.ApplyModifiedPropertiesWithoutUndo();
             return graph;
         }
 
