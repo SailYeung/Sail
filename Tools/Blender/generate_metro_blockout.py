@@ -528,6 +528,71 @@ def build_officer_proxy():
     officer["rig_standard"]="Unity Humanoid-compatible naming; verify avatar mapping in Unity"
     return officer
 
+
+def build_civilian_proxy(source_armature):
+    # Neutral-clothing civilian using the officer Humanoid bone layout.
+    parts=[]
+    shirt=mat("Civilian | muted blue shirt",(0.12,0.19,0.25),0.88)
+    pants=mat("Civilian | charcoal trousers",(0.10,0.11,0.12),0.9)
+    skin=mat("Civilian | skin proxy",(0.58,0.39,0.29),0.9)
+    shoes=mat("Civilian | shoes",(0.035,0.035,0.04),0.9)
+    def add(obj): parts.append(obj)
+    add(ellipsoid("Civilian pelvis",(0,0,0.94),(0.18,0.13,0.16),pants))
+    add(ellipsoid("Civilian torso",(0,0,1.31),(0.235,0.135,0.29),shirt))
+    add(ellipsoid("Civilian neck",(0,0,1.59),(0.07,0.07,0.10),skin))
+    add(ellipsoid("Civilian head",(0,-0.005,1.73),(0.105,0.105,0.135),skin))
+    add(ellipsoid("Civilian hair",(0,0.035,1.79),(0.10,0.09,0.075),HAIR))
+    for side,label in [(-1,"L"),(1,"R")]:
+        add(ellipsoid("Civilian shoulder "+label,(side*0.25,0,1.48),(0.09,0.11,0.11),shirt))
+        add(tapered_limb("Civilian upper arm "+label,(side*0.27,0,1.45),(side*0.34,0,1.18),0.075,0.06,shirt))
+        add(ellipsoid("Civilian elbow "+label,(side*0.34,0,1.18),(0.06,0.06,0.06),skin))
+        add(tapered_limb("Civilian forearm "+label,(side*0.34,0,1.17),(side*0.35,-0.02,0.94),0.058,0.042,skin))
+        add(ellipsoid("Civilian hand "+label,(side*0.35,-0.035,0.90),(0.045,0.035,0.065),skin))
+        add(ellipsoid("Civilian thigh "+label,(side*0.105,0,0.72),(0.095,0.105,0.24),pants))
+        add(ellipsoid("Civilian knee "+label,(side*0.105,0,0.48),(0.07,0.08,0.08),pants))
+        add(tapered_limb("Civilian lower leg "+label,(side*0.105,0,0.46),(side*0.105,0,0.15),0.068,0.05,pants))
+        add(ellipsoid("Civilian shoe "+label,(side*0.105,-0.055,0.085),(0.07,0.14,0.06),shoes))
+    bpy.ops.object.select_all(action='DESELECT')
+    for part in parts: part.select_set(True)
+    bpy.context.view_layer.objects.active=parts[0]
+    bpy.ops.object.join()
+    civilian=bpy.context.object
+    civilian.name="MP_Civilian_Proportion_Proxy"
+    arm_data=source_armature.data.copy()
+    arm_data.name="MP_Civilian_HumanoidRig"
+    arm=bpy.data.objects.new("MP_Civilian_HumanoidRig",arm_data)
+    bpy.context.collection.objects.link(arm)
+    deform_bones=["Hips","Spine","Chest","Neck","Head",
+        "UpperArm.L","LowerArm.L","Hand.L","UpperArm.R","LowerArm.R","Hand.R",
+        "UpperLeg.L","LowerLeg.L","Foot.L","UpperLeg.R","LowerLeg.R","Foot.R"]
+    groups={name:civilian.vertex_groups.new(name=name) for name in deform_bones}
+    segments=[]
+    for name in deform_bones:
+        bone=arm_data.bones.get(name)
+        if bone is not None:
+            segments.append((name,Vector(bone.head_local),Vector(bone.tail_local)))
+    if len(segments)!=len(deform_bones):
+        raise RuntimeError("Civilian rig does not match the shared Humanoid skeleton")
+    for vertex in civilian.data.vertices:
+        point=civilian.matrix_world @ vertex.co
+        best_name=None
+        best_distance=float("inf")
+        for name,head,tail in segments:
+            delta=tail-head
+            t=max(0.0,min(1.0,(point-head).dot(delta)/(delta.length_squared or 1.0)))
+            distance=(point-(head+t*delta)).length
+            if distance<best_distance:
+                best_distance=distance
+                best_name=name
+        groups[best_name].add([vertex.index],1.0,'REPLACE')
+    modifier=civilian.modifiers.new("Shared Humanoid skin","ARMATURE")
+    modifier.object=arm
+    civilian.parent=arm
+    civilian["asset_status"]="Neutral-clothing civilian proportion proxy; not final character art"
+    civilian["rig_standard"]="Shares officer Humanoid bone names and hierarchy"
+    return civilian,arm
+
+
 def export_selected(path, objects):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects: o.select_set(True)
@@ -544,5 +609,8 @@ export_district_chunks()
 officer=build_officer_proxy()
 export_selected(os.path.join(OUT,"Officer_Proxy.glb"),[officer,officer.parent])
 export_fbx(os.path.join(OUT,"Officer_Proxy.fbx"),[officer,officer.parent],include_armature=True)
+civilian,civilian_armature=build_civilian_proxy(officer.parent)
+export_selected(os.path.join(OUT,"Civilian_Proxy.glb"),[civilian,civilian_armature])
+export_fbx(os.path.join(OUT,"Civilian_Proxy.fbx"),[civilian,civilian_armature],include_armature=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"MetroCity_Blockout.blend"))
 print("METRO POLICE blockout generated in: "+OUT)
