@@ -80,6 +80,14 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(0f)] private float fleeLaneOffset = 1.8f;
         private Transform fleeRouteRoot;
 
+        [Header("Lane changes")]
+        [SerializeField, Min(1f)] private float laneChangeLookAhead = 8f;
+        [SerializeField, Min(1f)] private float laneChangeTriggerGap = 22f;
+        [SerializeField, Min(0.5f)] private float laneChangeCooldown = 7f;
+        [SerializeField] private Vector3 laneChangeClearanceHalfExtents = new Vector3(1.05f, 0.55f, 3.4f);
+        private float nextLaneChangeTime;
+        private static readonly Collider[] LaneChangeHits = new Collider[24];
+
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
         public bool IsPulledOverForPolice => stoppedForPolice;
@@ -338,6 +346,10 @@ namespace MetroPolice.Traffic
             }
             if (RoadClosureBarrier.ActiveBarriers.Count == 0 && !detouringAroundClosure)
                 lastAttemptedClosureRevision = -1;
+            if (!mustStop && !blockedByClosure && !detouringAroundClosure &&
+                !pullingOverForPolice)
+                TryChangeLaneForSlowerTraffic();
+
             float targetSpeed = mustStop || blockedByClosure ? 0f : GetFollowingSpeedLimit();
             if (!mustStop && !blockedByClosure)
                 targetSpeed = Mathf.Min(targetSpeed, GetIntersectionApproachSpeedLimit());
@@ -614,6 +626,104 @@ namespace MetroPolice.Traffic
         public void SetCruiseSpeed(float metresPerSecond)
         {
             cruiseSpeed = Mathf.Clamp(metresPerSecond, 2f, 35f);
+        }
+
+        private bool TryChangeLaneForSlowerTraffic()
+        {
+            if (Time.time < nextLaneChangeTime || waypoints == null ||
+                waypointIndex < 0 || waypointIndex >= waypoints.Count)
+                return false;
+
+            Transform currentWaypoint = waypoints[waypointIndex];
+            RoadLaneWaypointData laneData = currentWaypoint != null
+                ? currentWaypoint.GetComponent<RoadLaneWaypointData>() : null;
+            if (laneData == null || !laneData.IsValid ||
+                !laneData.TryGetAdjacentLane(out int adjacentLane))
+                return false;
+
+            Vector3 forward = body.rotation * Vector3.forward;
+            Vector3 right = body.rotation * Vector3.right;
+            CivilianRoadTrafficAI lead = null;
+            float nearestGap = float.PositiveInfinity;
+
+            for (int i = 0; i < ActiveVehicles.Count; i++)
+            {
+                CivilianRoadTrafficAI other = ActiveVehicles[i];
+                if (other == null || other == this || !other.isActiveAndEnabled ||
+                    other.body == null) continue;
+                Vector3 offset = other.body.position - body.position;
+                float longitudinal = Vector3.Dot(offset, forward);
+                if (longitudinal <= 0f || longitudinal >= nearestGap ||
+                    Mathf.Abs(Vector3.Dot(offset, right)) > laneDetectionHalfWidth)
+                    continue;
+                if (Vector3.Dot(forward, other.body.rotation * Vector3.forward) < 0.65f)
+                    continue;
+                nearestGap = longitudinal;
+                lead = other;
+            }
+
+            float desiredSpeed = cruiseSpeed * (refusedPoliceStop ? refusalSpeedMultiplier : 1f);
+            if (lead == null || lead.currentSpeed >= desiredSpeed - 1f ||
+                nearestGap > Mathf.Min(laneChangeTriggerGap,
+                    minimumFollowingGap + currentSpeed * timeHeadway + 5f))
+                return false;
+
+            float lateralDelta = laneData.GetLaneOffset(adjacentLane) -
+                laneData.GetLaneOffset(laneData.LaneIndex);
+            if (Mathf.Abs(lateralDelta) < 0.25f) return false;
+
+            Vector3 clearanceCenter = body.position + Vector3.up * 0.8f +
+                forward * laneChangeLookAhead + right * lateralDelta;
+            int hitCount = Physics.OverlapBoxNonAlloc(clearanceCenter,
+                laneChangeClearanceHalfExtents, LaneChangeHits, body.rotation,
+                ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider hit = LaneChangeHits[i];
+                LaneChangeHits[i] = null;
+                if (hit == null || hit.transform == transform ||
+                    hit.transform.IsChildOf(transform)) continue;
+                // Ignore ground surfaces below the vehicle body, but keep all
+                // vehicles, barriers and solid roadside obstacles as blockers.
+                if (hit.bounds.max.y < body.position.y - 0.1f) continue;
+                return false;
+            }
+
+            for (int i = waypointIndex; i < waypoints.Count; i++)
+            {
+                Transform point = waypoints[i];
+                if (point == null) continue;
+                RoadLaneWaypointData pointLane = point.GetComponent<RoadLaneWaypointData>();
+                if (pointLane == null || !pointLane.IsValid ||
+                    pointLane.LaneCount < 2) continue;
+
+                int targetLane = Mathf.Clamp(adjacentLane, 0, pointLane.LaneCount - 1);
+                float pointDelta = pointLane.GetLaneOffset(targetLane) -
+                    pointLane.GetLaneOffset(pointLane.LaneIndex);
+                if (Mathf.Abs(pointDelta) > 0.01f)
+                {
+                    Vector3 tangent;
+                    if (i < waypoints.Count - 1 && waypoints[i + 1] != null)
+                    {
+                        Vector3 previous = i > 0 && waypoints[i - 1] != null
+                            ? waypoints[i - 1].position : body.position;
+                        tangent = waypoints[i + 1].position - previous;
+                    }
+                    else if (i > 0 && waypoints[i - 1] != null)
+                        tangent = point.position - waypoints[i - 1].position;
+                    else
+                        tangent = forward;
+
+                    tangent.y = 0f;
+                    if (tangent.sqrMagnitude > 0.001f)
+                        point.position += Vector3.Cross(Vector3.up,
+                            tangent.normalized) * pointDelta;
+                    pointLane.SetLaneIndex(targetLane);
+                }
+            }
+
+            nextLaneChangeTime = Time.time + laneChangeCooldown;
+            return true;
         }
 
         private bool IsBlockedByStaticObstacle()
