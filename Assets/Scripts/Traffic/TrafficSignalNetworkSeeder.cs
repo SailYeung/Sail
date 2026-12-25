@@ -59,8 +59,13 @@ namespace MetroPolice.Traffic
                 if (!roadGraph.IsIntersectionNode(node)) continue;
                 if (BuildIntersection(node)) built++;
             }
+            CivilianRoadTrafficAI[] traffic = FindObjectsOfType<CivilianRoadTrafficAI>();
+            for (int i = 0; i < traffic.Length; i++)
+                if (traffic[i] != null) traffic[i].RefreshStopLines();
+
             Debug.Log("[METRO POLICE] Generated signal controls for " + built +
-                " road intersections. Verify approach orientation and stop-line placement in Play Mode.", this);
+                " road intersections and refreshed " + traffic.Length +
+                " traffic AI stop-line caches. Verify approach orientation and placement in Play Mode.", this);
         }
 
         private bool BuildIntersection(int nodeIndex)
