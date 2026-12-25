@@ -59,4 +59,4 @@ When a patrol activates emergency lights or siren, nearby road traffic detects a
 16. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
 17. Test road closures and police pull-over interactions; lane changing must not override either system.
 
-This remains a prototype traffic model. It does not yet implement full lane-to-lane connectivity through complex multi-leg junctions, alternating zipper-merge reservations, automatic signal-head placement, pedestrian crossing right-of-way, or physically simulated emergency pull-over manoeuvres.
+This remains a prototype traffic model. It does not yet implement full lane-to-lane connectivity through complex multi-leg junctions, alternating zipper-merge reservations, custom high-detail signal-head models and nonstandard signal layouts, pedestrian crossing right-of-way, or physically simulated emergency pull-over manoeuvres.
