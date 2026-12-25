@@ -2,6 +2,14 @@ using UnityEngine;
 
 namespace MetroPolice.Traffic
 {
+    public enum RoadTurnDirection
+    {
+        Straight,
+        Left,
+        Right,
+        UTurn
+    }
+
     /// <summary>
     /// Runtime lane metadata attached to a generated traffic waypoint.
     /// Lane index 0 is the inner lane on two-way roads; one-way roads use
@@ -16,10 +24,12 @@ namespace MetroPolice.Traffic
         public bool OneWay { get; private set; }
         public bool IsIntersection { get; private set; }
         public bool IsMerge { get; private set; }
+        public RoadTurnDirection TurnDirection { get; private set; }
         public bool IsValid { get; private set; }
 
         public void Configure(float roadWidth, int laneCount, int laneIndex, bool oneWay,
-            bool isIntersection = false, bool isMerge = false)
+            bool isIntersection = false, bool isMerge = false,
+            RoadTurnDirection turnDirection = RoadTurnDirection.Straight)
         {
             RoadWidth = Mathf.Max(4f, roadWidth);
             LaneCount = Mathf.Clamp(laneCount, 1, 4);
@@ -27,6 +37,7 @@ namespace MetroPolice.Traffic
             OneWay = oneWay;
             IsIntersection = isIntersection;
             IsMerge = isMerge;
+            TurnDirection = turnDirection;
             LaneWidth = OneWay ? RoadWidth / LaneCount : RoadWidth / (LaneCount * 2f);
             IsValid = true;
         }
