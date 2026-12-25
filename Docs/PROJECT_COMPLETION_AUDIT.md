@@ -11,11 +11,11 @@ This audit distinguishes committed source code from assets and runtime work that
 | Player movement | 360-degree mobile joystick, sprint hook, CharacterController movement | Bind in a Unity scene; tune on touch hardware |
 | Camera | Third-person follow, first-person target mode, look input, camera obstruction SphereCast | Assign camera targets and collision layers; test vehicle/door transitions |
 | Patrol vehicle | Rigidbody sedan proxy, steering/throttle/brake/handbrake touch controls, alternating emergency lights, synthesized siren, enter/exit and camera target switching | Replace proxy with production vehicle, wheel/suspension physics, audio, handling tests and target-device tuning |
-| Traffic stop | Stop procedure state machine and interaction bridge support both NavMesh civilians and Rigidbody road-traffic vehicles; patrol signals can request a compliant sedan to pull over, and the driver profile is included in the generated sedan prefab | Automatic scene binding of the interaction controller, roadside safety/path validation, non-compliant driver escalation, UI feedback and end-to-end play test |
+| Traffic stop | Runtime session manager discovers nearby pulled-over sedans, binds the driver profile/procedure/controller, and exposes a mobile step-by-step contact → documents → warning → report workflow; interaction feedback is surfaced in the HUD | Player must approach within interaction range; roadside safety/path validation, multiple simultaneous stops, richer outcomes, Unity physics and end-to-end play test |
 | MDT | Fictional plate/license/name lookup | Populate game records and build MDT screen |
 | Suspects | Command/state machine, detention, escort and transport state | Animator clips, NavMesh, vehicle seat and station scene setup |
 | Dispatch | Random callout generation, touch accept/decline/on-scene/resolve HUD, road-graph spawn anchors, accepted-callout route and minimap integration | Physical incident prefabs, scenario-specific interactions and gameplay validation |
-| Pursuit | Pursuit state and risk tracking | Suspect driving AI, visual contact/lost-target logic, safe intervention and scene testing |
+| Pursuit | Refused civilian road stops now trigger the patrol vehicle pursuit tracker; non-compliant drivers accelerate above cruise speed and no longer yield to the patrol vehicle | Full flee steering/route evasion, visual contact/lost-target logic, pursuit HUD, safe intervention and scene testing |
 | Backup | Up to three NavMesh backup units, follow/hold/return orders, spawn/NavMesh guards | Police NPC prefab, NavMesh and command UI |
 | Traffic AI | Road graph routes, waypoint driving, signal compliance, following distance, closure detours with route recovery, and a bounded civilian sedan spawner wired by the prototype scene builder | Lane-aware lane changes, safe merges, pedestrian/obstacle avoidance, production vehicle assets and collision testing |
 | Roadblocks | Two-cone placement, solid closure volume, minimap markers and route detours | Prefab/collider layers, placement UI, road graph validation and gameplay testing |
@@ -102,3 +102,13 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 - On release, the Rigidbody vehicle rejoins at its nearest original route waypoint rather than reversing toward a stale waypoint index.
 - Remaining limitation: the prototype scene builder does not yet auto-create and bind a full traffic-stop interaction UI/controller for every spawned sedan. The roadside pull-over route is a basic prototype and still needs collision/sidewalk clearance validation. Non-compliant drivers retain a refusal flag for a future pursuit/escalation system; active fleeing behaviour is not yet implemented.
 - Validation status: source-only commits; no Unity compile, scene run, physics test or Android build has been performed.
+
+
+## 2026-12-25 — Automatic traffic-stop workflow and refusal escalation
+
+- Added `TrafficStopSessionManager` to the prototype scene HUD. It scans for a nearby compliant sedan that has pulled over, creates/binds the fictional driver profile, procedure tracker and interaction controller, and initializes the stop state.
+- Added a compact mobile workflow: make contact, request documents, check records, select a verbal warning and file the report. A successful report releases the vehicle back onto its saved route. The driver name, procedure stage and interaction feedback are displayed in the HUD.
+- Added scene-builder wiring for the traffic-stop panel and extended the Editor scene validator to require its references and the road-traffic spawner references.
+- Refusal escalation now creates/uses a `PursuitManager` on the patrol vehicle. The non-compliant sedan increases its desired cruise speed and stops yielding to the patrol vehicle while continuing to respect its waypoint route, traffic signals and road closures.
+- This is an initial pursuit escalation, not a complete evasive-driving system: no active lane changes, route replanning to evade the officer, spike-strip logic, pursuit UI or visual-contact/lost-target behaviour has been implemented.
+- Validation status: source committed only. No Unity compilation, Editor scene build, runtime traffic-stop/pursuit test, physics validation or Android build has been performed.
