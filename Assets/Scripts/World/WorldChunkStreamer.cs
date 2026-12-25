@@ -34,6 +34,15 @@ namespace MetroPolice.World
         private readonly HashSet<string> unloading = new HashSet<string>();
         private float nextRefresh;
 
+        private void OnEnable()
+        {
+            // A disabled streamer may have had its coroutines stopped while an
+            // additive scene operation was completing. Reconcile against Unity's
+            // scene registry before deciding whether a chunk needs loading.
+            ReconcileLoadedChunks();
+            nextRefresh = 0f;
+        }
+
         private void Update()
         {
             if (player == null || Time.unscaledTime < nextRefresh) return;
@@ -44,6 +53,7 @@ namespace MetroPolice.World
         public void RefreshChunks()
         {
             if (player == null) return;
+            ReconcileLoadedChunks();
             Vector2 playerPosition = new Vector2(player.position.x, player.position.z);
             HashSet<string> wanted = new HashSet<string>();
 
@@ -68,6 +78,23 @@ namespace MetroPolice.World
                 if (!wanted.Contains(sceneName)) remove.Add(sceneName);
             foreach (string sceneName in remove)
                 if (!unloading.Contains(sceneName)) StartCoroutine(UnloadChunk(sceneName));
+        }
+
+        private void ReconcileLoadedChunks()
+        {
+            HashSet<string> configured = new HashSet<string>();
+            foreach (Chunk chunk in chunks)
+            {
+                if (chunk == null || string.IsNullOrWhiteSpace(chunk.sceneName)) continue;
+                configured.Add(chunk.sceneName);
+                Scene scene = SceneManager.GetSceneByName(chunk.sceneName);
+                if (scene.IsValid() && scene.isLoaded)
+                    loaded.Add(chunk.sceneName);
+                else
+                    loaded.Remove(chunk.sceneName);
+            }
+
+            loaded.RemoveWhere(sceneName => !configured.Contains(sceneName));
         }
 
         private IEnumerator LoadChunk(string sceneName)
