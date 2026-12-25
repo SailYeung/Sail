@@ -6,10 +6,11 @@
 ## Scene preparation
 1. Run **METRO POLICE → Import Generated FBX Assets & Create Prefabs** after copying the Blender artifact into `Assets/Generated`.
 2. Run **METRO POLICE → Build Additive District Scenes**. This creates up to nine scenes under `Assets/Scenes/World` and appends the generated scenes to Build Settings without removing the prototype scene.
-3. The generated sector centers are aligned to the 320 m east-west by 260 m north-south grid. Their FBX objects already use world-space coordinates; the scene builder intentionally leaves each prefab root at identity.
-4. Each district scene contains its imported district prefab and its static mesh colliders. The main prototype scene is not automatically switched to streaming; enable and configure `WorldChunkStreamer` only after confirming the district seams and memory budget.
-5. For manual streaming setup, place one `WorldChunkStreamer` in the persistent bootstrap scene, assign the player Transform, and add one Chunk entry per district. Use scene names without `.unity` and world-space centers (X, Z): `((x - 1) * 320, (z - 1) * 260)` for indices 0–2.
-6. Keep district centers aligned to the same 320 m x 260 m grid.
+3. Run **METRO POLICE → Validate District Scene Setup** to check that all nine district prefabs/scenes exist and are enabled in Build Settings.
+4. The generated sector centers are aligned to the 320 m east-west by 260 m north-south grid. Their FBX objects already use world-space coordinates; the scene builder intentionally leaves each prefab root at identity.
+5. Each district scene contains its imported district prefab and its static mesh colliders. The main prototype scene is not automatically switched to streaming; enable and configure `WorldChunkStreamer` only after confirming the district seams and memory budget.
+6. For manual streaming setup, place one `WorldChunkStreamer` in the persistent bootstrap scene, assign the player Transform, and add one Chunk entry per district. Use scene names without `.unity` and world-space centers (X, Z): `((x - 1) * 320, (z - 1) * 260)` for indices 0–2.
+7. Keep district centers aligned to the same 320 m x 260 m grid.
 
 ## Runtime behavior
 - Refreshes the desired chunk set at a configurable interval.
