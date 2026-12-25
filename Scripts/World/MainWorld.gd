@@ -9,6 +9,9 @@ var _active_callout_label: Label
 var _player: CharacterBody3D
 var _vehicle: RigidBody3D
 var _in_vehicle: bool = false
+var _drive_throttle: float = 0.0
+var _drive_steering: float = 0.0
+var _drive_brake: float = 0.0
 
 func _ready() -> void:
 	_build_environment()
@@ -143,9 +146,10 @@ func _set_vehicle_mode(enabled: bool) -> void:
 	_in_vehicle = enabled
 	_player.visible = not enabled
 	_player.set_physics_process(not enabled)
-	_vehicle.set("throttle_input", 0.0)
-	_vehicle.set("steering_input", 0.0)
-	_vehicle.set("brake_input", 0.0)
+	_drive_throttle = 0.0
+	_drive_steering = 0.0
+	_drive_brake = 0.0
+	_apply_vehicle_controls()
 	var vehicle_camera: Camera3D = _vehicle.get_node("VehicleCamera")
 	vehicle_camera.current = enabled
 	var player_camera := _player.get_node_or_null("Camera3D") as Camera3D
@@ -156,9 +160,21 @@ func _set_vehicle_mode(enabled: bool) -> void:
 	else:
 		_player.global_position = _vehicle.global_position + _vehicle.global_basis.x * 2.2 + Vector3.UP * 0.2
 
-func _update_vehicle_controls(throttle: float, steering: float, brake: float) -> void:
+func _apply_vehicle_controls() -> void:
 	if _in_vehicle:
-		_vehicle.call("set_drive_input", throttle, steering, brake)
+		_vehicle.call("set_drive_input", _drive_throttle, _drive_steering, _drive_brake)
+
+func _set_throttle(value: float) -> void:
+	_drive_throttle = value
+	_apply_vehicle_controls()
+
+func _set_steering(value: float) -> void:
+	_drive_steering = value
+	_apply_vehicle_controls()
+
+func _set_brake(value: float) -> void:
+	_drive_brake = value
+	_apply_vehicle_controls()
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -214,29 +230,36 @@ func _build_hud() -> void:
 	throttle_button.text = "GAS"
 	throttle_button.position = Vector2(1830, 820)
 	throttle_button.size = Vector2(170, 130)
-	throttle_button.button_down.connect(func(): _update_vehicle_controls(1.0, 0.0, 0.0))
-	throttle_button.button_up.connect(func(): _update_vehicle_controls(0.0, 0.0, 0.0))
+	throttle_button.button_down.connect(func(): _set_throttle(1.0))
+	throttle_button.button_up.connect(func(): _set_throttle(0.0))
 	layer.add_child(throttle_button)
 	var brake_button := Button.new()
-	brake_button.text = "BRAKE / REVERSE"
+	brake_button.text = "BRAKE"
 	brake_button.position = Vector2(2020, 820)
 	brake_button.size = Vector2(250, 130)
-	brake_button.button_down.connect(func(): _update_vehicle_controls(-0.35, 0.0, 1.0))
-	brake_button.button_up.connect(func(): _update_vehicle_controls(0.0, 0.0, 0.0))
+	brake_button.button_down.connect(func(): _set_brake(1.0))
+	brake_button.button_up.connect(func(): _set_brake(0.0))
 	layer.add_child(brake_button)
+	var reverse_button := Button.new()
+	reverse_button.text = "REVERSE"
+	reverse_button.position = Vector2(2020, 675)
+	reverse_button.size = Vector2(250, 130)
+	reverse_button.button_down.connect(func(): _set_throttle(-0.45))
+	reverse_button.button_up.connect(func(): _set_throttle(0.0))
+	layer.add_child(reverse_button)
 	var left_button := Button.new()
 	left_button.text = "LEFT"
 	left_button.position = Vector2(1650, 820)
 	left_button.size = Vector2(150, 130)
-	left_button.button_down.connect(func(): _update_vehicle_controls(0.0, -1.0, 0.0))
-	left_button.button_up.connect(func(): _update_vehicle_controls(0.0, 0.0, 0.0))
+	left_button.button_down.connect(func(): _set_steering(-1.0))
+	left_button.button_up.connect(func(): _set_steering(0.0))
 	layer.add_child(left_button)
 	var right_button := Button.new()
 	right_button.text = "RIGHT"
 	right_button.position = Vector2(1650, 675)
 	right_button.size = Vector2(150, 130)
-	right_button.button_down.connect(func(): _update_vehicle_controls(0.0, 1.0, 0.0))
-	right_button.button_up.connect(func(): _update_vehicle_controls(0.0, 0.0, 0.0))
+	right_button.button_down.connect(func(): _set_steering(1.0))
+	right_button.button_up.connect(func(): _set_steering(0.0))
 	layer.add_child(right_button)
 	var lights_button := Button.new()
 	lights_button.text = "LIGHTS / SIREN"
