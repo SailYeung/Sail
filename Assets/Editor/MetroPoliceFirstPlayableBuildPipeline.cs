@@ -46,7 +46,19 @@ namespace MetroPolice.EditorTools
             }
 
             MetroPoliceCharacterAssetPipeline.BuildAll();
+            if (!AllCharacterPrefabsExist())
+            {
+                Debug.LogError("[METRO POLICE] First playable build stopped: one or more Humanoid character prefabs were not generated.");
+                return;
+            }
+
             MetroPoliceDistrictSceneBuilder.BuildDistrictScenes();
+            if (!AllDistrictScenesExist())
+            {
+                Debug.LogError("[METRO POLICE] First playable build stopped: all nine additive district scenes must be generated before creating the playable world.");
+                return;
+            }
+
             MetroPolicePrototypeSceneBuilder.BuildScene();
             EnsurePrototypeIsStartupScene();
             MetroPolicePrototypeSceneValidator.ValidateActiveScene();
@@ -56,6 +68,35 @@ namespace MetroPolice.EditorTools
             MetroPoliceDistrictSceneBuilder.ValidateDistrictSceneSetup();
 
             Debug.Log("[METRO POLICE] First playable world build sequence finished. Review all validation errors and warnings, then enter Play Mode for movement, suspect, backup, vehicle and traffic integration tests.");
+        }
+
+        private static bool AllCharacterPrefabsExist()
+        {
+            string[] prefabs =
+            {
+                "Assets/Generated/Prefabs/Officer_Proxy.prefab",
+                "Assets/Generated/Prefabs/Civilian_Proxy.prefab",
+                "Assets/Generated/Prefabs/Civilian_Alt_Proxy.prefab",
+                "Assets/Generated/Prefabs/Driver_Proxy.prefab",
+                "Assets/Generated/Prefabs/Suspect_Proxy.prefab"
+            };
+
+            foreach (string path in prefabs)
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
+                    return false;
+            return true;
+        }
+
+        private static bool AllDistrictScenesExist()
+        {
+            for (int x = 0; x < 3; x++)
+            for (int z = 0; z < 3; z++)
+            {
+                string path = "Assets/Scenes/World/District_" + x + "_" + z + ".unity";
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null)
+                    return false;
+            }
+            return true;
         }
 
         private static void EnsurePrototypeIsStartupScene()
