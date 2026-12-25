@@ -138,3 +138,15 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 - Added four mobile dispatch controls: ambulance, doctor, helicopter and coroner. Scene builder wiring and Editor reference validation were updated.
 - These are first-pass gameplay proxies. Ground units move directly rather than using road/NavMesh routing; the helicopter uses a simple transform flight profile and does not validate landing zones or load patients; no realistic medical personnel, stretcher, hospital or forensic evidence workflow is present.
 - Validation status: source committed only. Unity compilation, generated scene construction, EMS/doctor/coroner workflow, aircraft flight, touch layout and Android build remain unverified.
+
+
+## 2026-12-25 — Police helicopter pursuit support
+
+- Clarified helicopter role: the primary helicopter in METRO POLICE is a police air-support unit for tracking fleeing suspects, not an ambulance.
+- Added a REQUEST AIR control to the active pursuit HUD.
+- Air support can only be requested during an active vehicle pursuit with a valid suspect vehicle target.
+- The police helicopter spawns above/behind the target, maintains an overhead tracking offset, faces the suspect, and uses a downward searchlight while visual contact is available.
+- If the target is lost or the pursuit ends, the helicopter searches the last known position for a limited interval before returning/being removed.
+- Medical dispatch UI now contains ambulance, doctor and coroner only; it no longer presents the helicopter as a medical service.
+- This is a gameplay prototype: helicopter is a procedural proxy with transform-follow flight, not a final aircraft asset or flight model. No AI pilot, radio chatter, thermal camera, spotlight target identification, ground-unit coordination, or tested pursuit handoff exists yet.
+- Validation status: source committed only. Unity compilation, scene validation, pursuit integration and Android device testing remain unverified.
