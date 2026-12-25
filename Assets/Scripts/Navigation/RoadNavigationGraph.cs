@@ -54,6 +54,8 @@ namespace MetroPolice.Navigation
         }
 
         private Transform generatedRoot;
+        private readonly List<TurnRestriction> generatedTurnRestrictions =
+            new List<TurnRestriction>();
 
         private void Awake()
         {
@@ -70,9 +72,9 @@ namespace MetroPolice.Navigation
                 Debug.LogError("RoadNavigationGraph: Invalid road network JSON: " + exception.Message);
                 return false;
             }
-            if (data == null || data.nodes == null || data.nodes.Length == 0)
+            if (!ValidateRoadNetworkData(data, out string validationError))
             {
-                Debug.LogError("RoadNavigationGraph: Road network contains no nodes.");
+                Debug.LogError("RoadNavigationGraph: " + validationError);
                 return false;
             }
             if (generatedRoot != null) Destroy(generatedRoot.gameObject);
@@ -87,16 +89,17 @@ namespace MetroPolice.Navigation
                 point.transform.localPosition = new Vector3(sourceNode.x, 0f, sourceNode.z);
                 nodes.Add(new Node { point = point.transform });
             }
+            generatedTurnRestrictions.Clear();
             if (data.turnRestrictions != null)
             {
                 for (int i = 0; i < data.turnRestrictions.Length; i++)
                 {
                     TurnRestriction candidate = data.turnRestrictions[i];
                     if (candidate == null) continue;
-                    bool duplicate = turnRestrictions.Exists(existing =>
-                        existing != null && existing.fromNode == candidate.fromNode &&
+                    bool duplicate = generatedTurnRestrictions.Exists(existing =>
+                        existing.fromNode == candidate.fromNode &&
                         existing.viaNode == candidate.viaNode && existing.toNode == candidate.toNode);
-                    if (!duplicate) turnRestrictions.Add(candidate);
+                    if (!duplicate) generatedTurnRestrictions.Add(candidate);
                 }
             }
             for (int i = 0; i < data.nodes.Length; i++)
@@ -120,6 +123,90 @@ namespace MetroPolice.Navigation
                             j < data.nodes[i].connectionOneWay.Length &&
                             data.nodes[i].connectionOneWay[j]);
                     }
+            }
+            return true;
+        }
+
+        private static bool ValidateRoadNetworkData(RoadNetworkData data, out string error)
+        {
+            error = null;
+            if (data == null || data.nodes == null || data.nodes.Length == 0)
+            {
+                error = "Road network contains no nodes.";
+                return false;
+            }
+
+            for (int i = 0; i < data.nodes.Length; i++)
+            {
+                RoadNodeData node = data.nodes[i];
+                if (node == null || float.IsNaN(node.x) || float.IsInfinity(node.x) ||
+                    float.IsNaN(node.z) || float.IsInfinity(node.z))
+                {
+                    error = "Road node " + i + " has invalid coordinates or is missing.";
+                    return false;
+                }
+
+                int[] links = node.connections ?? System.Array.Empty<int>();
+                var uniqueLinks = new HashSet<int>();
+                for (int j = 0; j < links.Length; j++)
+                {
+                    int target = links[j];
+                    if (target < 0 || target >= data.nodes.Length || target == i ||
+                        !uniqueLinks.Add(target))
+                    {
+                        error = "Road node " + i + " contains an invalid or duplicate connection.";
+                        return false;
+                    }
+                }
+
+                bool hasWidths = node.connectionRoadWidths != null;
+                bool hasLanes = node.connectionLaneCounts != null;
+                bool hasDirections = node.connectionOneWay != null;
+                if (hasWidths || hasLanes || hasDirections)
+                {
+                    if (!hasWidths || !hasLanes || !hasDirections ||
+                        node.connectionRoadWidths.Length != links.Length ||
+                        node.connectionLaneCounts.Length != links.Length ||
+                        node.connectionOneWay.Length != links.Length)
+                    {
+                        error = "Road node " + i + " has mismatched lane metadata arrays.";
+                        return false;
+                    }
+
+                    for (int j = 0; j < links.Length; j++)
+                    {
+                        float width = node.connectionRoadWidths[j];
+                        int lanes = node.connectionLaneCounts[j];
+                        if (float.IsNaN(width) || float.IsInfinity(width) ||
+                            width < 4f || lanes < 1 || lanes > 4)
+                        {
+                            error = "Road node " + i + " has invalid lane metadata.";
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            if (data.turnRestrictions != null)
+            {
+                for (int i = 0; i < data.turnRestrictions.Length; i++)
+                {
+                    TurnRestriction restriction = data.turnRestrictions[i];
+                    if (restriction == null || restriction.fromNode < 0 ||
+                        restriction.fromNode >= data.nodes.Length ||
+                        restriction.viaNode < 0 || restriction.viaNode >= data.nodes.Length ||
+                        restriction.toNode < 0 || restriction.toNode >= data.nodes.Length ||
+                        data.nodes[restriction.fromNode].connections == null ||
+                        data.nodes[restriction.viaNode].connections == null ||
+                        System.Array.IndexOf(data.nodes[restriction.fromNode].connections,
+                            restriction.viaNode) < 0 ||
+                        System.Array.IndexOf(data.nodes[restriction.viaNode].connections,
+                            restriction.toNode) < 0)
+                    {
+                        error = "Turn restriction " + i + " references a missing road connection.";
+                        return false;
+                    }
+                }
             }
             return true;
         }
@@ -267,10 +354,19 @@ namespace MetroPolice.Navigation
 
         private bool IsTurnForbidden(int from, int via, int to)
         {
-            if (turnRestrictions == null) return false;
-            for (int i = 0; i < turnRestrictions.Count; i++)
+            if (ContainsTurnRestriction(turnRestrictions, from, via, to) ||
+                ContainsTurnRestriction(generatedTurnRestrictions, from, via, to))
+                return true;
+            return false;
+        }
+
+        private static bool ContainsTurnRestriction(List<TurnRestriction> restrictions,
+            int from, int via, int to)
+        {
+            if (restrictions == null) return false;
+            for (int i = 0; i < restrictions.Count; i++)
             {
-                TurnRestriction restriction = turnRestrictions[i];
+                TurnRestriction restriction = restrictions[i];
                 if (restriction != null && restriction.fromNode == from &&
                     restriction.viaNode == via && restriction.toNode == to)
                     return true;
