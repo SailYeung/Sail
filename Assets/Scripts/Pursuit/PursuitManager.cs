@@ -203,7 +203,7 @@ namespace MetroPolice.Pursuit
             for (int i = 0; i < count; i++)
             {
                 Collider hit = visibilityHits[i].collider;
-                if (hit == null || hit.transform.IsChildOf(playerVehicle)) continue;
+                if (hit == null || hit.transform == playerVehicle || hit.transform.IsChildOf(playerVehicle)) continue;
                 float hitDistance = visibilityHits[i].distance;
                 if (hitDistance >= nearest) continue;
                 nearest = hitDistance;
