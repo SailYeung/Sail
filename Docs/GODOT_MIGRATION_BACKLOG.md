@@ -1,40 +1,56 @@
 # Godot Migration Backlog
 
 ## Phase 0 — Foundation
-- [x] Create isolated Godot migration branch.
-- [x] Add Godot 4.8 project and runnable greybox scene.
+- [x] Create isolated Godot migration branch; preserve Unity source history.
+- [x] Add Godot 4.8 project, landscape Android configuration and runnable scene.
 - [x] Add player movement and touch joystick foundation.
-- [x] Add optional dispatch lifecycle.
-- [ ] Run headless Godot validation and resolve all errors.
-- [ ] Configure Android ARM64 export and produce a real APK.
+- [x] Add optional dispatch lifecycle (accept, decline, resolve).
+- [x] Restore generated Blender city/character asset pack during cloud builds.
+- [x] Run Godot headless editor import and headless scene startup successfully.
+- [ ] Produce and verify installable Android ARM64 APK (cloud build is being repaired).
 
 ## Phase 1 — Playable patrol loop
-- [ ] Production-scale player capsule, camera orbit/look and vehicle entry/exit.
-- [x] First-pass patrol sedan physics proxy, mobile steering/throttle/brake/reverse and emergency light toggle (runtime handling/audio still unverified).
-- [ ] Basic minimap and route navigation.
-- [ ] Traffic stop interaction and first callout objective.
+- [x] Third-person player controller and virtual joystick prototype.
+- [x] First-pass patrol sedan physics proxy and mobile drive controls.
+- [x] Enter/exit vehicle and separate vehicle camera.
+- [x] Basic minimap, incident marker and straight-line route indicator.
+- [x] First dispatch callout lifecycle.
+- [ ] Production camera orbit/look, touch sensitivity and interaction range checks.
+- [ ] Real vehicle wheel/suspension physics, handling tuning and siren audio.
 
 ## Phase 2 — Police systems
-- [ ] Driver profiles and MDT records.
-- [ ] Suspect compliance commands, detain/follow/release.
-- [ ] Pursuit lifecycle, LOS, last-known position and reacquisition.
-- [ ] Helicopter support restricted to active vehicle pursuits.
-- [ ] Backup units and tow/recovery.
-- [ ] Trunk inventory and deployable cones/extinguisher.
+- [x] Offline MDT sample records and plate/driver lookup.
+- [x] Traffic stop lifecycle, release, warning and citation outcomes.
+- [x] Suspect stop/flee/detain state commands.
+- [x] Pursuit lifecycle, line-of-sight check, last-known position and reacquisition.
+- [x] Helicopter search proxy restricted to active pursuit; no hidden-target tracking after LOS loss.
+- [x] On-demand backup unit spawning.
+- [x] Tow/recovery request and completion lifecycle.
+- [x] Trunk open/close proxy, six traffic cones and one extinguisher inventory item.
+- [ ] Full stop/arrest/cuff/seat/transport interaction and richer MDT data.
+- [ ] Backup vehicle AI, dispatch response routing and complete tow truck animation.
 
 ## Phase 3 — City and population
-- [ ] Import nine district GLBs and road graph JSON.
-- [ ] Exterior-only buildings, road junction cleanup and collision.
-- [ ] Civilian traffic with signal compliance and route detours.
-- [ ] Pedestrian population and navigation equivalents.
-- [ ] District streaming, pooling and performance budgets.
+- [x] Restore generated Metro City GLB, nine district chunks, road graph and character proxy assets in CI.
+- [x] Load generated Metro City blockout in the Godot scene when available; retain greybox fallback.
+- [x] Add static collision generation for imported city meshes.
+- [x] Add offline road graph pathfinding.
+- [x] Add civilian traffic lane-following proxy and signal compliance.
+- [x] Add red/yellow/green intersection signal prototype.
+- [ ] Stream nine district chunks dynamically rather than loading the full blockout.
+- [ ] Add pedestrian population, crosswalk logic and civilian behavior.
+- [ ] Add lane graph integration for full traffic route selection, junction turns and detours.
+- [ ] Optimize draw calls, collision complexity, LOD and memory for mobile.
 
-## Phase 4 — Production
-- [ ] Realistic officer/civilian/suspect models and shared skeleton.
-- [ ] Animation state machine and procedural animation validation.
-- [ ] Audio, emergency lighting and vehicle handling polish.
-- [ ] Android performance profiling on OnePlus 13.
-- [ ] APK smoke test, install test and release checklist.
+## Phase 4 — Production assets and device QA
+- [x] Import officer and suspect proxy GLB models conditionally when restored by cloud build.
+- [ ] Replace proxies with final realistic police/civilian/suspect models, materials and shared skeleton.
+- [ ] Validate rigging, skin weights, locomotion, arrest and vehicle entry/exit animations.
+- [ ] Replace sedan blockout with production police vehicle model, doors, trunk, lights and equipment.
+- [ ] Add production audio, siren patterns, radio and environmental sound.
+- [ ] Run Android ARM64 APK export and APK integrity verification.
+- [ ] Install and smoke-test on OnePlus 13.
+- [ ] Profile sustained frame rate, thermal behavior, memory and battery use on device.
 
 ## Status rules
-A checked source task means code/assets exist in the Godot branch. It does not imply visual validation, runtime play testing, APK installation, or device performance testing.
+A checked source task means code/assets are present and, where noted, cloud-imported. It does not imply full visual quality, complete feature parity, runtime play testing on a physical device, or release readiness. Unity source and Blender deliverables remain preserved in the repository history; Godot is the active engine branch.
