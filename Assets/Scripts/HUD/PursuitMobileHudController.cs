@@ -62,15 +62,23 @@ namespace MetroPolice.HUD
                 heading.text = trackedPursuit.State == PursuitState.Terminated
                     ? "PURSUIT TERMINATED" : "ACTIVE VEHICLE PURSUIT";
             if (status != null)
+            {
+                string contact = trackedPursuit.HasVisualContact ? "VISUAL CONTACT" :
+                    trackedPursuit.IsSearchingForTarget ? "SEARCH LAST KNOWN POSITION" : "VISUAL CONTACT LOST";
                 status.text = trackedPursuit.State.ToString().ToUpperInvariant() +
-                    "  |  RISK: " + trackedPursuit.Risk.ToString().ToUpperInvariant();
+                    "  |  RISK: " + trackedPursuit.Risk.ToString().ToUpperInvariant() +
+                    "  |  " + contact;
+            }
             if (details != null)
             {
-                float distance = trackedPursuit.TargetVehicle != null && trackedPursuit.PlayerVehicle != null
-                    ? Vector3.Distance(trackedPursuit.PlayerVehicle.position, trackedPursuit.TargetVehicle.position)
+                float distance = trackedPursuit.PlayerVehicle != null
+                    ? Vector3.Distance(trackedPursuit.PlayerVehicle.position,
+                        trackedPursuit.LastKnownTargetPosition)
                     : 0f;
                 details.text = "ELAPSED " + trackedPursuit.ElapsedSeconds.ToString("0") +
-                    " SEC   |   TARGET DISTANCE " + distance.ToString("0") + " M";
+                    " SEC   |   LAST KNOWN " + distance.ToString("0") + " M";
+                if (!trackedPursuit.HasVisualContact)
+                    details.text += "   |   LOST " + trackedPursuit.VisualContactLostFor.ToString("0") + " SEC";
             }
 
             if (terminateButton != null)
