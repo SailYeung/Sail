@@ -82,6 +82,7 @@ namespace MetroPolice.Characters
             if (navMeshAgent == null) navMeshAgent = GetComponent<NavMeshAgent>();
             if (body == null) body = GetComponent<Rigidbody>();
             if (suspect == null) suspect = GetComponent<SuspectBehaviorAI>();
+            if (suspect != null) suspectState = suspect.State;
             Vector3 velocity = Vector3.zero;
             if (characterController != null) velocity = characterController.velocity;
             else if (navMeshAgent != null && navMeshAgent.enabled) velocity = navMeshAgent.velocity;
