@@ -14,7 +14,7 @@ The arrays use the same sorted order as `connections`. Two-way roads expose the 
 
 `RoadNavigationGraph` loads the arrays and exposes `TryGetConnectionLaneInfo`. Older/manual graph assets without lane arrays remain supported with conservative 8m / one-lane defaults.
 
-`RoadTrafficRouteBuilder` chooses a preferred lane index and places each route waypoint at that lane's centre. `RoadLaneWaypointData` stores the road width, lane count, directionality and selected lane on each generated waypoint.
+`RoadTrafficRouteBuilder` follows connected directed graph edges. It reads the movement at the upcoming junction to select the approach lane before reaching the intersection: inner lane for left turns, outer lane for right turns, and the preferred lane for straight movements. The intersection waypoint itself is centred, then the outgoing road lane is selected for the next segment. `RoadLaneWaypointData` stores road width, lane count, directionality, selected lane, intersection/merge tags and the turn movement for each generated waypoint.
 
 ## Passing and lane-change rules
 
