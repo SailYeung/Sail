@@ -94,7 +94,7 @@ namespace MetroPolice.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[METRO POLICE] Shared officer/civilian prototype clips and Animator Controller created. Review the proxy deformations in Unity before production use.");
+            Debug.Log("[METRO POLICE] Shared Humanoid prototype clips and Animator Controller assigned to all role variants. Review the proxy deformations in Unity before production use.");
         }
 
         private static void AssignControllerToPrefab(string prefabPath, string modelPath,
