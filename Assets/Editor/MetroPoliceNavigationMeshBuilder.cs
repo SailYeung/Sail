@@ -93,8 +93,9 @@ namespace MetroPolice.EditorTools
                 new Vector3(300f, 0f, -180f)
             };
             var player = Object.FindFirstObjectByType<MetroPolice.Player.ThirdPersonMobileController>();
+            NavMeshHit startHit = default;
             bool hasStart = player != null &&
-                NavMesh.SamplePosition(player.transform.position, out NavMeshHit startHit, 20f, NavMesh.AllAreas);
+                NavMesh.SamplePosition(player.transform.position, out startHit, 20f, NavMesh.AllAreas);
             foreach (Vector3 sample in samples)
             {
                 if (!NavMesh.SamplePosition(sample, out NavMeshHit hit, 30f, NavMesh.AllAreas))
