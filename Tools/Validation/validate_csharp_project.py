@@ -66,6 +66,8 @@ lane_data = read("Assets/Scripts/Traffic/RoadLaneWaypointData.cs")
 route_builder = read("Assets/Scripts/Traffic/RoadTrafficRouteBuilder.cs")
 scene_builder = read("Assets/Editor/MetroPolicePrototypeSceneBuilder.cs")
 scene_validator = read("Assets/Editor/MetroPolicePrototypeSceneValidator.cs")
+police_emitter = read("Assets/Scripts/Traffic/PoliceSignalEmitter.cs")
+pursuit_manager = read("Assets/Scripts/Pursuit/PursuitManager.cs")
 
 contracts = {
     "signal controller exposes active movement state":
@@ -96,6 +98,22 @@ contracts = {
     "scene validator checks runtime signal safety":
         "LastBuildValidationPassed" in scene_validator and
         "HasConflictingGreenMovements" in scene_validator,
+    "pursuit escape route refreshes after time and road closure changes":
+        "fleeRouteRefreshInterval" in traffic_ai and
+        "lastFleeClosureRevision != RoadClosureBarrier.Revision" in traffic_ai,
+    "failed pursuit route searches are throttled":
+        "nextFleeRouteRefreshTime = Time.time + fleeRouteRefreshInterval" in traffic_ai,
+    "emergency traffic can yield without a shoulder":
+        "safeLateralOffset >= 0.5f" in traffic_ai and
+        "short in-lane yielding stop" in traffic_ai,
+    "emergency yield rejoin retries are throttled":
+        "emergencyYieldReleaseTime = Time.time + 0.5f" in traffic_ai,
+    "police emitter relays emergency passage signals":
+        "ReceiveEmergencyPassageSignal" in police_emitter and
+        "ReceivePoliceSignal" in police_emitter,
+    "pursuit tracks visual contact and last known position":
+        "HasLineOfSightToTarget" in pursuit_manager and
+        "LastKnownTargetPosition" in pursuit_manager,
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
