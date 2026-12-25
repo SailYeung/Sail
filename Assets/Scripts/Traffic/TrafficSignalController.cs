@@ -21,6 +21,7 @@ namespace MetroPolice.Traffic
         [SerializeField] private Renderer yellowLamp;
         [SerializeField] private Renderer greenLamp;
         [SerializeField] private Renderer leftArrowLamp;
+        [SerializeField] private Renderer leftArrowYellowLamp;
         [SerializeField, Min(1f)] private float greenDuration = 18f;
         [SerializeField, Min(0.5f)] private float yellowDuration = 3f;
         [SerializeField, Min(0.5f)] private float allRedDuration = 1.5f;
@@ -64,12 +65,14 @@ namespace MetroPolice.Traffic
         }
 
         public void ConfigureLamps(Renderer red, Renderer yellow, Renderer green,
-            Renderer leftArrow, bool isExternallyControlled = true)
+            Renderer leftArrow, Renderer leftArrowYellow,
+            bool isExternallyControlled = true)
         {
             redLamp = red;
             yellowLamp = yellow;
             greenLamp = green;
             leftArrowLamp = leftArrow;
+            leftArrowYellowLamp = leftArrowYellow;
             startGreen = false;
             externallyControlled = isExternallyControlled;
             SetPhase(TrafficSignalPhase.AllRed);
@@ -93,6 +96,8 @@ namespace MetroPolice.Traffic
             SetLamp(yellowLamp, phase == TrafficSignalPhase.Yellow);
             SetLamp(greenLamp, phase == TrafficSignalPhase.Green);
             SetLamp(leftArrowLamp, phase == TrafficSignalPhase.LeftArrowGreen);
+            SetLamp(leftArrowYellowLamp, phase == TrafficSignalPhase.Yellow &&
+                leftArrowYellowLamp != null);
             PhaseChanged?.Invoke(phase);
         }
 
