@@ -83,6 +83,7 @@ namespace MetroPolice.EditorTools
             }
 
             int reachableSamples = 0;
+            int completePaths = 0;
             Vector3[] samples =
             {
                 new Vector3(0f, 0f, 0f),
@@ -91,15 +92,30 @@ namespace MetroPolice.EditorTools
                 new Vector3(-300f, 0f, 180f),
                 new Vector3(300f, 0f, -180f)
             };
+            var player = Object.FindFirstObjectByType<MetroPolice.Player.ThirdPersonMobileController>();
+            bool hasStart = player != null &&
+                NavMesh.SamplePosition(player.transform.position, out NavMeshHit startHit, 20f, NavMesh.AllAreas);
             foreach (Vector3 sample in samples)
-                if (NavMesh.SamplePosition(sample, out NavMeshHit hit, 30f, NavMesh.AllAreas))
-                    reachableSamples++;
+            {
+                if (!NavMesh.SamplePosition(sample, out NavMeshHit hit, 30f, NavMesh.AllAreas))
+                    continue;
+                reachableSamples++;
+                if (!hasStart) continue;
+                var path = new NavMeshPath();
+                if (NavMesh.CalculatePath(startHit.position, hit.position, NavMesh.AllAreas, path) &&
+                    path.status == NavMeshPathStatus.PathComplete)
+                    completePaths++;
+            }
 
             if (reachableSamples == 0)
                 Debug.LogError("[METRO POLICE] NavMesh contains triangles but none of the district test points are reachable.");
+            else if (hasStart && completePaths == 0)
+                Debug.LogError("[METRO POLICE] District samples exist but none has a complete path from the player spawn.");
             else
-                Debug.Log("[METRO POLICE] NavMesh structural validation passed. Reachable district samples: " +
-                    reachableSamples + "/5. Run Play Mode tests for suspect/backup paths.");
+                Debug.Log("[METRO POLICE] NavMesh validation passed. Reachable district samples: " +
+                    reachableSamples + "/5; complete paths from player spawn: " +
+                    (hasStart ? completePaths.ToString() : "not checked") +
+                    ". Run Play Mode tests for suspect/backup movement.");
         }
     }
 }
