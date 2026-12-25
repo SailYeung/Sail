@@ -83,14 +83,14 @@ def accessor_values(document, binary, accessor_index):
     return values
 
 
-def validate_officer(path):
+def validate_character(path, label):
     document, binary = load_glb(path)
     skins = document.get("skins", [])
     if not skins:
-        fail("officer GLB contains no skin")
+        fail("%s GLB contains no skin" % label)
     joint_count = max(len(skin.get("joints", [])) for skin in skins)
     if joint_count < 30:
-        fail("officer rig has unexpectedly few joints: %d" % joint_count)
+        fail("%s rig has unexpectedly few joints: %d" % (label, joint_count))
 
     skinned_primitives = 0
     vertex_count = 0
@@ -128,7 +128,7 @@ def validate_officer(path):
             skinned_primitives += 1
             vertex_count += len(joints0)
     if skinned_primitives == 0:
-        fail("officer GLB contains no skinned mesh primitive")
+        fail("%s GLB contains no skinned mesh primitive" % label)
     print("OFFICER GLB OK: %d joints, %d skinned primitives, %d vertices" %
           (joint_count, skinned_primitives, vertex_count))
 
@@ -144,7 +144,7 @@ def main():
         if not document.get("scenes"):
             fail("%s contains no glTF scene" % path)
         print("GLB STRUCTURE OK: %s" % path.name)
-    validate_officer(officer)
+    validate_character(officer, "Officer")\n    civilian = root / "Civilian_Proxy.glb"\n    if not civilian.is_file() or civilian.stat().st_size == 0:\n        fail("missing or empty file: %s" % civilian)\n    validate_character(civilian, "Civilian")
     districts = sorted((root / "Districts").glob("District_*.glb"))
     if len(districts) != 9:
         fail("expected 9 district GLBs, found %d" % len(districts))
