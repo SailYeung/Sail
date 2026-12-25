@@ -368,6 +368,17 @@ func _process(_delta: float) -> void:
 		else:
 			_minimap.call("set_incident", Vector3.ZERO, false)
 
+		var navigation_target := Vector3.ZERO
+		var has_navigation_target := false
+		if not DispatchManager.active_callout.is_empty():
+			navigation_target = DispatchManager.active_callout.position
+			has_navigation_target = true
+		elif PursuitManager.active:
+			navigation_target = PursuitManager.last_known_position
+			has_navigation_target = true
+		var route: Array[Vector3] = RoadNavigation.get_route(_player.global_position, navigation_target) if has_navigation_target else []
+		_minimap.call("set_route", route)
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MobileHUD"
