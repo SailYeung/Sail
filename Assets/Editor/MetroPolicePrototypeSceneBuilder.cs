@@ -563,7 +563,7 @@ namespace MetroPolice.EditorTools
             var details = CreateTextLabel(panel.transform, "PursuitDetails", "ELAPSED 0 SEC",
                 new Vector2(0.38f, 0.23f), new Vector2(390f, 28f), 14, TextAnchor.MiddleLeft);
             var airStatus = CreateTextLabel(panel.transform, "PoliceAirStatus", "AIR UNIT NOT REQUESTED",
-                new Vector2(0.5f, 0.04f), new Vector2(570f, 20f), 11, TextAnchor.MiddleLeft);
+                new Vector2(0.5f, 0.08f), new Vector2(570f, 20f), 11, TextAnchor.MiddleLeft);
             var airSupport = CreateVehicleButton("RequestPoliceAirSupportButton", panel.transform,
                 new Vector2(0.61f, 0.20f), new Vector2(190f, 44f), "REQUEST AIR");
             var terminate = CreateVehicleButton("TerminatePursuitButton", panel.transform,
@@ -637,6 +637,8 @@ namespace MetroPolice.EditorTools
                 "ENTER PLATE / LICENSE / DRIVER NAME", new Vector2(0.5f, 0.5f),
                 new Vector2(560f, 40f), 16, TextAnchor.MiddleLeft);
             placeholder.color = new Color(0.65f, 0.7f, 0.74f, 0.8f);
+            inputText.raycastTarget = false;
+            placeholder.raycastTarget = false;
             var input = inputBackground.AddComponent<InputField>();
             input.textComponent = inputText;
             input.placeholder = placeholder;
@@ -696,7 +698,7 @@ namespace MetroPolice.EditorTools
             var stay = CreateVehicleButton("SuspectStayButton", panel.transform,
                 new Vector2(0.82f, 0.25f), new Vector2(145f, 40f), "STAY");
             var release = CreateVehicleButton("SuspectReleaseButton", panel.transform,
-                new Vector2(0.50f, 0.06f), new Vector2(180f, 36f), "RELEASE");
+                new Vector2(0.50f, 0.10f), new Vector2(180f, 36f), "RELEASE");
             var hud = canvas.gameObject.AddComponent<MetroPolice.HUD.SuspectInteractionHudController>();
             var serialized = new SerializedObject(hud);
             serialized.FindProperty("player").objectReferenceValue = player;
