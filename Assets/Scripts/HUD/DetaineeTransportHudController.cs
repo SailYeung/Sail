@@ -20,7 +20,6 @@ namespace MetroPolice.HUD
         private DetaineeTransportController active;
         private GameObject panel;
         private Transform station;
-        private GameObject panel;
         private Text status;
         private Button action;
         private Text actionLabel;
@@ -163,8 +162,6 @@ namespace MetroPolice.HUD
         private void UpdateHud()
         {
             bool has = active != null && active.Suspect != null;
-            if (panel != null) panel.SetActive(has);
-            if (station != null) station.gameObject.SetActive(has && active.Suspect.State == SuspectState.Transported);
             if (panel != null) panel.SetActive(has);
             if (station != null) station.gameObject.SetActive(has && active.Suspect.State == SuspectState.Transported);
             if (status != null)
