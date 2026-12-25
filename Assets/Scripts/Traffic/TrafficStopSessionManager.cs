@@ -129,7 +129,7 @@ namespace MetroPolice.Traffic
                         "Verbal warning issued based on the recorded stop.");
                     break;
                 case StopStage.OutcomeSelected:
-                    activeController.SubmitReport("Traffic stop completed. Driver and vehicle records reviewed; verbal warning issued.");
+                    activeController.SubmitReport("Traffic stop completed. Driver and vehicle records reviewed; outcome: " + activeProcedure.Outcome + ".");
                     if (activeProcedure.Stage == StopStage.Closed) ClearSession();
                     break;
             }
