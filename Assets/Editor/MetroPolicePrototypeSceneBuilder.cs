@@ -582,6 +582,8 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("status").objectReferenceValue = status;
             serialized.FindProperty("terminateButton").objectReferenceValue =
                 terminate.GetComponent<MobileActionButton>();
+            serialized.FindProperty("airSupportButton").objectReferenceValue =
+                airSupport.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
         }
