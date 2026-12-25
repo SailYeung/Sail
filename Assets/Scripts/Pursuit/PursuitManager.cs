@@ -35,13 +35,29 @@ namespace MetroPolice.Pursuit
         private Rigidbody targetBody;
         private float pursuitStartTime;
         private Vector3 lastTargetPosition;
+        private Vector3 lastKnownTargetPosition;
         private float estimatedTargetSpeed;
+        [Header("Visual contact and reacquisition")]
+        [SerializeField, Min(0.5f)] private float visualContactGracePeriod = 2.5f;
+        [SerializeField, Min(5f)] private float targetReacquisitionRadius = 110f;
+        [SerializeField, Min(0.5f)] private float lineOfSightHeight = 1.2f;
+        private float visualContactLostFor;
+        private bool hasVisualContact;
+        private readonly RaycastHit[] visibilityHits = new RaycastHit[12];
 
         public PursuitState State { get; private set; } = PursuitState.Inactive;
         public PursuitRisk Risk { get; private set; } = PursuitRisk.Low;
         public float ElapsedSeconds => State == PursuitState.Inactive ? 0f : Time.time - pursuitStartTime;
         public Transform TargetVehicle => targetVehicle;
         public Transform PlayerVehicle => playerVehicle;
+        public Vector3 LastKnownTargetPosition => lastKnownTargetPosition;
+        public bool HasVisualContact => hasVisualContact;
+        public float VisualContactLostFor => visualContactLostFor;
+        public bool IsSearchingForTarget => State == PursuitState.Active && !hasVisualContact &&
+            visualContactLostFor >= visualContactGracePeriod;
+
+        public event Action<bool> VisualContactChanged;
+        public event Action<Vector3> TargetLastSeen;
 
         public void SetPlayerVehicle(Transform vehicle)
         {
@@ -68,7 +84,10 @@ namespace MetroPolice.Pursuit
             targetVehicle = suspectVehicle;
             targetBody = suspectVehicle.GetComponent<Rigidbody>();
             lastTargetPosition = suspectVehicle.position;
+            lastKnownTargetPosition = suspectVehicle.position;
             estimatedTargetSpeed = 0f;
+            visualContactLostFor = 0f;
+            SetVisualContact(true);
             pursuitStartTime = Time.time;
             SetRisk(PursuitRisk.Low);
             SetState(PursuitState.Active);
@@ -85,11 +104,33 @@ namespace MetroPolice.Pursuit
                 return;
             }
 
-            float distance = Vector3.Distance(playerVehicle.position, targetVehicle.position);
             float deltaTime = Mathf.Max(Time.deltaTime, 0.0001f);
-            estimatedTargetSpeed = (targetVehicle.position - lastTargetPosition).magnitude / deltaTime;
-            lastTargetPosition = targetVehicle.position;
-            float rigidbodySpeed = targetBody != null ? targetBody.velocity.magnitude : 0f;
+            bool visibleNow = HasLineOfSightToTarget();
+            if (visibleNow)
+            {
+                if (!hasVisualContact)
+                    Notify("Suspect vehicle reacquired. Visual contact restored.");
+                lastKnownTargetPosition = targetVehicle.position;
+                TargetLastSeen?.Invoke(lastKnownTargetPosition);
+                estimatedTargetSpeed = (targetVehicle.position - lastTargetPosition).magnitude / deltaTime;
+                lastTargetPosition = targetVehicle.position;
+                visualContactLostFor = 0f;
+                SetVisualContact(true);
+            }
+            else
+            {
+                visualContactLostFor += deltaTime;
+                estimatedTargetSpeed = Mathf.MoveTowards(estimatedTargetSpeed, 0f, 3f * deltaTime);
+                if (hasVisualContact)
+                    Notify("Visual contact lost. Search the last known position.");
+                SetVisualContact(false);
+                if (visualContactLostFor >= visualContactGracePeriod &&
+                    visualContactLostFor - deltaTime < visualContactGracePeriod)
+                    Notify("Suspect not currently visible. Last known position marked on pursuit system.");
+            }
+
+            float distance = Vector3.Distance(playerVehicle.position, lastKnownTargetPosition);
+            float rigidbodySpeed = visibleNow && targetBody != null ? targetBody.velocity.magnitude : 0f;
             float speed = Mathf.Max(rigidbodySpeed, estimatedTargetSpeed);
 
             PursuitRisk next = PursuitRisk.Low;
@@ -129,9 +170,46 @@ namespace MetroPolice.Pursuit
             targetVehicle = null;
             targetBody = null;
             estimatedTargetSpeed = 0f;
+            visualContactLostFor = 0f;
+            SetVisualContact(false);
             SetRisk(PursuitRisk.Low);
             SetState(PursuitState.Inactive);
             Notify("Pursuit cleared.");
+        }
+
+        private bool HasLineOfSightToTarget()
+        {
+            if (playerVehicle == null || targetVehicle == null) return false;
+            Vector3 origin = playerVehicle.position + Vector3.up * lineOfSightHeight;
+            Vector3 destination = targetVehicle.position + Vector3.up * lineOfSightHeight;
+            Vector3 offset = destination - origin;
+            float distance = offset.magnitude;
+            if (distance <= 0.1f) return true;
+            if (distance > targetReacquisitionRadius) return false;
+
+            int count = Physics.RaycastNonAlloc(origin, offset / distance, visibilityHits,
+                distance, ~0, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            Transform nearestTransform = null;
+            for (int i = 0; i < count; i++)
+            {
+                Collider hit = visibilityHits[i].collider;
+                if (hit == null || hit.transform.IsChildOf(playerVehicle)) continue;
+                float hitDistance = visibilityHits[i].distance;
+                if (hitDistance >= nearest) continue;
+                nearest = hitDistance;
+                nearestTransform = hit.transform;
+            }
+
+            return nearestTransform == null || nearestTransform == targetVehicle ||
+                nearestTransform.IsChildOf(targetVehicle);
+        }
+
+        private void SetVisualContact(bool visible)
+        {
+            if (hasVisualContact == visible) return;
+            hasVisualContact = visible;
+            VisualContactChanged?.Invoke(visible);
         }
 
         private void SetRisk(PursuitRisk next)
