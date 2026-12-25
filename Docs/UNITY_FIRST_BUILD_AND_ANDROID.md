@@ -54,3 +54,25 @@ Assets/Generated/
 ## 验收边界
 
 GitHub C# workflow 只验证 C# 语法和源代码结构约束，不会启动 Unity Editor。它不能证明 FBX 实际导入成功、Avatar/NavMesh 生成成功、Play Mode 没有运行时错误，也不能证明 APK 可以安装或 OnePlus 13 性能达标。上述事项必须在真实 Unity Editor 与 Android 设备上完成并记录结果。
+
+## 无需本地电脑的云端构建
+
+仓库现已加入 `.github/workflows/unity-android-cloud-build.yml`：
+
+- Blender 资源生成工作流成功后，自动下载资源包到 `Assets/Generated/`。
+- GameCI 在 GitHub Runner 中启动 Unity 6000.0.33f1。
+- Unity Editor 自动导入模型与贴图，生成角色 Prefab、九区场景和 NavMesh。
+- 运行 `MetroPoliceCloudBuildPipeline.BuildAndroidFromGeneratedAssets`，验证产物后构建 ARM64 APK。
+- APK 作为 `METRO-POLICE-Android-ARM64` Artifact 上传，可直接用手机从 GitHub Actions 下载。
+
+### 一次性授权要求
+
+GitHub 仓库需要在 Settings → Secrets and variables → Actions 中设置：
+
+- `UNITY_LICENSE`：Unity Personal/Professional 的授权文件内容。
+- `UNITY_EMAIL`：Unity 账户邮箱。
+- `UNITY_PASSWORD`：Unity 账户密码。
+
+不要把密码或授权文件提交到 Git 仓库或发送到聊天。没有这些 Secrets 时，云端工作流会在 Unity 启动前明确停止；这不是构建成功。
+
+Unity Personal 授权文件目前需要按 GameCI 官方授权流程准备。无需在本地安装 Unity 或打开 Unity Editor，但授权本身仍需由账户持有人完成一次性确认。
