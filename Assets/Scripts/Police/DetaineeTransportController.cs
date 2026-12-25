@@ -104,13 +104,24 @@ namespace MetroPolice.Police
                 stationDropOff.position) > 14f)
                 return Reject("Drive to the marked station drop-off before unloading.");
 
+            if (!NavMesh.SamplePosition(stationDropOff.position, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+                return Reject("No baked NavMesh was found at the station drop-off. Keep the subject in the vehicle.");
+
+            Transform previousParent = transform.parent;
+            Vector3 previousLocalPosition = transform.localPosition;
+            Quaternion previousLocalRotation = transform.localRotation;
             transform.SetParent(null, true);
-            transform.SetPositionAndRotation(stationDropOff.position, stationDropOff.rotation);
-            if (NavMesh.SamplePosition(stationDropOff.position, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            transform.SetPositionAndRotation(hit.position, stationDropOff.rotation);
+            agent.enabled = true;
+            if (!agent.Warp(hit.position))
             {
-                agent.enabled = true;
-                agent.Warp(hit.position);
+                agent.enabled = false;
+                transform.SetParent(previousParent, false);
+                transform.localPosition = previousLocalPosition;
+                transform.localRotation = previousLocalRotation;
+                return Reject("The subject could not be placed on the station NavMesh. Transport remains active.");
             }
+
             loaded = false;
             suspect.SetAtStation();
             return true;
