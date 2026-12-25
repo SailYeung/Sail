@@ -149,6 +149,11 @@ def main():
     if not civilian.is_file() or civilian.stat().st_size == 0:
         fail("missing or empty file: %s" % civilian)
     validate_character(civilian, "Civilian")
+    for variant_name in ("Civilian_Alt_Proxy", "Driver_Proxy", "Suspect_Proxy"):
+        variant = root / (variant_name + ".glb")
+        if not variant.is_file() or variant.stat().st_size == 0:
+            fail("missing or empty file: %s" % variant)
+        validate_character(variant, variant_name)
     districts = sorted((root / "Districts").glob("District_*.glb"))
     if len(districts) != 9:
         fail("expected 9 district GLBs, found %d" % len(districts))
