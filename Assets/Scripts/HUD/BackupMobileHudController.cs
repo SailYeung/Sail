@@ -18,6 +18,8 @@ namespace MetroPolice.HUD
         [SerializeField] private MobileActionButton holdButton;
         [SerializeField] private MobileActionButton standDownButton;
 
+        private string statusMessage = "BACKUP READY";
+
         private void Update()
         {
             if (backup == null) return;
@@ -42,12 +44,12 @@ namespace MetroPolice.HUD
                 SetStatus("UNITS ORDERED TO STAND DOWN");
             }
             if (status != null && backup.Units != null)
-                status.text = "BACKUP UNITS: " + backup.Units.Count +
-                    "  |  " + status.text;
+                status.text = "BACKUP UNITS: " + backup.Units.Count + "  |  " + statusMessage;
         }
 
         private void SetStatus(string message)
         {
+            statusMessage = message;
             if (status != null) status.text = message;
         }
     }
