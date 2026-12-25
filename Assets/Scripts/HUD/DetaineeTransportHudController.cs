@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.AI;
 using MetroPolice.Police;
 using MetroPolice.Vehicles;
+using MetroPolice.Navigation;
 
 namespace MetroPolice.HUD
 {
@@ -11,6 +12,7 @@ namespace MetroPolice.HUD
     public sealed class DetaineeTransportHudController : MonoBehaviour
     {
         [SerializeField] private Transform player;
+        [SerializeField] private RoadNavigationGraph roadGraph;
         [SerializeField] private Transform transportSeat;
         [SerializeField] private Rigidbody transportBody;
         [SerializeField] private float suspectRange = 4f;
@@ -82,7 +84,7 @@ namespace MetroPolice.HUD
         {
             GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             marker.name = "METRO POLICE - Station Booking Drop-off";
-            marker.transform.position = player != null ? player.position + player.forward * 45f : Vector3.zero;
+            Vector3 stationPosition = player != null ? player.position + player.forward * 45f : Vector3.zero;\n            if (roadGraph != null)\n            {\n                float bestScore = float.PositiveInfinity;\n                for (int i = 0; i < roadGraph.NodeCount; i++)\n                {\n                    if (!roadGraph.TryGetNodePosition(i, out Vector3 nodePosition)) continue;\n                    float distance = Vector3.Distance(player != null ? player.position : Vector3.zero, nodePosition);\n                    if (distance < 35f || distance > 110f) continue;\n                    float score = Mathf.Abs(distance - 65f);\n                    if (score < bestScore) { bestScore = score; stationPosition = nodePosition; }\n                }\n            }\n            marker.transform.position = stationPosition + Vector3.up * 0.08f;
             marker.transform.localScale = new Vector3(3f, 0.08f, 3f);
             Collider collider = marker.GetComponent<Collider>();
             if (collider != null) Destroy(collider);
