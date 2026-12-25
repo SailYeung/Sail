@@ -38,6 +38,8 @@ namespace MetroPolice.EditorTools
             var towHud = Object.FindFirstObjectByType<MetroPolice.Towing.TowServiceManager>();
             var policeAirSupport = Object.FindFirstObjectByType<MetroPolice.Support.PoliceAirSupportManager>();
             var backupHud = Object.FindFirstObjectByType<MetroPolice.HUD.BackupMobileHudController>();
+            var backupManager = Object.FindFirstObjectByType<MetroPolice.Support.BackupRequestManager>();
+            var suspectHud = Object.FindFirstObjectByType<MetroPolice.HUD.SuspectInteractionHudController>();
             var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
             var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
@@ -55,6 +57,8 @@ namespace MetroPolice.EditorTools
             Check(towHud != null, "TowServiceManager exists", ref errors);
             Check(policeAirSupport != null, "PoliceAirSupportManager exists", ref errors);
             Check(backupHud != null, "BackupMobileHudController exists", ref errors);
+            Check(backupManager != null, "BackupRequestManager exists", ref errors);
+            Check(suspectHud != null, "SuspectInteractionHudController exists", ref errors);
             Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
             Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
@@ -125,6 +129,28 @@ namespace MetroPolice.EditorTools
                 CheckReference(trafficStopHud, "details", ref errors);
                 CheckReference(trafficStopHud, "status", ref errors);
                 CheckReference(trafficStopHud, "actionButton", ref errors);
+            }
+            if (backupManager != null)
+            {
+                CheckReference(backupManager, "backupPrefab", ref errors);
+                CheckReference(backupManager, "playerTransform", ref errors);
+                CheckReference(backupManager, "returnPoint", ref errors);
+                CheckArrayReferences(backupManager, "spawnPoints", ref errors);
+            }
+            if (suspectHud != null)
+            {
+                CheckReference(suspectHud, "player", ref errors);
+                CheckReference(suspectHud, "commands", ref errors);
+                CheckReference(suspectHud, "panel", ref errors);
+                CheckReference(suspectHud, "heading", ref errors);
+                CheckReference(suspectHud, "status", ref errors);
+                CheckReference(suspectHud, "showHandsButton", ref errors);
+                CheckReference(suspectHud, "turnAroundButton", ref errors);
+                CheckReference(suspectHud, "kneelButton", ref errors);
+                CheckReference(suspectHud, "detainButton", ref errors);
+                CheckReference(suspectHud, "followButton", ref errors);
+                CheckReference(suspectHud, "stayButton", ref errors);
+                CheckReference(suspectHud, "releaseButton", ref errors);
             }
             if (backupHud != null)
             {
