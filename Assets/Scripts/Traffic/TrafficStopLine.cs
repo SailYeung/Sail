@@ -19,6 +19,15 @@ namespace MetroPolice.Traffic
             return !restrictToTurn || controlledTurn == turn;
         }
 
+        public void Configure(TrafficSignalController controllingSignal, float radius,
+            bool restrictMovement, RoadTurnDirection movement)
+        {
+            signal = controllingSignal;
+            detectionRadius = Mathf.Max(1f, radius);
+            restrictToTurn = restrictMovement;
+            controlledTurn = movement;
+        }
+
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.yellow;
