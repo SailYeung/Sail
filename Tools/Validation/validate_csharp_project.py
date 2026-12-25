@@ -207,6 +207,10 @@ contracts = {
         "MetroPoliceDistrictSceneBuilder.BuildDistrictScenes();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "MetroPolicePrototypeSceneBuilder.BuildScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "MetroPolicePrototypeSceneValidator.ValidateActiveScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs"),
+    "first playable scene is ordered first for Android startup":
+        "EnsurePrototypeIsStartupScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "ordered.Insert(0, new EditorBuildSettingsScene(prototypePath, true))" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "Startup scene order verified" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs"),
     "first playable build runs character, animation and NavMesh validation":
         "MetroPoliceCharacterAssetPipeline.ValidateCharacters();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "MetroPoliceCharacterAssetPipeline.ValidateAnimationClips();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
