@@ -198,8 +198,10 @@ namespace MetroPolice.Traffic
             Renderer arrowYellowRenderer = null;
             if (leftArrowOnly)
             {
-                arrowRenderer = CreateArrowLamp(head.transform, greenMaterial, 0.17f);
-                arrowYellowRenderer = CreateArrowLamp(head.transform, yellowMaterial, 0.175f);
+                arrowRenderer = CreateArrowLamp(head.transform, "LeftArrowLampGreen",
+                    greenMaterial, 0.17f);
+                arrowYellowRenderer = CreateArrowLamp(head.transform, "LeftArrowLampYellow",
+                    yellowMaterial, 0.175f);
             }
             else
             {
@@ -227,9 +229,10 @@ namespace MetroPolice.Traffic
             return renderer;
         }
 
-        private static Renderer CreateArrowLamp(Transform parent, Material material, float localZ)
+        private static Renderer CreateArrowLamp(Transform parent, string name,
+            Material material, float localZ)
         {
-            GameObject arrow = new GameObject("LeftArrowLamp");
+            GameObject arrow = new GameObject(name);
             arrow.transform.SetParent(parent, false);
             arrow.transform.localPosition = new Vector3(0f, 0f, localZ);
             var filter = arrow.AddComponent<MeshFilter>();
