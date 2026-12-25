@@ -31,7 +31,7 @@ The route transition is eased over distance rather than moving all waypoints in 
 
 ## Lane-reduction merges and junction right-of-way
 
-Road route waypoints are tagged when a road segment reduces its same-direction lane count. Vehicles approaching the same merge point use a first-arrival priority rule: the vehicle closer to the merge point proceeds, while the other reduces speed and yields. Equal-distance approaches use a stable instance-ID tie-break to prevent both vehicles waiting indefinitely. This is a basic gap-yielding merge, not a fully alternating zipper-merge reservation system.
+Road route waypoints are tagged when a road segment reduces its same-direction lane count. Vehicles approaching the same merge point use a first-arrival priority rule: the vehicle closer to the merge point proceeds, while the other reduces speed and yields. Equal-distance approaches alternate priority using the last vehicle recorded as having entered that merge; an instance-ID tie-break seeds the first encounter. This provides basic zipper-style alternation at close arrivals, while clearly earlier arrivals retain priority. It is not a time-slot reservation system.
 
 At unsignalized intersections, traffic AI compares vehicles approaching the same junction. The vehicle with the earlier arrival proceeds; close ties yield to traffic approaching from the right, and a left-turning vehicle yields to opposing straight-through traffic. Authored signal stop lines take precedence over this uncontrolled-intersection rule. This is a conservative prototype right-of-way model, not a full legal rules engine.
 
