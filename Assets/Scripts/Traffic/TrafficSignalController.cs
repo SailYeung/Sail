@@ -63,6 +63,18 @@ namespace MetroPolice.Traffic
             }
         }
 
+        public void ConfigureLamps(Renderer red, Renderer yellow, Renderer green,
+            Renderer leftArrow, bool isExternallyControlled = true)
+        {
+            redLamp = red;
+            yellowLamp = yellow;
+            greenLamp = green;
+            leftArrowLamp = leftArrow;
+            startGreen = false;
+            externallyControlled = isExternallyControlled;
+            SetPhase(TrafficSignalPhase.AllRed);
+        }
+
         public void SetExternallyControlled(bool controlled)
         {
             externallyControlled = controlled;
