@@ -296,6 +296,12 @@ namespace MetroPolice.Traffic
             ActiveVehicles.Remove(this);
         }
 
+        private void OnDestroy()
+        {
+            if (fleeRouteRoot != null)
+                Destroy(fleeRouteRoot.gameObject);
+        }
+
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
