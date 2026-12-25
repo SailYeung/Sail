@@ -223,6 +223,22 @@ namespace MetroPolice.Traffic
                     nearestIndex = i;
                 }
             }
+            Vector3 rejoinPosition = waypoints[nearestIndex].position;
+            int rejoinHits = Physics.OverlapBoxNonAlloc(
+                rejoinPosition + Vector3.up * 0.8f, laneChangeClearanceHalfExtents,
+                LaneChangeHits, body.rotation, ~0, QueryTriggerInteraction.Ignore);
+            bool rejoinBlocked = rejoinHits >= LaneChangeHits.Length;
+            for (int i = 0; i < rejoinHits; i++)
+            {
+                Collider hit = LaneChangeHits[i];
+                LaneChangeHits[i] = null;
+                if (hit == null || hit.transform == transform ||
+                    hit.transform.IsChildOf(transform)) continue;
+                if (hit.bounds.max.y < body.position.y - 0.1f) continue;
+                rejoinBlocked = true;
+            }
+            if (rejoinBlocked) return;
+
             waypointIndex = nearestIndex;
             loopRoute = preEmergencyYieldLoopRoute;
             routeFinished = false;
