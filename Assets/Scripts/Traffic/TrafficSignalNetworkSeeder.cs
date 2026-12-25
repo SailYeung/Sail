@@ -193,8 +193,12 @@ namespace MetroPolice.Traffic
             Renderer yellow = null;
             Renderer green = null;
             Renderer arrowRenderer = null;
+            Renderer arrowYellowRenderer = null;
             if (leftArrowOnly)
-                arrowRenderer = CreateArrowLamp(head.transform);
+            {
+                arrowRenderer = CreateArrowLamp(head.transform, greenMaterial, 0.17f);
+                arrowYellowRenderer = CreateArrowLamp(head.transform, yellowMaterial, 0.175f);
+            }
             else
             {
                 red = CreateLamp(head.transform, "RedLamp",
@@ -204,7 +208,7 @@ namespace MetroPolice.Traffic
                 green = CreateLamp(head.transform, "GreenLamp",
                     new Vector3(0f, -0.48f, 0.17f), greenMaterial);
             }
-            signal.ConfigureLamps(red, yellow, green, arrowRenderer, true);
+            signal.ConfigureLamps(red, yellow, green, arrowRenderer, arrowYellowRenderer, true);
             return signal;
         }
 
@@ -221,11 +225,11 @@ namespace MetroPolice.Traffic
             return renderer;
         }
 
-        private static Renderer CreateArrowLamp(Transform parent)
+        private static Renderer CreateArrowLamp(Transform parent, Material material, float localZ)
         {
             GameObject arrow = new GameObject("LeftArrowLamp");
             arrow.transform.SetParent(parent, false);
-            arrow.transform.localPosition = Vector3.zero;
+            arrow.transform.localPosition = new Vector3(0f, 0f, localZ);
             var filter = arrow.AddComponent<MeshFilter>();
             var renderer = arrow.AddComponent<MeshRenderer>();
             Mesh mesh = new Mesh { name = "Left Turn Arrow" };
@@ -239,7 +243,7 @@ namespace MetroPolice.Traffic
             mesh.triangles = new[] { 0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5 };
             mesh.RecalculateNormals();
             filter.sharedMesh = mesh;
-            renderer.sharedMaterial = greenMaterial;
+            renderer.sharedMaterial = material;
             return renderer;
         }
 
