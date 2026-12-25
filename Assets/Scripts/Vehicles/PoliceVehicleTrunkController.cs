@@ -122,6 +122,8 @@ namespace MetroPolice.Vehicles
             heldObject = Instantiate(item.handPrefab, handSocket);
             heldObject.transform.localPosition = Vector3.zero;
             heldObject.transform.localRotation = Quaternion.identity;
+            Collider[] heldColliders = heldObject.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < heldColliders.Length; i++) heldColliders[i].enabled = false;
             item.remaining--;
             HeldEquipmentId = item.id;
             if (item.storedVisual != null)
