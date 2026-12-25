@@ -23,6 +23,19 @@ namespace MetroPolice.Traffic
 
         public event Action<string> InteractionFeedback;
 
+        public void Configure(Transform player, CivilianRoadTrafficAI roadVehicle,
+            CivilianDriverProfile profile, PoliceProcedureManager procedureManager)
+        {
+            playerTransform = player;
+            roadTrafficAI = roadVehicle;
+            trafficAI = null;
+            driverProfile = profile;
+            procedure = procedureManager;
+            contactMade = false;
+            documentsRequested = false;
+            documentsChecked = false;
+        }
+
         public bool BeginContact()
         {
             if (!ReferencesReady()) return false;
