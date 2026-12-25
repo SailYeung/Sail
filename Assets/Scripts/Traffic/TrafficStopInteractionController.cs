@@ -12,6 +12,7 @@ namespace MetroPolice.Traffic
     {
         [SerializeField] private Transform playerTransform;
         [SerializeField] private CivilianTrafficStopAI trafficAI;
+        [SerializeField] private CivilianRoadTrafficAI roadTrafficAI;
         [SerializeField] private CivilianDriverProfile driverProfile;
         [SerializeField] private PoliceProcedureManager procedure;
         [SerializeField, Min(1f)] private float interactionDistance = 3.5f;
@@ -25,7 +26,7 @@ namespace MetroPolice.Traffic
         public bool BeginContact()
         {
             if (!ReferencesReady()) return false;
-            if (trafficAI.State != CivilianDriverState.Stopped)
+            if (!IsVehicleStopped())
                 return Reject("The vehicle must be stopped before contact.");
             if (!IsInRange())
                 return Reject("Move closer to the driver's window.");
@@ -90,7 +91,8 @@ namespace MetroPolice.Traffic
                 return Reject("The report could not be finalized. The driver remains stopped.");
 
             // A completed report closes the interaction and releases the compliant driver.
-            trafficAI.ResumeTraffic();
+            if (trafficAI != null) trafficAI.ResumeTraffic();
+            if (roadTrafficAI != null) roadTrafficAI.ResumeFromPoliceTrafficStop();
             contactMade = false;
             documentsRequested = false;
             documentsChecked = false;
@@ -110,9 +112,15 @@ namespace MetroPolice.Traffic
 
         private bool ReferencesReady()
         {
-            if (playerTransform != null && trafficAI != null &&
+            if (playerTransform != null && (trafficAI != null || roadTrafficAI != null) &&
                 driverProfile != null && procedure != null) return true;
             return Reject("Traffic-stop interaction references are incomplete.");
+        }
+
+        private bool IsVehicleStopped()
+        {
+            return (trafficAI != null && trafficAI.State == CivilianDriverState.Stopped) ||
+                (roadTrafficAI != null && roadTrafficAI.IsPulledOverForPolice);
         }
 
         private bool IsInRange()
