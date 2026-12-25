@@ -898,7 +898,8 @@ namespace MetroPolice.Traffic
 
                 nearestDistance = distance;
                 TrafficSignalPhase phase = line.Signal.Phase;
-                shouldStop = phase == TrafficSignalPhase.AllRed ||
+                bool movementAllowed = line.Signal.MayProceedForTurn(approachTurn);
+                shouldStop = !movementAllowed ||
                     (phase == TrafficSignalPhase.Yellow && distance > yellowCautionDistance);
             }
 
