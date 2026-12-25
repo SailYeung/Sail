@@ -230,6 +230,12 @@ contracts = {
         "MetroPoliceNavigationMeshBuilder.BuildForScene(scene)" in read("Assets/Editor/MetroPoliceDistrictSceneBuilder.cs") and
         "surface.navMeshData != null" in read("Assets/Editor/MetroPoliceDistrictSceneBuilder.cs") and
         "FindSurfaceInScene(scene)" in navigation_builder,
+    "first playable build rejects partial district generation and NavMesh bake failures":
+        "BuildDistrictScenesForFirstPlayableBuild()" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "created == 9" in read("Assets/Editor/MetroPoliceDistrictSceneBuilder.cs") and
+        "generationFailures == 0" in read("Assets/Editor/MetroPoliceDistrictSceneBuilder.cs") and
+        "navMeshFailures == 0" in read("Assets/Editor/MetroPoliceDistrictSceneBuilder.cs") and
+        "First playable build must stop." in read("Assets/Editor/MetroPoliceDistrictSceneBuilder.cs"),
     "pedestrian population selects multiple civilian variants":
         "civilianVariants" in pedestrian_spawner and "SelectCivilianPrefab()" in pedestrian_spawner,
     "suspect callouts instantiate the rigged suspect prefab":
