@@ -129,8 +129,19 @@ namespace MetroPolice.Dispatch
                     renderer.sharedMaterial = material;
                 }
             }
-            suspect.AddComponent<UnityEngine.AI.NavMeshAgent>();
-            suspect.AddComponent<MetroPolice.Police.SuspectBehaviorAI>();
+            var agent = suspect.AddComponent<UnityEngine.AI.NavMeshAgent>();
+            agent.speed = 3.5f;
+            agent.angularSpeed = 220f;
+            agent.acceleration = 9f;
+            agent.stoppingDistance = 1.4f;
+            var behavior = suspect.AddComponent<MetroPolice.Police.SuspectBehaviorAI>();
+            float roll = UnityEngine.Random.value;
+            if (roll < 0.55f)
+                behavior.ConfigureDisposition(MetroPolice.Police.SuspectDisposition.Cooperative, 0.96f, 0.02f);
+            else if (roll < 0.85f)
+                behavior.ConfigureDisposition(MetroPolice.Police.SuspectDisposition.Nervous, 0.78f, 0.18f);
+            else
+                behavior.ConfigureDisposition(MetroPolice.Police.SuspectDisposition.Defiant, 0.58f, 0.48f);
         }
 
         private static void CreateIncidentPatient(Vector3 position, string incidentId,
