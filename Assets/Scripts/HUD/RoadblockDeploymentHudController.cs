@@ -101,8 +101,8 @@ namespace MetroPolice.HUD
                 material.color = new Color(0.9f, 0.55f, 0.08f);
                 renderer.sharedMaterial = material;
             }
-            CreateCone(deployed.transform, new Vector3(-2.7f, 0.15f, 0f));
-            CreateCone(deployed.transform, new Vector3(2.7f, 0.15f, 0f));
+            CreateCone(deployed.transform, new Vector3(-2.7f, 0.45f, 0f));
+            CreateCone(deployed.transform, new Vector3(2.7f, 0.45f, 0f));
         }
 
         private static void CreateCone(Transform parent, Vector3 localPosition)
