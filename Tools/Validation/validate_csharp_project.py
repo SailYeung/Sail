@@ -71,6 +71,12 @@ pursuit_manager = read("Assets/Scripts/Pursuit/PursuitManager.cs")
 road_closure = read("Assets/Scripts/Traffic/RoadClosureBarrier.cs")
 tow_manager = read("Assets/Scripts/Towing/TowServiceManager.cs")
 road_graph = read("Assets/Scripts/Navigation/RoadNavigationGraph.cs")
+animation_builder = read("Assets/Editor/OfficerAnimationAssetBuilder.cs")
+character_pipeline = read("Assets/Editor/MetroPoliceCharacterAssetPipeline.cs")
+model_importer = read("Assets/Editor/MetroPoliceGeneratedModelImporter.cs")
+animation_driver = read("Assets/Scripts/Characters/HumanoidAnimationDriver.cs")
+character_scene_builder = scene_builder
+character_scene_validator = scene_validator
 
 contracts = {
     "signal controller exposes active movement state":
@@ -142,6 +148,39 @@ contracts = {
     "generated turn restrictions are replaced independently of inspector restrictions":
         "generatedTurnRestrictions.Clear();" in road_graph and
         "ContainsTurnRestriction(generatedTurnRestrictions, from, via, to)" in road_graph,
+    "character animation builder authors all core movement and interaction states":
+        all(name in animation_builder for name in (
+            "Officer_Idle", "Officer_Walk", "Officer_Run", "Officer_HandsUp",
+            "Officer_Kneel", "Officer_Detained", "Officer_Escorted",
+            "Officer_Fleeing", "Officer_Seated", "Officer_Turn")),
+    "character animation controller exposes seated and turning parameters":
+        '"Seated"' in animation_builder and '"Turning"' in animation_builder and
+        "AddActionState(machine, locomotion, \"Seated\"" in animation_builder and
+        "AddActionState(machine, locomotion, \"Turning\"" in animation_builder,
+    "character driver reads movement and suspect state":
+        "characterController.velocity" in animation_driver and
+        "navMeshAgent.velocity" in animation_driver and
+        "SuspectState.Kneeling" in animation_driver and
+        "SuspectState.Escorted" in animation_driver,
+    "character pipeline imports both humanoid prefabs and builds shared animations":
+        "MetroPoliceGeneratedModelImporter.ImportAndCreatePrefabs();" in character_pipeline and
+        "OfficerAnimationAssetBuilder.Build();" in character_pipeline and
+        "ValidateCharacters();" in character_pipeline,
+    "character pipeline verifies humanoid avatar and required bone mapping":
+        "animator.avatar.isValid" in character_pipeline and
+        "animator.avatar.isHuman" in character_pipeline and
+        "HumanBodyBones.LeftUpperArm" in character_pipeline and
+        "HumanBodyBones.RightUpperLeg" in character_pipeline,
+    "FBX importer configures officer and civilian as Humanoid":
+        "ModelImporterAnimationType.Human" in model_importer and
+        "CreateFromThisModel" in model_importer and
+        "Officer_Proxy" in model_importer and "Civilian_Proxy" in model_importer,
+    "prototype scene builds character assets before creating player":
+        "MetroPoliceCharacterAssetPipeline.BuildAll();" in character_scene_builder,
+    "scene validator checks officer and civilian character prefabs":
+        "ValidateCharacterPrefab(\"Assets/Generated/Prefabs/Officer_Proxy.prefab\"" in character_scene_validator and
+        "ValidateCharacterPrefab(\"Assets/Generated/Prefabs/Civilian_Proxy.prefab\"" in character_scene_validator and
+        "ValidateHumanoidAnimator" in character_scene_validator,
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
