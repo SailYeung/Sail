@@ -1,0 +1,275 @@
+using UnityEngine;
+using UnityEngine.UI;
+using MetroPolice.Traffic;
+using MetroPolice.UI;
+
+namespace MetroPolice.Towing
+{
+    public enum TowServiceState { Idle, EnRoute, Positioning, Loading, Departing, Complete }
+
+    /// <summary>
+    /// First-pass roadside tow dispatch: request, arrival, flatbed loading and removal
+    /// of the recovered vehicle from the active civilian traffic pool.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class TowServiceManager : MonoBehaviour
+    {
+        [SerializeField] private Transform player;
+        [SerializeField] private GameObject panel;
+        [SerializeField] private Text heading;
+        [SerializeField] private Text details;
+        [SerializeField] private Text status;
+        [SerializeField] private MobileActionButton requestButton;
+        [SerializeField, Min(2f)] private float interactionRadius = 9f;
+        [SerializeField, Min(3f)] private float truckApproachSpeed = 9f;
+        [SerializeField, Min(3f)] private float truckDepartureSpeed = 12f;
+
+        private TowServiceState state;
+        private CivilianRoadTrafficAI selectedVehicle;
+        private GameObject towTruck;
+        private Vector3 destination;
+        private Vector3 departureTarget;
+        private float stateTimer;
+        private bool requestInProgress;
+
+        public TowServiceState State => state;
+
+        private void Start()
+        {
+            if (panel != null) panel.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (state == TowServiceState.Idle || state == TowServiceState.Complete)
+                FindEligibleVehicle();
+
+            if (requestButton != null && requestButton.WasPressedThisFrame)
+            {
+                if (state == TowServiceState.Idle || state == TowServiceState.Complete)
+                    RequestTow();
+            }
+
+            switch (state)
+            {
+                case TowServiceState.EnRoute:
+                    MoveTruck(destination, truckApproachSpeed);
+                    if (FlatDistance(towTruck.transform.position, destination) < 1.4f)
+                    {
+                        towTruck.transform.position = destination;
+                        state = TowServiceState.Positioning;
+                        stateTimer = 0f;
+                    }
+                    break;
+                case TowServiceState.Positioning:
+                    stateTimer += Time.deltaTime;
+                    if (stateTimer >= 1.2f) LoadVehicle();
+                    break;
+                case TowServiceState.Loading:
+                    stateTimer += Time.deltaTime;
+                    if (stateTimer >= 1.6f) BeginDeparture();
+                    break;
+                case TowServiceState.Departing:
+                    MoveTruck(departureTarget, truckDepartureSpeed);
+                    if (FlatDistance(towTruck.transform.position, departureTarget) < 2f)
+                    {
+                        state = TowServiceState.Complete;
+                        if (towTruck != null) Destroy(towTruck, 0.2f);
+                        towTruck = null;
+                        selectedVehicle = null;
+                    }
+                    break;
+            }
+
+            RefreshHud();
+        }
+
+        private void FindEligibleVehicle()
+        {
+            if (player == null) return;
+            CivilianRoadTrafficAI[] vehicles =
+                FindObjectsByType<CivilianRoadTrafficAI>(FindObjectsSortMode.None);
+            CivilianRoadTrafficAI nearest = null;
+            float best = interactionRadius * interactionRadius;
+            for (int i = 0; i < vehicles.Length; i++)
+            {
+                var candidate = vehicles[i];
+                if (candidate == null || !candidate.isActiveAndEnabled ||
+                    candidate.IsBeingRecovered || candidate.IsRouteFinished) continue;
+                if (candidate.CurrentSpeed > 0.45f && !candidate.IsPulledOverForPolice &&
+                    !candidate.IsStoppedForSignal) continue;
+                float distance = (candidate.transform.position - player.position).sqrMagnitude;
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = candidate;
+                }
+            }
+            selectedVehicle = nearest;
+            if (panel != null) panel.SetActive(nearest != null);
+        }
+
+        private void RequestTow()
+        {
+            if (selectedVehicle == null || player == null || state == TowServiceState.EnRoute ||
+                state == TowServiceState.Loading || state == TowServiceState.Departing) return;
+            if (selectedVehicle.CurrentSpeed > 0.45f && !selectedVehicle.IsPulledOverForPolice &&
+                !selectedVehicle.IsStoppedForSignal)
+            {
+                SetStatus("Vehicle must be stopped before recovery.");
+                return;
+            }
+            if (!selectedVehicle.BeginRecoveryTransport())
+            {
+                SetStatus("Tow request could not be accepted.");
+                return;
+            }
+
+            Vector3 direction = selectedVehicle.transform.position - player.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.01f) direction = player.forward;
+            direction.Normalize();
+
+            destination = selectedVehicle.transform.position + direction * 7.5f;
+            destination.y = selectedVehicle.transform.position.y;
+            Vector3 spawn = selectedVehicle.transform.position - direction * 24f;
+            spawn.y = selectedVehicle.transform.position.y;
+            towTruck = CreateTowTruck(spawn, Quaternion.LookRotation(direction, Vector3.up));
+            departureTarget = destination + direction * 45f;
+            state = TowServiceState.EnRoute;
+            stateTimer = 0f;
+            SetStatus("Tow unit dispatched. Estimated arrival: en route.");
+        }
+
+        private void LoadVehicle()
+        {
+            if (selectedVehicle == null || towTruck == null)
+            {
+                AbortRecovery("Recovery cancelled: target vehicle unavailable.");
+                return;
+            }
+
+            state = TowServiceState.Loading;
+            selectedVehicle.transform.SetParent(towTruck.transform, true);
+            selectedVehicle.transform.localPosition = new Vector3(0f, 1.05f, -4.3f);
+            selectedVehicle.transform.localRotation = Quaternion.identity;
+            stateTimer = 0f;
+            SetStatus("Tow operator securing vehicle to flatbed.");
+        }
+
+        private void BeginDeparture()
+        {
+            if (selectedVehicle != null)
+            {
+                selectedVehicle.CompleteRecoveryTransport();
+                Destroy(selectedVehicle.gameObject, 0.1f);
+            }
+            state = TowServiceState.Departing;
+            SetStatus("Vehicle loaded. Tow unit departing.");
+        }
+
+        private void MoveTruck(Vector3 target, float speed)
+        {
+            if (towTruck == null) return;
+            Vector3 next = Vector3.MoveTowards(towTruck.transform.position, target,
+                speed * Time.deltaTime);
+            towTruck.transform.position = next;
+            Vector3 direction = target - next;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > 0.01f)
+                towTruck.transform.rotation = Quaternion.RotateTowards(towTruck.transform.rotation,
+                    Quaternion.LookRotation(direction.normalized, Vector3.up), 100f * Time.deltaTime);
+        }
+
+        private void AbortRecovery(string message)
+        {
+            if (selectedVehicle != null && selectedVehicle.isActiveAndEnabled)
+            {
+                // A failed dispatch restores the vehicle's ordinary traffic simulation.
+                selectedVehicle.CompleteRecoveryTransport();
+            }
+            if (towTruck != null) Destroy(towTruck);
+            towTruck = null;
+            selectedVehicle = null;
+            state = TowServiceState.Complete;
+            SetStatus(message);
+        }
+
+        private GameObject CreateTowTruck(Vector3 position, Quaternion rotation)
+        {
+            var root = new GameObject("METRO TOW SERVICE - Flatbed");
+            root.transform.SetPositionAndRotation(position, rotation);
+            CreatePart(root.transform, "TowCab", new Vector3(0f, 1.25f, 1.2f),
+                new Vector3(2.05f, 1.45f, 2.2f), new Color(0.78f, 0.66f, 0.12f));
+            CreatePart(root.transform, "TowCabGlass", new Vector3(0f, 1.9f, 1.35f),
+                new Vector3(1.7f, 0.65f, 1.25f), new Color(0.08f, 0.14f, 0.18f));
+            CreatePart(root.transform, "FlatbedDeck", new Vector3(0f, 0.9f, -2.0f),
+                new Vector3(2.35f, 0.22f, 4.5f), new Color(0.17f, 0.19f, 0.21f));
+            CreatePart(root.transform, "FlatbedRails", new Vector3(0f, 1.12f, -2.0f),
+                new Vector3(2.2f, 0.12f, 4.3f), new Color(0.28f, 0.29f, 0.3f));
+            CreatePart(root.transform, "FrontWinch", new Vector3(0f, 1.12f, 0.35f),
+                new Vector3(0.35f, 0.3f, 0.35f), new Color(0.08f, 0.08f, 0.08f));
+            for (int side = -1; side <= 1; side += 2)
+            for (int axle = -1; axle <= 1; axle += 2)
+            {
+                var wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                wheel.name = "TowTruckWheel";
+                wheel.transform.SetParent(root.transform, false);
+                wheel.transform.localPosition = new Vector3(side * 1.04f, 0.42f, axle * 1.35f);
+                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                wheel.transform.localScale = new Vector3(0.68f, 0.18f, 0.68f);
+                Destroy(wheel.GetComponent<Collider>());
+            }
+            return root;
+        }
+
+        private static void CreatePart(Transform parent, string name, Vector3 localPosition,
+            Vector3 localScale, Color color)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = localScale;
+            var renderer = part.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                material.color = color;
+                renderer.sharedMaterial = material;
+            }
+            Destroy(part.GetComponent<Collider>());
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        private void SetStatus(string message)
+        {
+            if (status != null) status.text = message;
+        }
+
+        private void RefreshHud()
+        {
+            if (heading != null) heading.text = "ROADSIDE RECOVERY";
+            if (details != null)
+                details.text = state == TowServiceState.Idle || state == TowServiceState.Complete
+                    ? (selectedVehicle != null ? "Stopped vehicle nearby. Request a flatbed tow unit." :
+                        "No eligible stopped vehicle nearby.")
+                    : "A recovery unit is attending the vehicle and transporting it to the depot.";
+            if (requestButton != null)
+            {
+                Text label = requestButton.GetComponentInChildren<Text>();
+                if (label != null)
+                    label.text = state == TowServiceState.Idle || state == TowServiceState.Complete
+                        ? "REQUEST TOW" : "TOW REQUESTED";
+            }
+            if (panel != null && state != TowServiceState.Idle && state != TowServiceState.Complete)
+                panel.SetActive(true);
+        }
+    }
+}
