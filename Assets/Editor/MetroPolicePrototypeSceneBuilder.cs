@@ -950,6 +950,8 @@ namespace MetroPolice.EditorTools
             vehicleSteeringSerialized.FindProperty("handle").objectReferenceValue = vehicleSteeringHandle.GetComponent<RectTransform>();
             vehicleSteeringSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+            CreatePatrolTrunkEquipment(car, player, canvas);
+
             var vehicleController = car.AddComponent<MetroPolice.Vehicles.PoliceVehicleController>();
             car.AddComponent<MetroPolice.Traffic.PoliceSignalEmitter>();
             var vehicleSerialized = new SerializedObject(vehicleController);
@@ -1018,6 +1020,122 @@ namespace MetroPolice.EditorTools
             visibilitySerialized.FindProperty("onFootControls").objectReferenceValue = footGroup;
             visibilitySerialized.FindProperty("drivingControls").objectReferenceValue = drivingGroup;
             visibilitySerialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CreatePatrolTrunkEquipment(GameObject car, GameObject player, Transform canvas)
+        {
+            EnsureFolder("Assets/Generated");
+            EnsureFolder("Assets/Generated/Prefabs");
+            EnsureFolder("Assets/Generated/Prefabs/Equipment");
+
+            Transform trunkPoint = new GameObject("TrunkInteractionPoint").transform;
+            trunkPoint.SetParent(car.transform, false);
+            trunkPoint.localPosition = new Vector3(0f, 0.75f, -2.65f);
+
+            Transform hatch = new GameObject("TrunkHatchPivot").transform;
+            hatch.SetParent(car.transform, false);
+            hatch.localPosition = new Vector3(0f, 1.2f, -1.85f);
+            GameObject hatchLid = CreateVehiclePart("TrunkHatchLid", hatch,
+                new Vector3(0f, 0.02f, -0.42f), new Vector3(1.75f, 0.12f, 0.9f),
+                new Color(0.68f, 0.71f, 0.74f));
+            Object.DestroyImmediate(hatchLid.GetComponent<Collider>());
+
+            Transform storage = new GameObject("TrunkEquipmentStorage").transform;
+            storage.SetParent(car.transform, false);
+            storage.localPosition = new Vector3(0f, 1.28f, -1.55f);
+            string[] ids = { "traffic_cone", "fire_extinguisher", "road_flare", "portable_work_light" };
+            string[] names = { "Traffic Cone", "Fire Extinguisher", "Road Flare", "Portable Work Light" };
+            PrimitiveType[] shapes = { PrimitiveType.Cylinder, PrimitiveType.Cylinder, PrimitiveType.Cylinder, PrimitiveType.Cube };
+            Vector3[] scales = {
+                new Vector3(0.22f, 0.28f, 0.22f), new Vector3(0.18f, 0.36f, 0.18f),
+                new Vector3(0.07f, 0.22f, 0.07f), new Vector3(0.32f, 0.18f, 0.22f)
+            };
+            Color[] colors = {
+                new Color(1f, 0.28f, 0.03f), new Color(0.8f, 0.08f, 0.04f),
+                new Color(1f, 0.12f, 0.03f), new Color(0.92f, 0.72f, 0.12f)
+            };
+            var trunk = car.AddComponent<MetroPolice.Vehicles.PoliceVehicleTrunkController>();
+            var serialized = new SerializedObject(trunk);
+            serialized.FindProperty("player").objectReferenceValue = player.transform;
+            serialized.FindProperty("trunkInteractionPoint").objectReferenceValue = trunkPoint;
+            serialized.FindProperty("hatch").objectReferenceValue = hatch;
+            serialized.FindProperty("handSocket").objectReferenceValue =
+                CreateChild(player.transform, "EquipmentHandSocket", new Vector3(0.32f, 1.18f, 0.42f));
+            serialized.FindProperty("placementOrigin").objectReferenceValue = player.transform;
+            serialized.FindProperty("equipment").arraySize = ids.Length;
+
+            for (int i = 0; i < ids.Length; i++)
+            {
+                string path = "Assets/Generated/Prefabs/Equipment/" + names[i].Replace(" ", "_") + ".prefab";
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null)
+                {
+                    GameObject source = GameObject.CreatePrimitive(shapes[i]);
+                    source.name = names[i] + "_HandPrefab";
+                    source.transform.localScale = scales[i];
+                    Renderer sourceRenderer = source.GetComponent<Renderer>();
+                    if (sourceRenderer != null) sourceRenderer.sharedMaterial = CreateMaterial(colors[i]);
+                    prefab = PrefabUtility.SaveAsPrefabAsset(source, path);
+                    Object.DestroyImmediate(source);
+                }
+
+                GameObject stored = prefab != null
+                    ? (GameObject)PrefabUtility.InstantiatePrefab(prefab, car.scene)
+                    : GameObject.CreatePrimitive(shapes[i]);
+                stored.name = names[i] + "_Stored";
+                stored.transform.SetParent(storage, false);
+                stored.transform.localPosition = new Vector3(-0.58f + i * 0.38f, 0f, 0f);
+                stored.transform.localScale = scales[i] * 0.9f;
+                Renderer storedRenderer = stored.GetComponent<Renderer>();
+                if (storedRenderer != null) storedRenderer.sharedMaterial = CreateMaterial(colors[i]);
+
+                SerializedProperty item = serialized.FindProperty("equipment").GetArrayElementAtIndex(i);
+                item.FindPropertyRelative("id").stringValue = ids[i];
+                item.FindPropertyRelative("displayName").stringValue = names[i];
+                item.FindPropertyRelative("storedVisual").objectReferenceValue = stored;
+                item.FindPropertyRelative("handPrefab").objectReferenceValue = prefab;
+                item.FindPropertyRelative("quantity").intValue = i == 0 ? 6 : 1;
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Transform sprayRoot = CreateChild(player.transform, "ExtinguisherSprayOrigin",
+                new Vector3(0.32f, 1.18f, 0.82f));
+            ParticleSystem particles = sprayRoot.gameObject.AddComponent<ParticleSystem>();
+            var main = particles.main;
+            main.loop = true;
+            main.startLifetime = 0.55f;
+            main.startSpeed = 5f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
+            main.startColor = new Color(0.9f, 0.94f, 1f, 0.72f);
+            var emission = particles.emission;
+            emission.rateOverTime = 42f;
+            var shape = particles.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 14f;
+            shape.radius = 0.08f;
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var extinguisherUse = player.AddComponent<MetroPolice.Vehicles.FireExtinguisherUseController>();
+            var useSerialized = new SerializedObject(extinguisherUse);
+            useSerialized.FindProperty("trunk").objectReferenceValue = trunk;
+            useSerialized.FindProperty("dischargeParticles").objectReferenceValue = particles;
+            useSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var hud = canvas.gameObject.AddComponent<MetroPolice.HUD.PoliceTrunkMobileHudController>();
+            var hudSerialized = new SerializedObject(hud);
+            hudSerialized.FindProperty("player").objectReferenceValue = player.transform;
+            hudSerialized.FindProperty("trunk").objectReferenceValue = trunk;
+            hudSerialized.FindProperty("extinguisher").objectReferenceValue = extinguisherUse;
+            hudSerialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Transform CreateChild(Transform parent, string name, Vector3 localPosition)
+        {
+            Transform child = new GameObject(name).transform;
+            child.SetParent(parent, false);
+            child.localPosition = localPosition;
+            return child;
         }
 
         private static GameObject CreateVehicleButton(string name, Transform parent, Vector2 anchor,
