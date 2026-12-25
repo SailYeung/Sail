@@ -318,25 +318,21 @@ namespace MetroPolice.EditorTools
 
             var officerAnimator = player != null ? player.GetComponent<Animator>() : null;
             if (officerAnimator == null && player != null)
-                officerAnimator = player.GetComponentInChildren<Animator>();
+                officerAnimator = player.GetComponentInChildren<Animator>(true);
             if (officerAnimator != null)
             {
-                if (officerAnimator.avatar == null)
-                {
-                    warnings++;
-                    Debug.LogWarning("[METRO POLICE] Officer Animator has no Avatar. Run the generated asset importer and animation builder.");
-                }
-                if (officerAnimator.runtimeAnimatorController == null)
-                {
-                    warnings++;
-                    Debug.LogWarning("[METRO POLICE] Officer Animator has no Controller. Run METRO POLICE/Build Officer Prototype Animations.");
-                }
+                ValidateHumanoidAnimator(officerAnimator, player.gameObject.name, ref errors);
+                Check(player.GetComponent<MetroPolice.Characters.HumanoidAnimationDriver>() != null,
+                    "Player HumanoidAnimationDriver exists", ref errors);
             }
             else
             {
                 warnings++;
-                Debug.LogWarning("[METRO POLICE] No officer Animator found; capsule fallback is active.");
+                Debug.LogWarning("[METRO POLICE] No officer Animator found; capsule fallback is active. Import generated character FBX assets to enable the rigged player.");
             }
+
+            ValidateCharacterPrefab("Assets/Generated/Prefabs/Officer_Proxy.prefab", ref errors, ref warnings);
+            ValidateCharacterPrefab("Assets/Generated/Prefabs/Civilian_Proxy.prefab", ref errors, ref warnings);
 
             int actionButtons = Object.FindObjectsByType<MobileActionButton>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
             Check(actionButtons >= 8, "Mobile action buttons are present (" + actionButtons + ")", ref errors);
@@ -345,6 +341,53 @@ namespace MetroPolice.EditorTools
                 ", warnings: " + warnings + ".";
             if (errors == 0) Debug.Log(summary);
             else Debug.LogError(summary);
+        }
+
+        private static void ValidateCharacterPrefab(string path, ref int errors, ref int warnings)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                warnings++;
+                Debug.LogWarning("[METRO POLICE] Character prefab is missing: " + path);
+                return;
+            }
+
+            var animator = prefab.GetComponentInChildren<Animator>(true);
+            if (animator == null)
+            {
+                errors++;
+                Debug.LogError("[METRO POLICE] Character prefab has no Animator: " + path);
+                return;
+            }
+
+            ValidateHumanoidAnimator(animator, path, ref errors);
+            Check(prefab.GetComponent<MetroPolice.Characters.HumanoidAnimationDriver>() != null,
+                path + " has HumanoidAnimationDriver", ref errors);
+        }
+
+        private static void ValidateHumanoidAnimator(Animator animator, string label, ref int errors)
+        {
+            Check(animator.avatar != null, label + " has Avatar", ref errors);
+            if (animator.avatar != null)
+            {
+                Check(animator.avatar.isValid && animator.avatar.isHuman,
+                    label + " Avatar is valid Humanoid", ref errors);
+                HumanBodyBones[] requiredBones =
+                {
+                    HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest,
+                    HumanBodyBones.Head, HumanBodyBones.LeftUpperArm,
+                    HumanBodyBones.RightUpperArm, HumanBodyBones.LeftHand,
+                    HumanBodyBones.RightHand, HumanBodyBones.LeftUpperLeg,
+                    HumanBodyBones.RightUpperLeg, HumanBodyBones.LeftFoot,
+                    HumanBodyBones.RightFoot
+                };
+                foreach (HumanBodyBones bone in requiredBones)
+                    Check(animator.avatar.GetBoneTransform(bone) != null,
+                        label + " maps " + bone, ref errors);
+            }
+            Check(animator.runtimeAnimatorController != null,
+                label + " has Animator Controller", ref errors);
         }
 
         private static void CheckReference(Object target, string propertyName, ref int errors)
