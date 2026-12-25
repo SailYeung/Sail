@@ -27,7 +27,7 @@ Open the .blend file in Blender to inspect and edit the generated scene. Import 
 - Connected 3 x 3 district blockout, 960m x 780m overall (nine 320m x 260m districts).
 - Mixed street network: sweeping arterials, curving neighborhood connectors, residential loops, cul-de-sacs and a diagonal express corridor.
 - Flat road-deck and sidewalk ribbon meshes, double-yellow centre lines, white road edges, dashed lane separators on wider arterials, and a parking apron.
-- Irregularly placed placeholder building masses, simple windows, selected sidewalk segments, street lights, park pockets and trees.
+- Irregularly placed exterior-only building shells with four-sided facade glazing and simple roof caps, plus selected sidewalk segments, street lights, park pockets and trees.
 - One stylized officer proportion proxy with original generic materials.
 
 ## Important production status
@@ -78,3 +78,13 @@ The generator now supports an optional fourth boolean in each road tuple. When t
 
 
 District chunk export excludes objects that only touch a sector boundary, preventing adjacent ground tiles from being duplicated solely because their bounds share an edge. Objects that genuinely cross a sector boundary are still exported whole into each intersected sector; inspect those road/building seams in Unity before enabling streaming in a larger world.
+
+
+## Building production rule — exterior shells only
+
+- Ordinary city buildings are non-enterable exterior models, following the GTA V-style environment approach.
+- Model the street-facing silhouette, facade materials, windows, doors as visual facade elements, roofline and only the exterior details visible from normal gameplay cameras.
+- Do not build interior rooms, interior walls, furniture, stairwells, interior lighting, or walkable interior collision for ordinary buildings.
+- Only explicitly designated main-story locations may receive a separate playable interior scene, and only to the extent required by that mission.
+- Use simplified collision, shared facade materials/atlases, LODs and occlusion culling. Do not spend mobile GPU or memory budget on unseen interiors.
+- The current procedural buildings remain blockout shells; their facade treatment is a structural placeholder, not final architecture art.
