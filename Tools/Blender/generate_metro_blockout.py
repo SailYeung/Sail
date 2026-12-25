@@ -177,7 +177,7 @@ def build_road_network_data(roads, output_path):
         one_way=bool(road[3]) if len(road)>3 else False
         for i,(a,b) in enumerate(zip(points,points[1:])):
             segments.append({"road":road_index,"segment":i,"a":a,"b":b,
-                             "one_way":one_way,"cuts":[(0.0,a),(1.0,b)]})
+                             "one_way":one_way,"width":width,"cuts":[(0.0,a),(1.0,b)]})
     for i in range(len(segments)):
         for j in range(i+1,len(segments)):
             if segments[i]["road"]==segments[j]["road"]: continue
@@ -191,7 +191,7 @@ def build_road_network_data(roads, output_path):
     def node_id(p):
         key=(round(p[0],2),round(p[1],2))
         if key not in nodes:
-            nodes[key]=len(nodes); adjacency[nodes[key]]=set()
+            nodes[key]=len(nodes); adjacency[nodes[key]]={}
         return nodes[key]
     for seg in segments:
         cuts=sorted(seg["cuts"],key=lambda item:item[0])
@@ -206,12 +206,21 @@ def build_road_network_data(roads, output_path):
         ids=[node_id(p) for p in expanded]
         for a,b in zip(ids,ids[1:]):
             if a!=b:
-                adjacency[a].add(b)
-                if not seg["one_way"]: adjacency[b].add(a)
+                width=segments[seg["road"]][ "width" ] if "width" in segments[seg["road"]] else 0.0
+                lane_count = 2 if width >= 16.0 or (seg["one_way"] and width >= 10.0) else 1
+                adjacency[a][b]=(width,lane_count,seg["one_way"])
+                if not seg["one_way"]: adjacency[b][a]=(width,lane_count,False)
     ordered=sorted(nodes.items(),key=lambda item:item[1])
-    payload={"nodes":[{"x":p[0],"z":p[1],"connections":sorted(adjacency[index])}
-                      for p,index in ordered],
-             "turnRestrictions":[]}
+    road_nodes=[]
+    for p,index in ordered:
+        links=sorted(adjacency[index].keys())
+        road_nodes.append({
+            "x":p[0],"z":p[1],"connections":links,
+            "connectionRoadWidths":[adjacency[index][link][0] for link in links],
+            "connectionLaneCounts":[adjacency[index][link][1] for link in links],
+            "connectionOneWay":[adjacency[index][link][2] for link in links]
+        })
+    payload={"nodes":road_nodes,"turnRestrictions":[]}
     with open(output_path,"w",encoding="utf-8") as handle:
         json.dump(payload,handle,separators=(",",":"))
     print("Exported road network: %d nodes" % len(payload["nodes"]))
