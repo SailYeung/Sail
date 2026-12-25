@@ -818,9 +818,14 @@ namespace MetroPolice.Traffic
                     }
                 }
 
-                if (otherIntersection == null || otherDistance > 22f ||
-                    Vector3.Distance(otherIntersection.position, intersection.position) > 9f)
-                    continue;
+                bool approachingSameIntersection = otherIntersection != null &&
+                    otherDistance <= 22f &&
+                    Vector3.Distance(otherIntersection.position, intersection.position) <= 9f;
+                bool occupyingIntersection =
+                    Vector3.Distance(other.body.position, intersection.position) <= 6f;
+                if (!approachingSameIntersection && !occupyingIntersection) continue;
+                if (occupyingIntersection && !approachingSameIntersection)
+                    otherDistance = 0f;
 
                 Vector3 toOther = other.body.position - body.position;
                 bool vehicleOnRight = Vector3.Dot(toOther, ownRight) > 0f;
