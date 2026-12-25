@@ -25,6 +25,7 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(0f)] private float fleeDecisionDelay = 2.5f;
         [SerializeField, Min(0f)] private float fleeSpeedMultiplier = 1.25f;
         [SerializeField] private Transform pullOverPoint;
+        [SerializeField] private Transform resumeRoutePoint;
         [SerializeField] private Transform fleeRoutePoint;
 
         [Header("Optional vehicle presentation")]
@@ -35,6 +36,7 @@ namespace MetroPolice.Traffic
         private NavMeshAgent agent;
         private float decisionTimer;
         private bool hasReceivedSignal;
+        private float originalAgentSpeed;
 
         public CivilianDriverState State { get; private set; } = CivilianDriverState.Cruising;
         public event Action<CivilianDriverState> StateChanged;
@@ -43,6 +45,7 @@ namespace MetroPolice.Traffic
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
+            if (agent != null) originalAgentSpeed = agent.speed;
         }
 
         private void Update()
@@ -115,7 +118,27 @@ namespace MetroPolice.Traffic
             if (driverAnimator != null && !string.IsNullOrEmpty(stoppedParameter))
                 driverAnimator.SetBool(stoppedParameter, false);
             hasReceivedSignal = false;
-            if (agent != null) agent.isStopped = false;
+            if (agent != null)
+            {
+                agent.speed = originalAgentSpeed > 0f ? originalAgentSpeed : agent.speed;
+                agent.isStopped = false;
+
+                // Rejoin the lane using an authored route point when available.
+                // Otherwise, sample a short forward point on the NavMesh.
+                if (resumeRoutePoint != null)
+                {
+                    agent.SetDestination(resumeRoutePoint.position);
+                }
+                else
+                {
+                    Vector3 forwardCandidate = transform.position + transform.forward * 18f;
+                    if (NavMesh.SamplePosition(forwardCandidate, out NavMeshHit hit,
+                            10f, NavMesh.AllAreas))
+                        agent.SetDestination(hit.position);
+                    else
+                        agent.ResetPath();
+                }
+            }
             SetState(CivilianDriverState.Cruising);
             DriverResponse?.Invoke("Driver has been released and is rejoining traffic.");
         }
