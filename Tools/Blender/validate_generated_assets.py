@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Validate generated Metro Police GLB files and humanoid skinning data."""
+import hashlib
 import json
 import math
 import struct
@@ -84,16 +85,38 @@ def accessor_values(document, binary, accessor_index):
 
 
 def material_signature(path):
-    document, _ = load_glb(path)
+    document, binary = load_glb(path)
     materials = document.get("materials", [])
+    textures = document.get("textures", [])
+    images = document.get("images", [])
+    views = document.get("bufferViews", [])
     if not materials:
         fail("%s contains no exported materials" % path.name)
-    colors = []
+    signatures = []
     for material in materials:
         pbr = material.get("pbrMetallicRoughness", {})
-        factor = pbr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
-        colors.append(tuple(round(float(value), 3) for value in factor))
-    return tuple(sorted(colors))
+        texture_info = pbr.get("baseColorTexture")
+        if texture_info is None:
+            continue
+        texture_index = texture_info.get("index", -1)
+        if texture_index < 0 or texture_index >= len(textures):
+            fail("%s has an invalid base color texture reference" % path.name)
+        image_index = textures[texture_index].get("source", -1)
+        if image_index < 0 or image_index >= len(images):
+            fail("%s has an invalid material image reference" % path.name)
+        image = images[image_index]
+        view_index = image.get("bufferView", -1)
+        if view_index < 0 or view_index >= len(views):
+            fail("%s material texture is not embedded in GLB" % path.name)
+        view = views[view_index]
+        start = view.get("byteOffset", 0)
+        end = start + view.get("byteLength", 0)
+        if end > len(binary):
+            fail("%s material texture exceeds GLB binary chunk" % path.name)
+        signatures.append(hashlib.sha256(binary[start:end]).hexdigest())
+    if not signatures:
+        fail("%s contains no embedded base color textures" % path.name)
+    return tuple(sorted(signatures))
 
 
 def validate_character(path, label):
