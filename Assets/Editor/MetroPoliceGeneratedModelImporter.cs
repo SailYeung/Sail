@@ -58,6 +58,8 @@ namespace MetroPolice.EditorTools
                 "Assets/Generated/Prefabs/MetroCity_Blockout.prefab", true);
             CreatePrefab("Assets/Generated/Officer_Proxy.fbx",
                 "Assets/Generated/Prefabs/Officer_Proxy.prefab", false);
+            CreatePrefab("Assets/Generated/Civilian_Proxy.fbx",
+                "Assets/Generated/Prefabs/Civilian_Proxy.prefab", false);
 
             const string districtFolder = "Assets/Generated/Districts";
             if (AssetDatabase.IsValidFolder(districtFolder))
@@ -73,7 +75,7 @@ namespace MetroPolice.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[METRO POLICE] FBX import complete. City, officer and available district prefabs were created.");
+            Debug.Log("[METRO POLICE] FBX import complete. City, officer, civilian and available district prefabs were created.");
         }
 
         private static void CreatePrefab(string modelPath, string prefabPath, bool addStaticMeshColliders)
