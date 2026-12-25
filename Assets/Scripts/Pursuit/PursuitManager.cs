@@ -112,7 +112,12 @@ namespace MetroPolice.Pursuit
                     Notify("Suspect vehicle reacquired. Visual contact restored.");
                 lastKnownTargetPosition = targetVehicle.position;
                 TargetLastSeen?.Invoke(lastKnownTargetPosition);
-                estimatedTargetSpeed = (targetVehicle.position - lastTargetPosition).magnitude / deltaTime;
+                float measuredSpeed = targetBody != null
+                    ? targetBody.linearVelocity.magnitude
+                    : (targetVehicle.position - lastTargetPosition).magnitude / deltaTime;
+                // Smooth physics-step jitter before using speed as a risk input.
+                estimatedTargetSpeed = Mathf.Lerp(estimatedTargetSpeed, measuredSpeed,
+                    1f - Mathf.Exp(-5f * deltaTime));
                 lastTargetPosition = targetVehicle.position;
                 visualContactLostFor = 0f;
                 SetVisualContact(true);
@@ -130,7 +135,7 @@ namespace MetroPolice.Pursuit
             }
 
             float distance = Vector3.Distance(playerVehicle.position, lastKnownTargetPosition);
-            float rigidbodySpeed = visibleNow && targetBody != null ? targetBody.velocity.magnitude : 0f;
+            float rigidbodySpeed = visibleNow && targetBody != null ? targetBody.linearVelocity.magnitude : 0f;
             float speed = Mathf.Max(rigidbodySpeed, estimatedTargetSpeed);
 
             PursuitRisk next = PursuitRisk.Low;
@@ -162,6 +167,7 @@ namespace MetroPolice.Pursuit
         {
             if (State != PursuitState.Active && State != PursuitState.TargetStopped) return;
             SetState(PursuitState.Terminated);
+            SetVisualContact(false);
             Notify("Pursuit terminated: " + (string.IsNullOrWhiteSpace(reason) ? "No reason entered." : reason));
         }
 
@@ -189,6 +195,9 @@ namespace MetroPolice.Pursuit
 
             int count = Physics.RaycastNonAlloc(origin, offset / distance, visibilityHits,
                 distance, ~0, QueryTriggerInteraction.Ignore);
+            // A full buffer means hit ordering may have omitted a nearer blocker.
+            // Fail closed rather than incorrectly claiming visual contact.
+            if (count >= visibilityHits.Length) return false;
             float nearest = float.PositiveInfinity;
             Transform nearestTransform = null;
             for (int i = 0; i < count; i++)
