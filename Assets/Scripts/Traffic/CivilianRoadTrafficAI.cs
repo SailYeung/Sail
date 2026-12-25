@@ -207,7 +207,8 @@ namespace MetroPolice.Traffic
 
             GameObject approach = new GameObject("YieldApproach");
             approach.transform.SetParent(emergencyYieldRoot, false);
-            approach.transform.position = body.position + forward * 3f;
+            float approachDistance = safeLateralOffset >= 0.5f ? 3f : 1f;
+            approach.transform.position = body.position + forward * approachDistance;
             GameObject shoulder = new GameObject("YieldShoulder");
             shoulder.transform.SetParent(emergencyYieldRoot, false);
             shoulder.transform.position = pullOver;
@@ -249,7 +250,11 @@ namespace MetroPolice.Traffic
                 if (hit.bounds.max.y < body.position.y - 0.1f) continue;
                 rejoinBlocked = true;
             }
-            if (rejoinBlocked) return;
+            if (rejoinBlocked)
+            {
+                emergencyYieldReleaseTime = Time.time + 0.5f;
+                return;
+            }
 
             waypointIndex = nearestIndex;
             loopRoute = preEmergencyYieldLoopRoute;
