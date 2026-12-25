@@ -49,7 +49,7 @@ The generated officer remains an anatomical proportion proxy, not a realistic fi
 For the OnePlus 13 target, keep a high-detail source mesh and bake detail to normal maps; ship optimized game meshes, texture atlases and LODs. Prefer baked lighting and carefully budgeted real-time shadows rather than using desktop-quality settings everywhere.
 
 ## Rigged officer proxy
-The generator now exports `Generated/Officer_Rigged_Proxy.glb` with a first-pass deform armature and Unity-oriented humanoid bone names (Hips, Spine, Chest, Neck, Head, UpperArm, LowerArm, Hand, UpperLeg, LowerLeg and Foot, left/right). Vertex weights are assigned to the nearest bone segment. This is a technical rigging proxy for pipeline validation, not production skinning: expect to refine joint deformation, add fingers/toes, facial rigging, correct Unity Avatar mapping and author animation clips before gameplay use.
+The generator exports `Generated/Officer_Proxy.glb` and FBX with a first-pass deform armature and Unity-oriented humanoid bone names (Hips, Spine, Chest, Neck, Head, UpperArm, LowerArm, Hand, UpperLeg, LowerLeg and Foot, left/right). Skinning now uses nearest-segment weights with a conservative two-bone blend only between directly connected parent/child bones inside a narrow joint envelope. This should soften some elbow, shoulder, wrist, hip and knee transitions while keeping most separate equipment and proxy parts rigid. It remains a technical rigging proxy, not production skinning: inspect deformation, correct Unity Avatar mapping, add production hands/feet/facial rigging and author final animation clips before gameplay use.
 
 
 ### Hand and face proxy controls
