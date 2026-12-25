@@ -7,7 +7,7 @@
 - [x] Add optional dispatch lifecycle (accept, decline, resolve).
 - [x] Restore generated Blender city/character asset pack during cloud builds.
 - [x] Run Godot headless editor import and headless scene startup successfully.
-- [ ] Produce and verify installable Android ARM64 APK (cloud build is being repaired).
+- [x] Produce and verify installable Android ARM64 debug APK in GitHub Actions; APK ZIP integrity passed.
 
 ## Phase 1 — Playable patrol loop
 - [x] Third-person player controller and virtual joystick prototype.
@@ -49,8 +49,8 @@
 - [ ] Validate rigging, skin weights, locomotion, arrest and vehicle entry/exit animations.
 - [ ] Replace sedan blockout with production police vehicle model, doors, trunk, lights and equipment.
 - [ ] Add production audio, siren patterns, radio and environmental sound.
-- [ ] Run Android ARM64 APK export and APK integrity verification.
-- [ ] Install and smoke-test on OnePlus 13.
+- [x] Run Android ARM64 APK export and APK integrity verification.
+- [ ] Install and smoke-test on OnePlus 13 (requires physical-device test).
 - [ ] Profile sustained frame rate, thermal behavior, memory and battery use on device.
 
 ## Status rules
