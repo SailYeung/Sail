@@ -161,6 +161,15 @@ namespace MetroPolice.Traffic
             return true;
         }
 
+        public void CancelRecoveryTransport()
+        {
+            if (!beingRecovered) return;
+            beingRecovered = false;
+            routeFinished = false;
+            currentSpeed = 0f;
+            if (body != null) body.isKinematic = false;
+        }
+
         public void CompleteRecoveryTransport()
         {
             beingRecovered = false;
@@ -194,6 +203,7 @@ namespace MetroPolice.Traffic
 
         private void FixedUpdate()
         {
+            if (beingRecovered) return;
             if (routeFinished)
             {
                 currentSpeed = 0f;
