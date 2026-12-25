@@ -150,14 +150,19 @@ namespace MetroPolice.EditorTools
 
         private static void BuildAndroidPlayer()
         {
-            string[] scenes = EditorBuildSettings.scenes
-                .Where(scene => scene.enabled && File.Exists(scene.path))
-                .Select(scene => scene.path)
-                .ToArray();
+            var requiredScenes = new List<string>
+            {
+                "Assets/Scenes/MetroPolice_Prototype.unity"
+            };
+            for (int x = 0; x < 3; x++)
+            for (int z = 0; z < 3; z++)
+                requiredScenes.Add("Assets/Scenes/World/District_" + x + "_" + z + ".unity");
 
-            if (scenes.Length != 10)
-                throw new InvalidOperationException("Expected exactly 10 enabled build scenes (prototype + 9 districts), found " + scenes.Length + ".");
+            foreach (string scene in requiredScenes)
+                if (!File.Exists(scene))
+                    throw new FileNotFoundException("Required Android build scene is missing.", scene);
 
+            string[] scenes = requiredScenes.ToArray();
             string output = Path.GetFullPath(ApkPath);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
 
