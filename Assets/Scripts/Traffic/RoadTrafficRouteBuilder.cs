@@ -148,7 +148,7 @@ namespace MetroPolice.Traffic
 
                 laneData = point.AddComponent<RoadLaneWaypointData>();
                 laneData.Configure(roadWidth, laneCount, laneIndex, oneWay,
-                    isIntersection, isMerge, turnDirection);
+                    isIntersection, isMerge, turnDirection, path[i]);
                 float offset = isIntersection ? 0f : laneData.GetLaneOffset(laneIndex);
                 point.transform.position = position + right * offset + Vector3.up * roadHeightOffset;
                 output.Add(point.transform);
