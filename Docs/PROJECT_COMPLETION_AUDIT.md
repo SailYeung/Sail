@@ -208,3 +208,10 @@ Run **METRO POLICE / Build Graybox Prototype Scene**, then **METRO POLICE / Vali
 - The station waypoint and route are displayed through the existing top-right minimap. The HUD reports when no open road route is available and clears its station waypoint after unloading/booking.
 - The prototype scene builder binds the existing minimap to the transport HUD, and the scene validator checks this reference.
 - Validation status: code and serialized builder wiring committed; Unity scene generation, minimap rendering and route-following remain untested.
+
+
+## Civilian traffic speed variation
+
+- `RoadTrafficSpawner` now assigns a bounded randomized cruise speed to each newly spawned civilian sedan (default range 8.5–13 m/s), rather than every NPC using an identical cruise speed.
+- Existing vehicle-following gap logic, traffic signal stops, road-closure routing, police pull-over response and obstacle braking remain in place.
+- This improves basic traffic flow variation only; it is not lane changing, overtaking, merging or a complete traffic model.
