@@ -177,7 +177,6 @@ namespace MetroPolice.Traffic
             if (beingRecovered || body == null) return false;
             beingRecovered = true;
             currentSpeed = 0f;
-            stoppedForPolice = false;
             stoppedForSignal = false;
             pullingOverForPolice = false;
             body.linearVelocity = Vector3.zero;
@@ -190,9 +189,14 @@ namespace MetroPolice.Traffic
         {
             if (!beingRecovered) return;
             beingRecovered = false;
-            routeFinished = disabledForRecovery;
             currentSpeed = 0f;
             if (body != null) body.isKinematic = false;
+            if (stoppedForPolice && preStopWaypoints.Count >= 2)
+            {
+                ResumeFromPoliceTrafficStop();
+                return;
+            }
+            routeFinished = disabledForRecovery;
         }
 
         public void CompleteRecoveryTransport()
