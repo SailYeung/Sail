@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -47,6 +48,7 @@ namespace MetroPolice.EditorTools
             MetroPoliceCharacterAssetPipeline.BuildAll();
             MetroPoliceDistrictSceneBuilder.BuildDistrictScenes();
             MetroPolicePrototypeSceneBuilder.BuildScene();
+            EnsurePrototypeIsStartupScene();
             MetroPolicePrototypeSceneValidator.ValidateActiveScene();
             MetroPoliceCharacterAssetPipeline.ValidateCharacters();
             MetroPoliceCharacterAssetPipeline.ValidateAnimationClips();
@@ -54,6 +56,34 @@ namespace MetroPolice.EditorTools
             MetroPoliceDistrictSceneBuilder.ValidateDistrictSceneSetup();
 
             Debug.Log("[METRO POLICE] First playable world build sequence finished. Review all validation errors and warnings, then enter Play Mode for movement, suspect, backup, vehicle and traffic integration tests.");
+        }
+
+        private static void EnsurePrototypeIsStartupScene()
+        {
+            const string prototypePath = "Assets/Scenes/MetroPolice_Prototype.unity";
+            var ordered = new List<EditorBuildSettingsScene>();
+            bool foundPrototype = false;
+            foreach (var scene in EditorBuildSettings.scenes)
+            {
+                if (scene.path == prototypePath)
+                {
+                    ordered.Insert(0, new EditorBuildSettingsScene(prototypePath, true));
+                    foundPrototype = true;
+                }
+                else
+                {
+                    ordered.Add(scene);
+                }
+            }
+
+            if (!foundPrototype)
+            {
+                Debug.LogError("[METRO POLICE] Prototype scene is missing from Build Settings; Android startup cannot be guaranteed.");
+                return;
+            }
+
+            EditorBuildSettings.scenes = ordered.ToArray();
+            Debug.Log("[METRO POLICE] Startup scene order verified: MetroPolice_Prototype is first; district scenes remain available for additive loading.");
         }
     }
 }
