@@ -290,12 +290,12 @@ namespace MetroPolice.Traffic
                 case Stage.EastWestYellow:
                     ew = TrafficSignalPhase.Yellow; break;
                 case Stage.EmergencyClearNorthSouth:
-                    ns = TrafficSignalPhase.Yellow;
                     if (emergencyClearingLeftArrow) nsLeft = TrafficSignalPhase.Yellow;
+                    else ns = TrafficSignalPhase.Yellow;
                     break;
                 case Stage.EmergencyClearEastWest:
-                    ew = TrafficSignalPhase.Yellow;
                     if (emergencyClearingLeftArrow) ewLeft = TrafficSignalPhase.Yellow;
+                    else ew = TrafficSignalPhase.Yellow;
                     break;
                 case Stage.EmergencyNorthSouthGreen:
                     ns = TrafficSignalPhase.Green; break;
