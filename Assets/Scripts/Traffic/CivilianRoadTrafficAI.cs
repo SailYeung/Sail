@@ -605,7 +605,7 @@ namespace MetroPolice.Traffic
 
                 // First vehicle to the merge has priority. A vehicle already
                 // occupying the merge mouth also has priority over an entrant.
-                if (otherDistance < 8f || otherDistance < ownDistance - 2f ||
+                if (otherDistance < ownDistance - 2f ||
                     (Mathf.Abs(otherDistance - ownDistance) <= 2f &&
                      other.GetInstanceID() < GetInstanceID()))
                 {
