@@ -167,11 +167,16 @@ namespace MetroPolice.Dispatch
 
         private static GameObject CreateIncidentSuspect(Vector3 position, string incidentId)
         {
-            GameObject suspect = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            suspect.name = "Callout Suspect " + incidentId;
-            suspect.transform.position = position + new Vector3(2f, 1f, 2f);
-            suspect.transform.localScale = new Vector3(0.48f, 0.95f, 0.48f);
-            Renderer renderer = suspect.GetComponent<Renderer>();
+            GameObject suspect = new GameObject("Callout Suspect " + incidentId);
+            suspect.transform.position = position + new Vector3(2f, 0f, 2f);
+            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            visual.name = "Suspect Visual";
+            visual.transform.SetParent(suspect.transform, false);
+            visual.transform.localPosition = Vector3.up;
+            visual.transform.localScale = new Vector3(0.48f, 0.95f, 0.48f);
+            Collider visualCollider = visual.GetComponent<Collider>();
+            if (visualCollider != null) Destroy(visualCollider);
+            Renderer renderer = visual.GetComponent<Renderer>();
             if (renderer != null)
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Lit");
