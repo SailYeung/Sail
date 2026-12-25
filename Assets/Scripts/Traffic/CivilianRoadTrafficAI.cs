@@ -43,6 +43,19 @@ namespace MetroPolice.Traffic
         private readonly List<Transform> preDetourWaypoints = new List<Transform>();
         private bool preDetourLoopRoute;
 
+        [Header("Police traffic-stop response")]
+        [SerializeField, Range(0f, 1f)] private float policeComplianceChance = 0.9f;
+        [SerializeField, Min(2f)] private float pullOverForwardDistance = 10f;
+        [SerializeField, Min(1f)] private float pullOverLateralDistance = 3.2f;
+        [SerializeField, Min(0.5f)] private float pullOverReachDistance = 2f;
+        private readonly List<Transform> preStopWaypoints = new List<Transform>();
+        private int preStopWaypointIndex;
+        private bool preStopLoopRoute;
+        private Transform policePullOverRoot;
+        private bool pullingOverForPolice;
+        private bool stoppedForPolice;
+        private bool hasReceivedPoliceSignal;
+
         [Header("Vehicle following")]
         [SerializeField, Min(1f)] private float minimumFollowingGap = 5f;
         [SerializeField, Min(0.2f)] private float timeHeadway = 1.25f;
@@ -53,6 +66,66 @@ namespace MetroPolice.Traffic
 
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
+        public bool IsPulledOverForPolice => stoppedForPolice;
+
+        public void ReceivePoliceSignal(bool emergencyLightsOn, bool sirenOn)
+        {
+            if ((!emergencyLightsOn && !sirenOn) || hasReceivedPoliceSignal ||
+                pullingOverForPolice || stoppedForPolice || routeFinished ||
+                waypoints == null || waypoints.Count < 2) return;
+
+            hasReceivedPoliceSignal = true;
+            if (Random.value > policeComplianceChance)
+            {
+                hasReceivedPoliceSignal = false;
+                return;
+            }
+
+            Vector3 forward = body != null ? body.rotation * Vector3.forward : transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.01f) return;
+            forward.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+            Vector3 pullOver = body.position + forward * pullOverForwardDistance +
+                right * pullOverLateralDistance;
+
+            preStopWaypoints.Clear();
+            preStopWaypoints.AddRange(waypoints);
+            preStopWaypointIndex = waypointIndex;
+            preStopLoopRoute = loopRoute;
+
+            if (policePullOverRoot != null) Destroy(policePullOverRoot.gameObject);
+            policePullOverRoot = new GameObject("Police_Traffic_Stop_Route").transform;
+            GameObject approach = new GameObject("PullOverApproach");
+            approach.transform.SetParent(policePullOverRoot, false);
+            approach.transform.position = body.position + forward * 5f;
+            GameObject shoulder = new GameObject("PullOverPosition");
+            shoulder.transform.SetParent(policePullOverRoot, false);
+            shoulder.transform.position = pullOver;
+
+            SetRoute(new Transform[] { approach.transform, shoulder.transform }, false);
+            pullingOverForPolice = true;
+        }
+
+        public void ResumeFromPoliceTrafficStop()
+        {
+            if (!stoppedForPolice || preStopWaypoints.Count < 2) return;
+            waypoints.Clear();
+            waypoints.AddRange(preStopWaypoints);
+            waypointIndex = Mathf.Clamp(preStopWaypointIndex, 0, waypoints.Count - 1);
+            loopRoute = preStopLoopRoute;
+            routeFinished = false;
+            currentSpeed = 0f;
+            stoppedForPolice = false;
+            pullingOverForPolice = false;
+            hasReceivedPoliceSignal = false;
+            preStopWaypoints.Clear();
+            if (policePullOverRoot != null)
+            {
+                Destroy(policePullOverRoot.gameObject);
+                policePullOverRoot = null;
+            }
+        }
 
         public void SetRoadGraph(RoadNavigationGraph graph)
         {
@@ -83,7 +156,7 @@ namespace MetroPolice.Traffic
             {
                 currentSpeed = 0f;
                 detouringAroundClosure = false;
-                SetBrakeLights(false);
+                SetBrakeLights(stoppedForPolice);
                 return;
             }
             if (waypoints == null || waypoints.Count == 0) return;
@@ -135,6 +208,14 @@ namespace MetroPolice.Traffic
                 if (!loopRoute)
                 {
                     currentSpeed = 0f;
+                    if (pullingOverForPolice)
+                    {
+                        pullingOverForPolice = false;
+                        stoppedForPolice = true;
+                        routeFinished = true;
+                        SetBrakeLights(true);
+                        return;
+                    }
                     if (detouringAroundClosure && RestoreOriginalRouteAfterDetour()) return;
                     routeFinished = true;
                     return;
