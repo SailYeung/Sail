@@ -27,6 +27,7 @@ namespace MetroPolice.EditorTools
             bool importedCity = CreateGroundAndStreet();
             var roadGraph = CreateRoadNavigationGraph();
             var player = CreatePlayer(importedCity);
+            CreatePedestrianPopulation(player);
             var cameraRig = CreateCamera(player.transform);
             CreateMobileUi(player, cameraRig, roadGraph);
 
@@ -35,12 +36,43 @@ namespace MetroPolice.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[]
+            var buildScenes = new System.Collections.Generic.List<EditorBuildSettingsScene>();
+            bool prototypeSceneAdded = false;
+            foreach (var buildScene in EditorBuildSettings.scenes)
             {
-                new EditorBuildSettingsScene(ScenePath, true)
-            };
+                if (buildScene.path == ScenePath)
+                {
+                    buildScenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+                    prototypeSceneAdded = true;
+                }
+                else
+                {
+                    buildScenes.Add(buildScene);
+                }
+            }
+            if (!prototypeSceneAdded)
+                buildScenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = buildScenes.ToArray();
             Selection.activeGameObject = player;
             Debug.Log("[METRO POLICE] Graybox prototype scene created at " + ScenePath);
+        }
+
+        private static void CreatePedestrianPopulation(GameObject player)
+        {
+            const string civilianPrefabPath = "Assets/Generated/Prefabs/Civilian_Proxy.prefab";
+            var civilianPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(civilianPrefabPath);
+            if (civilianPrefab == null)
+            {
+                Debug.LogWarning("[METRO POLICE] Civilian prefab not found. Pedestrian population is disabled until generated assets are imported.");
+                return;
+            }
+
+            var population = new GameObject("PedestrianPopulation");
+            var spawner = population.AddComponent<MetroPolice.Characters.PedestrianPopulationSpawner>();
+            var serialized = new SerializedObject(spawner);
+            serialized.FindProperty("player").objectReferenceValue = player.transform;
+            serialized.FindProperty("civilianPrefab").objectReferenceValue = civilianPrefab;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static MetroPolice.Navigation.RoadNavigationGraph CreateRoadNavigationGraph()
