@@ -26,6 +26,8 @@ namespace MetroPolice.Characters
         [SerializeField] private string detainedParameter = "Detained";
         [SerializeField] private string escortedParameter = "Escorted";
         [SerializeField] private string fleeingParameter = "Fleeing";
+        [SerializeField] private string seatedParameter = "Seated";
+        [SerializeField] private string turningParameter = "Turning";
         [SerializeField, Min(0.1f)] private float maximumMoveSpeed = 5.5f;
         [SerializeField, Min(0f)] private float animationDampTime = 0.12f;
 
@@ -36,6 +38,8 @@ namespace MetroPolice.Characters
         private int detainedHash;
         private int escortedHash;
         private int fleeingHash;
+        private int seatedHash;
+        private int turningHash;
         private bool hasSpeed;
         private bool hasGrounded;
         private bool hasHandsUp;
@@ -43,6 +47,8 @@ namespace MetroPolice.Characters
         private bool hasDetained;
         private bool hasEscorted;
         private bool hasFleeing;
+        private bool hasSeated;
+        private bool hasTurning;
         private SuspectState suspectState;
 
         private void Awake()
@@ -60,6 +66,8 @@ namespace MetroPolice.Characters
             detainedHash = Animator.StringToHash(detainedParameter);
             escortedHash = Animator.StringToHash(escortedParameter);
             fleeingHash = Animator.StringToHash(fleeingParameter);
+            seatedHash = Animator.StringToHash(seatedParameter);
+            turningHash = Animator.StringToHash(turningParameter);
             CacheParameters();
 
             if (suspect != null) suspectState = suspect.State;
@@ -95,6 +103,16 @@ namespace MetroPolice.Characters
                 animator.SetBool(groundedHash, characterController.isGrounded);
 
             ApplySuspectState();
+        }
+
+        public void SetSeated(bool seated)
+        {
+            SetBool(hasSeated, seatedHash, seated);
+        }
+
+        public void SetTurning(bool turning)
+        {
+            SetBool(hasTurning, turningHash, turning);
         }
 
         private void OnSuspectStateChanged(SuspectState next)
@@ -133,6 +151,8 @@ namespace MetroPolice.Characters
                 else if (parameter.nameHash == detainedHash && parameter.type == AnimatorControllerParameterType.Bool) hasDetained = true;
                 else if (parameter.nameHash == escortedHash && parameter.type == AnimatorControllerParameterType.Bool) hasEscorted = true;
                 else if (parameter.nameHash == fleeingHash && parameter.type == AnimatorControllerParameterType.Bool) hasFleeing = true;
+                else if (parameter.nameHash == seatedHash && parameter.type == AnimatorControllerParameterType.Bool) hasSeated = true;
+                else if (parameter.nameHash == turningHash && parameter.type == AnimatorControllerParameterType.Bool) hasTurning = true;
             }
         }
     }
