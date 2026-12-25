@@ -30,6 +30,7 @@ namespace MetroPolice.EditorTools
             CreatePedestrianPopulation(player);
             var cameraRig = CreateCamera(player.transform);
             CreateMobileUi(player, cameraRig, roadGraph);
+            CreateCivilianTraffic(roadGraph);
 
             var spawn = new GameObject("PlayerSpawn");
             spawn.transform.position = player.transform.position;
@@ -73,6 +74,98 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("player").objectReferenceValue = player.transform;
             serialized.FindProperty("civilianPrefab").objectReferenceValue = civilianPrefab;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CreateCivilianTraffic(MetroPolice.Navigation.RoadNavigationGraph roadGraph)
+        {
+            if (roadGraph == null)
+            {
+                Debug.LogWarning("[METRO POLICE] Road graph unavailable. Civilian road traffic was not created.");
+                return;
+            }
+
+            EnsureFolder("Assets/Generated");
+            EnsureFolder("Assets/Generated/Prefabs");
+            const string prefabPath = "Assets/Generated/Prefabs/Civilian_Sedan_Proxy.prefab";
+            GameObject template = new GameObject("Civilian_Sedan_Proxy");
+            template.SetActive(false);
+
+            var body = template.AddComponent<Rigidbody>();
+            body.mass = 1450f;
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            var chassis = template.AddComponent<BoxCollider>();
+            chassis.center = new Vector3(0f, 0.72f, 0f);
+            chassis.size = new Vector3(1.9f, 0.9f, 4.35f);
+
+            CreateTrafficVehiclePart(template.transform, "SedanBody",
+                new Vector3(0f, 0.72f, 0f), new Vector3(1.9f, 0.72f, 4.35f),
+                new Color(0.18f, 0.28f, 0.42f));
+            CreateTrafficVehiclePart(template.transform, "SedanCabin",
+                new Vector3(0f, 1.28f, -0.22f), new Vector3(1.62f, 0.72f, 2.05f),
+                new Color(0.07f, 0.12f, 0.16f));
+            CreateTrafficVehiclePart(template.transform, "FrontBumper",
+                new Vector3(0f, 0.42f, 2.18f), new Vector3(1.92f, 0.2f, 0.16f),
+                new Color(0.08f, 0.08f, 0.09f));
+            CreateTrafficVehiclePart(template.transform, "RearBumper",
+                new Vector3(0f, 0.42f, -2.18f), new Vector3(1.92f, 0.2f, 0.16f),
+                new Color(0.08f, 0.08f, 0.09f));
+
+            for (int side = -1; side <= 1; side += 2)
+            for (int axle = -1; axle <= 1; axle += 2)
+            {
+                var wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                wheel.name = "CivilianWheel";
+                wheel.transform.SetParent(template.transform, false);
+                wheel.transform.localPosition = new Vector3(side * 0.96f, 0.38f, axle * 1.42f);
+                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                wheel.transform.localScale = new Vector3(0.56f, 0.16f, 0.56f);
+                Object.DestroyImmediate(wheel.GetComponent<Collider>());
+                wheel.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.055f, 0.055f, 0.06f));
+            }
+
+            var trafficAI = template.AddComponent<MetroPolice.Traffic.CivilianRoadTrafficAI>();
+            trafficAI.enabled = true;
+            var savedPrefab = PrefabUtility.SaveAsPrefabAsset(template, prefabPath);
+            Object.DestroyImmediate(template);
+            if (savedPrefab == null)
+            {
+                Debug.LogError("[METRO POLICE] Failed to create civilian sedan proxy prefab.");
+                return;
+            }
+
+            var routeObject = new GameObject("CivilianTrafficRouteBuilder");
+            var routeBuilder = routeObject.AddComponent<MetroPolice.Traffic.RoadTrafficRouteBuilder>();
+            var routeSerialized = new SerializedObject(routeBuilder);
+            routeSerialized.FindProperty("roadGraph").objectReferenceValue = roadGraph;
+            routeSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var spawnerObject = new GameObject("CivilianRoadTraffic");
+            var spawner = spawnerObject.AddComponent<MetroPolice.Traffic.RoadTrafficSpawner>();
+            var spawnerSerialized = new SerializedObject(spawner);
+            spawnerSerialized.FindProperty("routeBuilder").objectReferenceValue = routeBuilder;
+            spawnerSerialized.FindProperty("vehiclePrefab").objectReferenceValue =
+                savedPrefab.GetComponent<MetroPolice.Traffic.CivilianRoadTrafficAI>();
+            spawnerSerialized.FindProperty("roadGraph").objectReferenceValue = roadGraph;
+            spawnerSerialized.FindProperty("initialVehicleCount").intValue = 10;
+            spawnerSerialized.FindProperty("maximumActiveVehicles").intValue = 16;
+            spawnerSerialized.FindProperty("spawnInterval").floatValue = 5f;
+            spawnerSerialized.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("[METRO POLICE] Bounded civilian road traffic spawner configured (10 initial, 16 maximum).");
+        }
+
+        private static GameObject CreateTrafficVehiclePart(Transform parent, string name,
+            Vector3 localPosition, Vector3 localScale, Color color)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = localScale;
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.GetComponent<Renderer>().sharedMaterial = CreateMaterial(color);
+            return part;
         }
 
         private static MetroPolice.Navigation.RoadNavigationGraph CreateRoadNavigationGraph()
