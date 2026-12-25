@@ -75,25 +75,39 @@ namespace MetroPolice.EditorTools
             AddActionState(machine, locomotion, "Fleeing", fleeing, "Fleeing");
             AddActionState(machine, locomotion, "HandsUp", handsUp, "HandsUp");
 
-            var prefabPath = "Assets/Generated/Prefabs/Officer_Proxy.prefab";
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null)
+            AssignControllerToPrefab("Assets/Generated/Prefabs/Officer_Proxy.prefab", ModelPath, controller);
+
+            AssignControllerToPrefab("Assets/Generated/Prefabs/Civilian_Proxy.prefab",
+                "Assets/Generated/Civilian_Proxy.fbx", controller);
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[METRO POLICE] Officer prototype clips and Animator Controller created. Review the proxy deformations in Unity before production use.");
+        }
+
+        private static void AssignControllerToPrefab(string prefabPath, string modelPath,
+            RuntimeAnimatorController controller)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)
+                return;
+
+            var root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
             {
-                var root = PrefabUtility.LoadPrefabContents(prefabPath);
                 var animator = root.GetComponent<Animator>();
                 if (animator == null) animator = root.AddComponent<Animator>();
-                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(ModelPath))
+                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(modelPath))
                 {
                     if (asset is Avatar avatar) { animator.avatar = avatar; break; }
                 }
                 animator.applyRootMotion = false;
                 animator.runtimeAnimatorController = controller;
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally
+            {
                 PrefabUtility.UnloadPrefabContents(root);
             }
-
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            Debug.Log("[METRO POLICE] Officer prototype clips and Animator Controller created. Review the proxy deformations in Unity before production use.");
         }
 
         private static void AddActionState(AnimatorStateMachine machine, AnimatorState locomotion,
