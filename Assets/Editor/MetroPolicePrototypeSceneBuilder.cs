@@ -525,6 +525,14 @@ namespace MetroPolice.EditorTools
                 new Vector2(0.5f, 0.32f), new Vector2(570f, 30f), 15, TextAnchor.MiddleLeft);
             var action = CreateVehicleButton("TrafficStopActionButton", panel.transform,
                 new Vector2(0.5f, 0.10f), new Vector2(250f, 58f), "MAKE CONTACT");
+            var warning = CreateVehicleButton("TrafficStopWarningButton", panel.transform,
+                new Vector2(0.125f, 0.10f), new Vector2(145f, 48f), "WARNING");
+            var citation = CreateVehicleButton("TrafficStopCitationButton", panel.transform,
+                new Vector2(0.375f, 0.10f), new Vector2(145f, 48f), "CITATION");
+            var investigation = CreateVehicleButton("TrafficStopInvestigationButton", panel.transform,
+                new Vector2(0.625f, 0.10f), new Vector2(145f, 48f), "INVESTIGATE");
+            var noAction = CreateVehicleButton("TrafficStopNoActionButton", panel.transform,
+                new Vector2(0.875f, 0.10f), new Vector2(145f, 48f), "NO ACTION");
 
             var manager = canvas.gameObject.AddComponent<MetroPolice.Traffic.TrafficStopSessionManager>();
             var serialized = new SerializedObject(manager);
@@ -535,6 +543,10 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("status").objectReferenceValue = status;
             serialized.FindProperty("actionButton").objectReferenceValue =
                 action.GetComponent<MobileActionButton>();
+            serialized.FindProperty("warningButton").objectReferenceValue = warning.GetComponent<MobileActionButton>();
+            serialized.FindProperty("citationButton").objectReferenceValue = citation.GetComponent<MobileActionButton>();
+            serialized.FindProperty("investigationButton").objectReferenceValue = investigation.GetComponent<MobileActionButton>();
+            serialized.FindProperty("noActionButton").objectReferenceValue = noAction.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
         }
