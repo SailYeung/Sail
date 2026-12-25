@@ -69,6 +69,7 @@ scene_validator = read("Assets/Editor/MetroPolicePrototypeSceneValidator.cs")
 police_emitter = read("Assets/Scripts/Traffic/PoliceSignalEmitter.cs")
 pursuit_manager = read("Assets/Scripts/Pursuit/PursuitManager.cs")
 road_closure = read("Assets/Scripts/Traffic/RoadClosureBarrier.cs")
+tow_manager = read("Assets/Scripts/Towing/TowServiceManager.cs")
 
 contracts = {
     "signal controller exposes active movement state":
@@ -128,6 +129,12 @@ contracts = {
     "road closure activation and removal update topology revision":
         "Active.Add(this);" in road_closure and
         "Active.Remove(this)" in road_closure,
+    "tow recovery aborts safely after prolonged obstruction":
+        "towBlockedDuration += Time.deltaTime;" in tow_manager and
+        "maximumBlockedWait" in tow_manager and
+        "Recovery cancelled safely." in tow_manager,
+    "tow movement tolerates destroyed service vehicle":
+        "if (towTruck == null) break;" in tow_manager,
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
