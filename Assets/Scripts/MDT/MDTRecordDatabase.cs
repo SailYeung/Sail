@@ -11,6 +11,18 @@ namespace MetroPolice.MDT
         [SerializeField] private List<CivilianDriverProfile> records = new List<CivilianDriverProfile>();
         public IReadOnlyList<CivilianDriverProfile> Records => records;
 
+        public void RefreshFromScene()
+        {
+            records.RemoveAll(record => record == null);
+            CivilianDriverProfile[] sceneRecords =
+                FindObjectsByType<CivilianDriverProfile>(FindObjectsSortMode.None);
+            for (int i = 0; i < sceneRecords.Length; i++)
+            {
+                CivilianDriverProfile record = sceneRecords[i];
+                if (record != null && !records.Contains(record)) records.Add(record);
+            }
+        }
+
         public CivilianDriverProfile FindByPlate(string plate)
         {
             if (string.IsNullOrWhiteSpace(plate)) return null;
