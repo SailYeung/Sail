@@ -164,6 +164,7 @@ namespace MetroPolice.EditorTools
             {
                 CheckReference(detaineeTransportHud, "player", ref errors);
                 CheckReference(detaineeTransportHud, "roadGraph", ref errors);
+                CheckReference(detaineeTransportHud, "minimap", ref errors);
             }
             if (roadblockHud != null) CheckReference(roadblockHud, "player", ref errors);
             if (vehicleInput != null)
