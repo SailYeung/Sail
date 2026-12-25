@@ -12,8 +12,9 @@ namespace MetroPolice.Traffic
 
     /// <summary>
     /// Runtime lane metadata attached to a generated traffic waypoint.
-    /// Lane index 0 is the inner lane on two-way roads; one-way roads use
-    /// lane indices from left to right relative to the travel direction.
+    /// Two-way roads use index 0 for the inner/left lane and index 1 for
+    /// the outer/right lane. One-way roads use index 0 for the rightmost lane,
+    /// with higher indices progressively farther left.
     /// </summary>
     public sealed class RoadLaneWaypointData : MonoBehaviour
     {
