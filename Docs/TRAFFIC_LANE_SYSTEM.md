@@ -27,11 +27,17 @@ The arrays use the same sorted order as `connections`. Two-way roads expose the 
 - the vehicle is not detouring around a closure or pulling over for police;
 - the lane-change cooldown has elapsed.
 
-The route transition is eased over distance rather than moving all waypoints in one frame. On two-way roads, passing is only allowed from the outer/right lane into the inner/left lane; it never passes onto the shoulder. On one-way roads, a vehicle may use the adjacent lane in either direction. Intersection waypoints are centred, and route generation selects an inner lane for left turns and an outer lane for right turns (reversed lane indices on one-way roads). `TrafficStopLine` can optionally be restricted to Left, Straight or Right, allowing a dedicated turn-movement stop line to ignore unrelated lanes. Assign a separate signal controller to that stop line when a dedicated movement signal is authored. The default remains one shared approach signal. Protected left-turn arrow phasing and automatic signal-head authoring are not yet implemented. Narrow roads and old graphs without lane metadata retain safe following/braking behaviour.
+The route transition is eased over distance rather than moving all waypoints in one frame. On two-way roads, passing is only allowed from the outer/right lane into the inner/left lane; it never passes onto the shoulder. On one-way roads, a vehicle may use the adjacent lane in either direction. Intersection waypoints are centred, and route generation selects an inner lane for left turns and an outer lane for right turns (reversed lane indices on one-way roads). `TrafficStopLine` can optionally be restricted to Left, Straight or Right, allowing a dedicated turn-movement stop line to ignore unrelated lanes. Assign a separate signal controller to that stop line when a dedicated movement signal is authored. `TrafficIntersectionController` now supports protected north-south and east-west left-arrow phases before each through phase; assign the arrow signal heads to the corresponding left-signal arrays and configure a dedicated left-turn stop line. A separate arrow-lamp renderer is available on `TrafficSignalController`. Automatic placement/wiring of signal heads is still a scene-authoring task. Yellow remains a caution phase: vehicles with insufficient stopping distance may clear the intersection.
 
-## Lane-reduction merges
+## Lane-reduction merges and junction right-of-way
 
 Road route waypoints are tagged when a road segment reduces its same-direction lane count. Vehicles approaching the same merge point use a first-arrival priority rule: the vehicle closer to the merge point proceeds, while the other reduces speed and yields. Equal-distance approaches use a stable instance-ID tie-break to prevent both vehicles waiting indefinitely. This is a basic gap-yielding merge, not a fully alternating zipper-merge reservation system.
+
+At unsignalized intersections, traffic AI compares vehicles approaching the same junction. The vehicle with the earlier arrival proceeds; close ties yield to traffic approaching from the right, and a left-turning vehicle yields to opposing straight-through traffic. Authored signal stop lines take precedence over this uncontrolled-intersection rule. This is a conservative prototype right-of-way model, not a full legal rules engine.
+
+## Emergency response and pursuit traffic
+
+When a patrol activates emergency lights or siren, nearby road traffic detects a same-direction patrol approaching from behind and moves toward the right shoulder. The traffic-stop command is separately sent to the nearest vehicle ahead of the patrol, rather than ordering every nearby vehicle to stop. Yielding vehicles restore their original route after the patrol passes. Drivers that refuse the targeted stop still use closure-aware road-graph escape routes; destination selection now scores route length, street connectivity and separation from the nearest patrol. Validate shoulder clearance, road width, and route restoration in Unity before tuning distances.
 
 ## Unity validation checklist
 
@@ -43,9 +49,13 @@ Road route waypoints are tagged when a road segment reduces its same-direction l
 6. Place another vehicle beside or ahead in the adjacent lane; confirm the passing vehicle brakes and waits.
 7. Confirm a two-way vehicle never passes from the inner/left lane to the outer/right lane, and never crosses into opposing traffic.
 8. Test left and right turns; verify lane metadata selects the correct approach lane and intersection waypoints remain centred.
-9. Configure a turn-specific stop line and verify only vehicles making that movement obey its signal.
-10. Create a two-lane-to-one-lane road transition with two vehicles; verify the first vehicle proceeds and the second yields without deadlocking.
-11. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
-12. Test road closures and police pull-over interactions; lane changing must not override either system.
+9. Configure north-south and east-west protected left-arrow signal groups, then verify only left-turn movements proceed during their arrow phases.
+10. Configure a turn-specific stop line and verify only vehicles making that movement obey its signal; verify yellow caution stopping distance.
+11. Create a two-lane-to-one-lane road transition with two vehicles; verify the first vehicle proceeds and the second yields without deadlocking.
+12. Test an unsignalized four-way intersection with vehicles arriving from different directions; verify right-side and opposing-straight yielding.
+13. Activate patrol lights/siren behind traffic; verify nearby cars move right, only the nearest vehicle ahead receives a traffic-stop command, and yielding cars resume their route after the patrol passes.
+14. Test a refused traffic stop; verify escape route avoids closures and prefers connected streets away from patrol.
+15. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
+16. Test road closures and police pull-over interactions; lane changing must not override either system.
 
-This is a first lane-aware traffic pass. It does not yet implement full lane connectivity through complex junctions, lane-specific turn arrows, zipper merging, dedicated passing lanes, or multi-vehicle negotiation.
+This remains a prototype traffic model. It does not yet implement full lane-to-lane connectivity through complex multi-leg junctions, alternating zipper-merge reservations, automatic signal-head placement, pedestrian crossing right-of-way, or physically simulated emergency pull-over manoeuvres.
