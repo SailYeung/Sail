@@ -30,7 +30,6 @@ namespace MetroPolice.Towing
         private Vector3 destination;
         private Vector3 departureTarget;
         private float stateTimer;
-        private bool requestInProgress;
 
         public TowServiceState State => state;
 
@@ -73,6 +72,11 @@ namespace MetroPolice.Towing
                     MoveTruck(departureTarget, truckDepartureSpeed);
                     if (FlatDistance(towTruck.transform.position, departureTarget) < 2f)
                     {
+                                    if (selectedVehicle != null)
+                        {
+                            selectedVehicle.CompleteRecoveryTransport();
+                            Destroy(selectedVehicle.gameObject, 0.1f);
+                        }
                         state = TowServiceState.Complete;
                         if (towTruck != null) Destroy(towTruck, 0.2f);
                         towTruck = null;
