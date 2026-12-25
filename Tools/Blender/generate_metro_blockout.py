@@ -476,21 +476,25 @@ def create_merged_static_export_object(objects, name):
     return merged, collection
 
 
-def export_merged_static(path, objects, name, file_format):
+def export_merged_static_formats(objects, name, glb_path, fbx_path):
+    # Build the expensive merged mesh once, then reuse it for both exporters.
     merged, collection = create_merged_static_export_object(objects, name)
     if merged is None:
         raise RuntimeError("No static geometry to export for " + name)
-    bpy.ops.object.select_all(action='DESELECT')
-    merged.select_set(True)
-    bpy.context.view_layer.objects.active = merged
-    if file_format == 'GLB':
-        bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True)
-    elif file_format == 'FBX':
-        export_fbx(path, [merged])
-    else:
-        raise ValueError("Unsupported merged export format: " + file_format)
-    bpy.data.objects.remove(merged, do_unlink=True)
-    bpy.data.collections.remove(collection)
+    try:
+        bpy.ops.object.select_all(action='DESELECT')
+        merged.select_set(True)
+        bpy.context.view_layer.objects.active = merged
+        bpy.ops.export_scene.gltf(filepath=glb_path, export_format='GLB', use_selection=True)
+        bpy.ops.object.select_all(action='DESELECT')
+        merged.select_set(True)
+        bpy.context.view_layer.objects.active = merged
+        export_fbx(fbx_path, [merged])
+    finally:
+        if merged.name in bpy.data.objects:
+            bpy.data.objects.remove(merged, do_unlink=True)
+        if collection.name in bpy.data.collections:
+            bpy.data.collections.remove(collection)
 
 
 def export_district_chunks():
@@ -508,8 +512,7 @@ def export_district_chunks():
             name = 'District_%d_%d' % (ix, iy)
             glb_path = os.path.join(chunk_dir, name + '.glb')
             fbx_path = os.path.join(chunk_dir, name + '.fbx')
-            export_merged_static(glb_path, selected, name, 'GLB')
-            export_merged_static(fbx_path, selected, name, 'FBX')
+            export_merged_static_formats(selected, name, glb_path, fbx_path)
             print('Exported %s (%d source objects)' % (name, len(selected)))
 
 def ellipsoid(name, loc, scale, material):
@@ -822,10 +825,9 @@ def export_selected(path, objects):
 clear_scene()
 build_city()
 city_objects=list(bpy.context.scene.objects)
-export_merged_static(os.path.join(OUT,"MetroCity_Blockout.glb"),
-    city_objects, "MetroCity_Blockout", "GLB")
-export_merged_static(os.path.join(OUT,"MetroCity_Blockout.fbx"),
-    city_objects, "MetroCity_Blockout", "FBX")
+export_merged_static_formats(city_objects, "MetroCity_Blockout",
+    os.path.join(OUT,"MetroCity_Blockout.glb"),
+    os.path.join(OUT,"MetroCity_Blockout.fbx"))
 export_district_chunks()
 # Keep city in blend, create and export separate officer proxy.
 officer=build_officer_proxy()
