@@ -114,7 +114,42 @@ namespace MetroPolice.EditorTools
             }
             if (graph != null) CheckReference(graph, "roadNetworkJson", ref errors);
             if (trafficSignalSeeder != null)
+            {
                 CheckReference(trafficSignalSeeder, "roadGraph", ref errors);
+                if (Application.isPlaying)
+                {
+                    Check(trafficSignalSeeder.LastBuildValidationPassed,
+                        "Generated traffic signal network passed runtime structure validation",
+                        ref errors);
+                    Check(trafficSignalSeeder.GeneratedIntersectionCount > 0,
+                        "Signalized intersections were generated (" +
+                        trafficSignalSeeder.GeneratedIntersectionCount + ")", ref errors);
+                    Check(trafficSignalSeeder.GeneratedSignalCount > 0,
+                        "Traffic signal heads were generated (" +
+                        trafficSignalSeeder.GeneratedSignalCount + ")", ref errors);
+                    Check(trafficSignalSeeder.GeneratedStopLineCount >=
+                        trafficSignalSeeder.GeneratedSignalCount,
+                        "Approach stop lines were generated (" +
+                        trafficSignalSeeder.GeneratedStopLineCount + ")", ref errors);
+
+                    var intersections = Object.FindObjectsByType<
+                        MetroPolice.Traffic.TrafficIntersectionController>(
+                        FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                    for (int i = 0; i < intersections.Length; i++)
+                    {
+                        Check(intersections[i].HasValidSignalGroups,
+                            "Intersection " + intersections[i].name +
+                            " has all four movement groups", ref errors);
+                        Check(!intersections[i].HasConflictingGreenMovements,
+                            "Intersection " + intersections[i].name +
+                            " has no conflicting green movements", ref errors);
+                    }
+                }
+                else
+                {
+                    Debug.Log("[METRO POLICE] Signal network runtime checks are deferred until Play Mode.");
+                }
+            }
             if (minimap != null)
             {
                 CheckReference(minimap, "player", ref errors);
