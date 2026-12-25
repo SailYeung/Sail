@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using MetroPolice.Pursuit;
 
 namespace MetroPolice.UI
 {
@@ -19,6 +20,7 @@ namespace MetroPolice.UI
         [SerializeField] private RectTransform playerMarker;
         [SerializeField] private RectTransform waypointMarker;
         [SerializeField] private MinimapRouteRenderer routeRenderer;
+        [SerializeField] private RectTransform pursuitMarker;
         [SerializeField, Range(0f, 0.2f)] private float markerEdgePadding = 0.08f;
 
         [Header("Map")]
@@ -42,6 +44,26 @@ namespace MetroPolice.UI
                 mapDisplay.texture = minimapCamera.targetTexture;
 
             if (routeRenderer != null) routeRenderer.SetCamera(minimapCamera);
+
+            if (pursuitMarker == null && mapDisplay != null)
+            {
+                GameObject markerObject = new GameObject("Pursuit_LastKnown_Marker",
+                    typeof(RectTransform), typeof(Image));
+                markerObject.transform.SetParent(mapDisplay.rectTransform, false);
+                pursuitMarker = markerObject.GetComponent<RectTransform>();
+                pursuitMarker.anchorMin = new Vector2(0.5f, 0.5f);
+                pursuitMarker.anchorMax = new Vector2(0.5f, 0.5f);
+                pursuitMarker.pivot = new Vector2(0.5f, 0.5f);
+                pursuitMarker.sizeDelta = new Vector2(13f, 13f);
+                pursuitMarkerImage = markerObject.GetComponent<Image>();
+                pursuitMarkerImage.color = new Color(1f, 0.22f, 0.12f, 1f);
+                pursuitMarkerImage.raycastTarget = false;
+            }
+            else if (pursuitMarker != null)
+            {
+                pursuitMarkerImage = pursuitMarker.GetComponent<Image>();
+            }
+            if (pursuitMarker != null) pursuitMarker.gameObject.SetActive(false);
 
             if (playerMarker != null)
                 playerMarker.gameObject.SetActive(showPlayerMarker);
@@ -73,6 +95,7 @@ namespace MetroPolice.UI
                     orientation == MapOrientation.NorthUp ? -player.eulerAngles.y : 0f);
             }
             UpdateWaypointMarker();
+            UpdatePursuitMarker();
         }
 
         public void SetPlayer(Transform target) { player = target; }
@@ -111,6 +134,9 @@ namespace MetroPolice.UI
         private Transform waypointTarget;
         private Vector3 waypointPosition;
         private bool hasWaypoint;
+        private Image pursuitMarkerImage;
+        private PursuitManager trackedPursuit;
+        private float nextPursuitSearchTime;
 
         private void UpdateWaypointMarker()
         {
@@ -139,6 +165,62 @@ namespace MetroPolice.UI
             Vector2 direction = new Vector2(viewport.x - 0.5f, viewport.y - 0.5f);
             if (direction.sqrMagnitude > 0.0001f)
                 waypointMarker.localEulerAngles = new Vector3(0f, 0f,
+                    Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
+        }
+
+        private void UpdatePursuitMarker()
+        {
+            if (pursuitMarker == null || mapDisplay == null || minimapCamera == null)
+                return;
+
+            if (trackedPursuit == null && Time.time >= nextPursuitSearchTime)
+            {
+                nextPursuitSearchTime = Time.time + 0.5f;
+                PursuitManager[] managers =
+                    FindObjectsByType<PursuitManager>(FindObjectsSortMode.None);
+                for (int i = 0; i < managers.Length; i++)
+                {
+                    if (managers[i] != null &&
+                        (managers[i].State == PursuitState.Active ||
+                         managers[i].State == PursuitState.TargetStopped))
+                    {
+                        trackedPursuit = managers[i];
+                        break;
+                    }
+                }
+            }
+
+            bool show = trackedPursuit != null &&
+                trackedPursuit.State == PursuitState.Active &&
+                !trackedPursuit.HasVisualContact;
+            if (!show)
+            {
+                pursuitMarker.gameObject.SetActive(false);
+                if (trackedPursuit != null &&
+                    trackedPursuit.State == PursuitState.Inactive)
+                    trackedPursuit = null;
+                return;
+            }
+
+            Vector3 viewport = minimapCamera.WorldToViewportPoint(
+                trackedPursuit.LastKnownTargetPosition);
+            if (viewport.z <= 0f)
+            {
+                pursuitMarker.gameObject.SetActive(false);
+                return;
+            }
+
+            pursuitMarker.gameObject.SetActive(true);
+            float pad = markerEdgePadding;
+            Vector2 clamped = new Vector2(Mathf.Clamp(viewport.x, pad, 1f - pad),
+                Mathf.Clamp(viewport.y, pad, 1f - pad));
+            Rect rect = mapDisplay.rectTransform.rect;
+            pursuitMarker.anchoredPosition = new Vector2(
+                (clamped.x - 0.5f) * rect.width, (clamped.y - 0.5f) * rect.height);
+
+            Vector2 direction = new Vector2(viewport.x - 0.5f, viewport.y - 0.5f);
+            if (direction.sqrMagnitude > 0.0001f)
+                pursuitMarker.localEulerAngles = new Vector3(0f, 0f,
                     Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
         }
 
