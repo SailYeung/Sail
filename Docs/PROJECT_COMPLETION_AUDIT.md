@@ -37,6 +37,7 @@ This audit distinguishes committed source code from assets and runtime work that
 - The road graph validator passed with 355 nodes and 708 directed edges. There are currently zero authored turn restrictions.
 - Draco compression was unavailable in the runner, but GLB export completed without compression. Unity import, visual quality, district seams and animation deformation remain unverified. See [BLENDER_ARTIFACT_VALIDATION.md](BLENDER_ARTIFACT_VALIDATION.md).
 - The officer is still a primitive-based rigged proportion proxy. The Blender source now applies conservative parent/child two-bone blending near joints and rejects unweighted, over-influenced or non-normalized vertices during generation. This is a skinning-pipeline improvement only; it is not a photorealistic finished human model, and deformation still requires Blender/Unity inspection.
+- The Blender CI pipeline now runs a generated-asset validator against GLB scene structure, district file count, officer skin attributes, joint-index bounds, normalized weights and the two-influence limit. The validator is source-committed; the new workflow run must complete successfully before this check is considered passed.
 - The city is still a greybox. It is not a detailed, finished open-world environment.
 
 ## Outstanding work before a playable Android build
