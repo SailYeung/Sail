@@ -1102,6 +1102,7 @@ namespace MetroPolice.EditorTools
                 new Vector3(0.32f, 1.18f, 0.82f));
             ParticleSystem particles = sprayRoot.gameObject.AddComponent<ParticleSystem>();
             var main = particles.main;
+            main.playOnAwake = false;
             main.loop = true;
             main.startLifetime = 0.55f;
             main.startSpeed = 5f;
