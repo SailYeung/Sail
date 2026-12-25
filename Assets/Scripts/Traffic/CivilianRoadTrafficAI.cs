@@ -383,12 +383,16 @@ namespace MetroPolice.Traffic
             float gapSpeed = lead.currentSpeed +
                 Mathf.Max(0f, nearestGap - minimumFollowingGap) / Mathf.Max(0.2f, timeHeadway);
             if (nearestGap < desiredGap) gapSpeed = Mathf.Min(gapSpeed, lead.currentSpeed);
-            return Mathf.Min(Mathf.Clamp(gapSpeed, 0f, cruiseSpeed), GetPoliceAwareSpeedLimit());
+            float desiredCruise = cruiseSpeed * (refusedPoliceStop ? refusalSpeedMultiplier : 1f);
+            return Mathf.Min(Mathf.Clamp(gapSpeed, 0f, desiredCruise), GetPoliceAwareSpeedLimit());
         }
 
         private float GetPoliceAwareSpeedLimit()
         {
-            float targetSpeed = cruiseSpeed;
+            float targetSpeed = cruiseSpeed * (refusedPoliceStop ? refusalSpeedMultiplier : 1f);
+            // A driver who has refused a lawful stop no longer yields to the
+            // patrol vehicle; the pursuit system tracks the resulting escalation.
+            if (refusedPoliceStop) return targetSpeed;
             Vector3 forward = body.rotation * Vector3.forward;
             Vector3 right = body.rotation * Vector3.right;
             IReadOnlyList<PoliceVehicleController> patrolVehicles =
