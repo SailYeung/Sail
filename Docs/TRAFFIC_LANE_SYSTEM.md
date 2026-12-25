@@ -21,12 +21,17 @@ The arrays use the same sorted order as `connections`. Two-way roads expose the 
 `CivilianRoadTrafficAI` may change to an adjacent lane only when:
 
 - the current route waypoint has valid metadata for at least two lanes in the same travel direction;
-- a slower same-direction lead vehicle is within the configured following gap;
-- an oriented overlap check confirms the adjacent lane's look-ahead space is clear;
-- the vehicle is not currently detouring around a closure or pulling over for police;
+- the vehicle has a slower same-direction lead vehicle within the configured following gap;
+- an oriented overlap check confirms the adjacent lane is clear beside and ahead;
+- the next 30m contain no tagged intersection, and the route's next segment has matching lane topology;
+- the vehicle is not detouring around a closure or pulling over for police;
 - the lane-change cooldown has elapsed.
 
-The AI shifts its remaining route waypoints to the adjacent lane and updates their lane metadata. It does not cross the centre line into opposing traffic. Narrow roads and old graphs without lane metadata retain safe following/braking behaviour.
+The route transition is eased over distance rather than moving all waypoints in one frame. On two-way roads, passing is only allowed from the outer/right lane into the inner/left lane; it never passes onto the shoulder. On one-way roads, a vehicle may use the adjacent lane in either direction. Intersection waypoints are centred, and route generation selects an inner lane for left turns and an outer lane for right turns (reversed lane indices on one-way roads). Narrow roads and old graphs without lane metadata retain safe following/braking behaviour.
+
+## Lane-reduction merges
+
+Road route waypoints are tagged when a road segment reduces its same-direction lane count. Vehicles approaching the same merge point use a first-arrival priority rule: the vehicle closer to the merge point proceeds, while the other reduces speed and yields. Equal-distance approaches use a stable instance-ID tie-break to prevent both vehicles waiting indefinitely. This is a basic gap-yielding merge, not a fully alternating zipper-merge reservation system.
 
 ## Unity validation checklist
 
@@ -36,7 +41,10 @@ The AI shifts its remaining route waypoints to the adjacent lane and updates the
 4. Run traffic on a wide arterial; confirm vehicles spawn within lane centres.
 5. Put a slow vehicle ahead on a two-lane section; confirm a following vehicle changes to the adjacent lane only when it is clear.
 6. Place another vehicle beside or ahead in the adjacent lane; confirm the passing vehicle brakes and waits.
-7. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
-8. Test road closures and police pull-over interactions; lane changing must not override either system.
+7. Confirm a two-way vehicle never passes from the inner/left lane to the outer/right lane, and never crosses into opposing traffic.
+8. Test left and right turns; verify lane metadata selects the correct approach lane and intersection waypoints remain centred.
+9. Create a two-lane-to-one-lane road transition with two vehicles; verify the first vehicle proceeds and the second yields without deadlocking.
+10. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
+11. Test road closures and police pull-over interactions; lane changing must not override either system.
 
 This is a first lane-aware traffic pass. It does not yet implement full lane connectivity through complex junctions, lane-specific turn arrows, zipper merging, dedicated passing lanes, or multi-vehicle negotiation.
