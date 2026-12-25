@@ -50,8 +50,12 @@ namespace MetroPolice.Traffic
                 {
                     Vector3 toCivilian = civilian.transform.position - transform.position;
                     float civilianDistance = toCivilian.magnitude;
+                    Vector3 civilianDirection = civilianDistance > 0.1f
+                        ? toCivilian / civilianDistance : Vector3.zero;
                     if (civilianDistance > 1f && civilianDistance <= signalRadius &&
-                        Vector3.Dot(transform.forward, toCivilian / civilianDistance) >= 0.65f &&
+                        Vector3.Dot(patrolForward, civilianDirection) >= 0.65f &&
+                        Vector3.Dot(patrolForward, civilian.transform.forward) >= 0.55f &&
+                        Mathf.Abs(Vector3.Dot(civilianDirection, transform.right)) < 0.65f &&
                         civilianDistance < nearestTargetDistance)
                     {
                         nearestTargetDistance = civilianDistance;
@@ -74,8 +78,12 @@ namespace MetroPolice.Traffic
                 // ahead of the patrol, rather than ordering every nearby car to stop.
                 Vector3 toVehicle = roadVehicle.transform.position - transform.position;
                 float distance = toVehicle.magnitude;
+                Vector3 vehicleDirection = distance > 0.1f
+                    ? toVehicle / distance : Vector3.zero;
                 if (distance <= 1f || distance > signalRadius ||
-                    Vector3.Dot(patrolForward, toVehicle / distance) < 0.65f ||
+                    Vector3.Dot(patrolForward, vehicleDirection) < 0.65f ||
+                    Vector3.Dot(patrolForward, roadVehicle.transform.forward) < 0.55f ||
+                    Mathf.Abs(Vector3.Dot(vehicleDirection, transform.right)) >= 0.65f ||
                     distance >= nearestTargetDistance)
                     continue;
                 nearestTargetDistance = distance;
