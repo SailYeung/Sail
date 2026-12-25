@@ -14,14 +14,17 @@ namespace MetroPolice.Traffic
         public int LaneIndex { get; private set; }
         public float LaneWidth { get; private set; }
         public bool OneWay { get; private set; }
+        public bool IsIntersection { get; private set; }
         public bool IsValid { get; private set; }
 
-        public void Configure(float roadWidth, int laneCount, int laneIndex, bool oneWay)
+        public void Configure(float roadWidth, int laneCount, int laneIndex, bool oneWay,
+            bool isIntersection = false)
         {
             RoadWidth = Mathf.Max(4f, roadWidth);
             LaneCount = Mathf.Clamp(laneCount, 1, 4);
             LaneIndex = Mathf.Clamp(laneIndex, 0, LaneCount - 1);
             OneWay = oneWay;
+            IsIntersection = isIntersection;
             LaneWidth = OneWay ? RoadWidth / LaneCount : RoadWidth / (LaneCount * 2f);
             IsValid = true;
         }
