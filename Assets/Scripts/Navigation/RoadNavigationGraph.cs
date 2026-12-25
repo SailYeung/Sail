@@ -16,6 +16,9 @@ namespace MetroPolice.Navigation
         {
             public Transform point;
             public List<int> connections = new List<int>();
+            public List<float> connectionRoadWidths = new List<float>();
+            public List<int> connectionLaneCounts = new List<int>();
+            public List<bool> connectionOneWay = new List<bool>();
         }
 
         [SerializeField] private List<Node> nodes = new List<Node>();
@@ -45,6 +48,9 @@ namespace MetroPolice.Navigation
             public float x;
             public float z;
             public int[] connections;
+            public float[] connectionRoadWidths;
+            public int[] connectionLaneCounts;
+            public bool[] connectionOneWay;
         }
 
         private Transform generatedRoot;
@@ -99,7 +105,21 @@ namespace MetroPolice.Navigation
                 if (links == null) continue;
                 for (int j = 0; j < links.Length; j++)
                     if (links[j] >= 0 && links[j] < nodes.Count && links[j] != i)
+                    {
                         nodes[i].connections.Add(links[j]);
+                        nodes[i].connectionRoadWidths.Add(
+                            data.nodes[i].connectionRoadWidths != null &&
+                            j < data.nodes[i].connectionRoadWidths.Length
+                                ? Mathf.Max(4f, data.nodes[i].connectionRoadWidths[j]) : 8f);
+                        nodes[i].connectionLaneCounts.Add(
+                            data.nodes[i].connectionLaneCounts != null &&
+                            j < data.nodes[i].connectionLaneCounts.Length
+                                ? Mathf.Clamp(data.nodes[i].connectionLaneCounts[j], 1, 4) : 1);
+                        nodes[i].connectionOneWay.Add(
+                            data.nodes[i].connectionOneWay != null &&
+                            j < data.nodes[i].connectionOneWay.Length &&
+                            data.nodes[i].connectionOneWay[j]);
+                    }
             }
             return true;
         }
@@ -301,6 +321,28 @@ namespace MetroPolice.Navigation
             if (previousIndex < 0) return result;
             result.RemoveAll(next => IsTurnForbidden(previousIndex, index, next));
             return result;
+        }
+
+        public bool TryGetConnectionLaneInfo(int fromNode, int toNode,
+            out float roadWidth, out int laneCount, out bool oneWay)
+        {
+            roadWidth = 8f;
+            laneCount = 1;
+            oneWay = false;
+            if (nodes == null || fromNode < 0 || fromNode >= nodes.Count ||
+                nodes[fromNode] == null || nodes[fromNode].connections == null)
+                return false;
+
+            Node node = nodes[fromNode];
+            int index = node.connections.IndexOf(toNode);
+            if (index < 0) return false;
+            if (node.connectionRoadWidths != null && index < node.connectionRoadWidths.Count)
+                roadWidth = Mathf.Max(4f, node.connectionRoadWidths[index]);
+            if (node.connectionLaneCounts != null && index < node.connectionLaneCounts.Count)
+                laneCount = Mathf.Clamp(node.connectionLaneCounts[index], 1, 4);
+            if (node.connectionOneWay != null && index < node.connectionOneWay.Count)
+                oneWay = node.connectionOneWay[index];
+            return true;
         }
 
         private int FindNearestNode(Vector3 position)
