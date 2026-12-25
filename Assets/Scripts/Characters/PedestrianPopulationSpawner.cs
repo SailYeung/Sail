@@ -82,6 +82,8 @@ namespace MetroPolice.Characters
             var wander = pedestrian.GetComponent<PedestrianWanderAI>();
             if (wander == null) wander = pedestrian.AddComponent<PedestrianWanderAI>();
             wander.SetWanderCenter(pedestrian.transform);
+            if (pedestrian.GetComponent<HumanoidAnimationDriver>() == null)
+                pedestrian.AddComponent<HumanoidAnimationDriver>();
             active.Add(pedestrian);
         }
 
