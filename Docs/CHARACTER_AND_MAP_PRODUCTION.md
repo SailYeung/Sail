@@ -95,6 +95,17 @@ Map milestone:
 - Sector boundaries do not break roads or navigation.
 - The test district remains performant on the OnePlus 13 target.
 
+## Unity character build pipeline
+
+After the Blender workflow generates both `Officer_Proxy.fbx` and `Civilian_Proxy.fbx`, copy them into `Assets/Generated/` in the Unity project. Then run:
+
+1. `METRO POLICE → Characters → Build All Character Assets`
+2. `METRO POLICE → Characters → Validate Character Assets` (also run independently after changing FBX import settings).
+
+The pipeline creates officer/civilian prefabs, builds the shared Mecanim controller and prototype clips, assigns the Humanoid Avatars and animation driver, then checks the required mapped bones and controller references. The controller includes idle/walk/run, hands-up, kneeling, detained, escorted, fleeing, seated and turning states. Seated and turning are exposed through `HumanoidAnimationDriver.SetSeated` and `SetTurning`; they are not automatically invoked by gameplay until a vehicle/turning animation event calls them.
+
+This is a repeatable Unity Editor asset setup step, not a substitute for reviewing the skinned mesh, Avatar mapping, clip transitions and actual motion in the Animation/Animator windows. The generated proxy remains placeholder geometry; do not treat it as final realistic character art.
+
 ## 7. Asset production status
 This repository currently stores scripts and documentation. A Git commit cannot create finished 3D meshes, textures, animation clips, Unity scenes or baked NavMesh data. Those assets must be authored/imported and configured in Unity. Do not mark a character or map milestone complete until the actual Unity assets and in-editor tests exist.
 
