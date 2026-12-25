@@ -25,6 +25,7 @@ namespace MetroPolice.Traffic
         private CivilianRoadTrafficAI activeVehicle;
         private PoliceProcedureManager activeProcedure;
         private float nextScanTime;
+        private string feedbackMessage;
 
         private void Start()
         {
@@ -81,6 +82,8 @@ namespace MetroPolice.Traffic
             if (controller == null)
                 controller = nearest.gameObject.AddComponent<TrafficStopInteractionController>();
 
+            controller.InteractionFeedback -= OnInteractionFeedback;
+            controller.InteractionFeedback += OnInteractionFeedback;
             controller.Configure(player, nearest, profile, procedure);
             if (procedure.Stage == StopStage.NotStarted || procedure.Stage == StopStage.Closed)
             {
@@ -133,7 +136,8 @@ namespace MetroPolice.Traffic
                 details.text = activeVehicle != null
                     ? "Vehicle pulled over. Approach the driver's window and complete the stop procedure."
                     : string.Empty;
-            if (status != null) status.text = activeProcedure.Stage.ToString().ToUpperInvariant();
+            if (status != null) status.text = string.IsNullOrEmpty(feedbackMessage)
+                ? activeProcedure.Stage.ToString().ToUpperInvariant() : feedbackMessage.ToUpperInvariant();
 
             if (actionButton != null)
             {
@@ -152,11 +156,17 @@ namespace MetroPolice.Traffic
             }
         }
 
+        private void OnInteractionFeedback(string message)
+        {
+            feedbackMessage = message;
+        }
+
         private void ClearSession()
         {
             activeController = null;
             activeVehicle = null;
             activeProcedure = null;
+            feedbackMessage = null;
             if (panel != null && panel.activeSelf) panel.SetActive(false);
         }
     }
