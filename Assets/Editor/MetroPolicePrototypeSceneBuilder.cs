@@ -64,8 +64,9 @@ namespace MetroPolice.EditorTools
             CreateLighting();
             bool importedCity = CreateGroundAndStreet();
             var roadGraph = CreateRoadNavigationGraph();
-            MetroPoliceNavigationMeshBuilder.BuildForScene(scene);
             var player = CreatePlayer(importedCity);
+            CreateWorldChunkStreamer(player);
+            MetroPoliceNavigationMeshBuilder.BuildForScene(scene);
             CreatePedestrianPopulation(player);
             var cameraRig = CreateCamera(player.transform);
             CreateMobileUi(player, cameraRig, roadGraph);
@@ -268,41 +269,38 @@ namespace MetroPolice.EditorTools
 
         private static bool CreateGroundAndStreet()
         {
-            const string cityPrefabPath = "Assets/Generated/Prefabs/MetroCity_Blockout.prefab";
-            var cityPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(cityPrefabPath);
-            if (cityPrefab != null)
-            {
-                var city = (GameObject)PrefabUtility.InstantiatePrefab(cityPrefab);
-                city.name = "MetroCity_Blockout";
-                return true;
-            }
-
-            CreateCube("Ground", new Vector3(0f, -0.25f, 0f), new Vector3(180f, 0.5f, 180f), new Color(0.22f, 0.27f, 0.23f));
-            CreateCube("Main Road", new Vector3(0f, 0.01f, 0f), new Vector3(14f, 0.08f, 180f), new Color(0.12f, 0.13f, 0.14f));
-            CreateCube("Cross Street", new Vector3(0f, 0.02f, 12f), new Vector3(180f, 0.08f, 12f), new Color(0.12f, 0.13f, 0.14f));
-            for (int z = -80; z <= 80; z += 12)
-                CreateCube("Road Marking", new Vector3(0f, 0.07f, z), new Vector3(0.18f, 0.025f, 5f), new Color(0.9f, 0.82f, 0.35f));
-
-            for (int i = 0; i < 12; i++)
-            {
-                float z = -72f + i * 13f;
-                CreateBuilding("West Block " + i, new Vector3(-18f - (i % 3) * 7f, 0f, z),
-                    new Vector3(10f + (i % 2) * 4f, 8f + (i % 4) * 3f, 10f), i);
-                CreateBuilding("East Block " + i, new Vector3(18f + (i % 2) * 8f, 0f, z + 4f),
-                    new Vector3(12f, 10f + (i % 3) * 4f, 11f), i + 2);
-            }
-            return false;
+            // The full-city FBX is an import source only. The playable prototype
+            // streams the nine district scenes, so instantiating this prefab here
+            // would duplicate every building and road while chunks are loaded.
+            const string cityModelPath = "Assets/Generated/MetroCity_Blockout.fbx";
+            return AssetDatabase.LoadAssetAtPath<GameObject>(cityModelPath) != null;
         }
 
-        private static void CreateBuilding(string name, Vector3 position, Vector3 scale, int seed)
+        private static void CreateWorldChunkStreamer(GameObject player)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.position = position + Vector3.up * (scale.y * 0.5f);
-            go.transform.localScale = scale;
-            var renderer = go.GetComponent<Renderer>();
-            float shade = 0.28f + (seed % 4) * 0.07f;
-            renderer.sharedMaterial = CreateMaterial(new Color(shade, shade * 0.96f, shade * 0.9f));
+            var root = new GameObject("WorldChunkStreamer");
+            var streamer = root.AddComponent<MetroPolice.World.WorldChunkStreamer>();
+            var serialized = new SerializedObject(streamer);
+            serialized.FindProperty("player").objectReferenceValue = player.transform;
+
+            SerializedProperty chunks = serialized.FindProperty("chunks");
+            chunks.arraySize = 9;
+            int index = 0;
+            for (int x = 0; x < 3; x++)
+            for (int z = 0; z < 3; z++)
+            {
+                SerializedProperty chunk = chunks.GetArrayElementAtIndex(index++);
+                chunk.FindPropertyRelative("sceneName").stringValue = "District_" + x + "_" + z;
+                chunk.FindPropertyRelative("worldCenter").vector2Value =
+                    new Vector2((x - 1) * 320f, (z - 1) * 260f);
+            }
+
+            serialized.FindProperty("loadRadius").intValue = 1;
+            serialized.FindProperty("refreshInterval").floatValue = 0.5f;
+            serialized.FindProperty("keepOneRingLoaded").boolValue = true;
+            serialized.FindProperty("unloadGracePeriod").floatValue = 2f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("[METRO POLICE] Nine additive district chunks configured around the player. Full-city geometry is not duplicated in the prototype scene.");
         }
 
         private static Shader FindLitShader()
