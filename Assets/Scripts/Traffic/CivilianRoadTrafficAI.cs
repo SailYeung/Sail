@@ -67,6 +67,16 @@ namespace MetroPolice.Traffic
         private bool stoppedForPolice;
         private bool hasReceivedPoliceSignal;
 
+        [Header("Emergency vehicle yielding")]
+        [SerializeField, Min(1f)] private float emergencyYieldLateralOffset = 3.4f;
+        [SerializeField, Min(1f)] private float emergencyYieldForwardOffset = 8f;
+        [SerializeField, Min(0.5f)] private float emergencyYieldClearanceTime = 2f;
+        private bool yieldingForEmergency;
+        private float emergencyYieldReleaseTime;
+        private Transform emergencyYieldRoot;
+        private readonly List<Transform> preEmergencyYieldWaypoints = new List<Transform>();
+        private bool preEmergencyYieldLoopRoute;
+
         [Header("Vehicle following")]
         [SerializeField, Min(1f)] private float minimumFollowingGap = 5f;
         [SerializeField, Min(0.2f)] private float timeHeadway = 1.25f;
@@ -97,6 +107,91 @@ namespace MetroPolice.Traffic
         public bool IsBeingRecovered => beingRecovered;
         public bool CanBeRecovered => recoveryEligible || stoppedForPolice;
         public bool HasRefusedPoliceStop => refusedPoliceStop;
+
+        public void ReceiveEmergencyPassageSignal(Vector3 policePosition, Vector3 policeForward)
+        {
+            if (body == null || refusedPoliceStop || pullingOverForPolice ||
+                stoppedForPolice || routeFinished || waypoints == null || waypoints.Count < 2)
+                return;
+
+            Vector3 forward = body.rotation * Vector3.forward;
+            forward.y = 0f;
+            forward.Normalize();
+            Vector3 toPolice = policePosition - body.position;
+            toPolice.y = 0f;
+            float distance = toPolice.magnitude;
+            if (distance < 0.1f) return;
+            float longitudinal = Vector3.Dot(toPolice / distance, forward);
+
+            if (yieldingForEmergency)
+            {
+                // Resume once the emergency vehicle has passed the yielding car.
+                if (longitudinal > 0.15f)
+                    EndEmergencyYield();
+                else
+                    emergencyYieldReleaseTime = Time.time + emergencyYieldClearanceTime;
+                return;
+            }
+
+            // Only yield to an emergency vehicle approaching from behind in
+            // approximately the same direction; do not react to unrelated sirens.
+            Vector3 emergencyHeading = policeForward;
+            emergencyHeading.y = 0f;
+            if (distance > 50f || longitudinal > -0.15f ||
+                Vector3.Dot(emergencyHeading.normalized, forward) < 0.55f)
+                return;
+
+            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+            Vector3 pullOver = body.position + forward * emergencyYieldForwardOffset +
+                right * emergencyYieldLateralOffset;
+
+            preEmergencyYieldWaypoints.Clear();
+            preEmergencyYieldWaypoints.AddRange(waypoints);
+            preEmergencyYieldLoopRoute = loopRoute;
+            if (emergencyYieldRoot != null) Destroy(emergencyYieldRoot.gameObject);
+            emergencyYieldRoot = new GameObject("Emergency_Passage_Yield_Route").transform;
+
+            GameObject approach = new GameObject("YieldApproach");
+            approach.transform.SetParent(emergencyYieldRoot, false);
+            approach.transform.position = body.position + forward * 3f;
+            GameObject shoulder = new GameObject("YieldShoulder");
+            shoulder.transform.SetParent(emergencyYieldRoot, false);
+            shoulder.transform.position = pullOver;
+
+            yieldingForEmergency = true;
+            emergencyYieldReleaseTime = Time.time + emergencyYieldClearanceTime;
+            SetRoute(new Transform[] { approach.transform, shoulder.transform }, false);
+        }
+
+        private void EndEmergencyYield()
+        {
+            if (!yieldingForEmergency || preEmergencyYieldWaypoints.Count < 2) return;
+            waypoints.Clear();
+            waypoints.AddRange(preEmergencyYieldWaypoints);
+            int nearestIndex = 0;
+            float nearestDistance = float.PositiveInfinity;
+            for (int i = 0; i < waypoints.Count; i++)
+            {
+                if (waypoints[i] == null) continue;
+                float distance = (waypoints[i].position - body.position).sqrMagnitude;
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearestIndex = i;
+                }
+            }
+            waypointIndex = nearestIndex;
+            loopRoute = preEmergencyYieldLoopRoute;
+            routeFinished = false;
+            currentSpeed = 0f;
+            yieldingForEmergency = false;
+            preEmergencyYieldWaypoints.Clear();
+            if (emergencyYieldRoot != null)
+            {
+                Destroy(emergencyYieldRoot.gameObject);
+                emergencyYieldRoot = null;
+            }
+        }
 
         public void ReceivePoliceSignal(bool emergencyLightsOn, bool sirenOn)
         {
@@ -323,6 +418,8 @@ namespace MetroPolice.Traffic
         private void FixedUpdate()
         {
             if (beingRecovered) return;
+            if (yieldingForEmergency && Time.time >= emergencyYieldReleaseTime)
+                EndEmergencyYield();
             if (routeFinished)
             {
                 currentSpeed = 0f;
