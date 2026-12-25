@@ -68,6 +68,7 @@ scene_builder = read("Assets/Editor/MetroPolicePrototypeSceneBuilder.cs")
 scene_validator = read("Assets/Editor/MetroPolicePrototypeSceneValidator.cs")
 police_emitter = read("Assets/Scripts/Traffic/PoliceSignalEmitter.cs")
 pursuit_manager = read("Assets/Scripts/Pursuit/PursuitManager.cs")
+road_closure = read("Assets/Scripts/Traffic/RoadClosureBarrier.cs")
 
 contracts = {
     "signal controller exposes active movement state":
@@ -114,6 +115,14 @@ contracts = {
     "pursuit tracks visual contact and last known position":
         "HasLineOfSightToTarget" in pursuit_manager and
         "LastKnownTargetPosition" in pursuit_manager,
+    "active road closure reconfiguration invalidates cached escape routes":
+        "if (changed && isActiveAndEnabled) Revision++;" in road_closure,
+    "moving road closures invalidate cached escape routes":
+        "private void LateUpdate()" in road_closure and
+        "Revision++;" in road_closure and "CaptureTransform();" in road_closure,
+    "road closure activation and removal update topology revision":
+        "Active.Add(this);" in road_closure and
+        "Active.Remove(this)" in road_closure,
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
