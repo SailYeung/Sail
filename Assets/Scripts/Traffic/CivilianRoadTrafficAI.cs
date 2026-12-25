@@ -159,15 +159,17 @@ namespace MetroPolice.Traffic
                     float roadEdge = lane.RoadWidth * 0.5f;
                     float currentOffset = lane.GetLaneOffset(lane.LaneIndex);
                     float available = roadEdge - currentOffset - 1.15f;
-                    if (available < 0.5f) return;
-                    safeLateralOffset = Mathf.Min(emergencyYieldLateralOffset, available);
+                    // If there is no shoulder room, stop smoothly in the current lane.
+                    // Never force a vehicle across the centre line to yield.
+                    safeLateralOffset = Mathf.Max(0f,
+                        Mathf.Min(emergencyYieldLateralOffset, available));
                 }
             }
             Vector3 pullOver = body.position;
             bool foundClearShoulder = false;
             // Try progressively smaller rightward offsets. If the shoulder is
             // occupied, prefer a modest in-lane move over clipping another car.
-            for (int attempt = 0; attempt < 4; attempt++)
+            for (int attempt = 0; safeLateralOffset >= 0.5f && attempt < 4; attempt++)
             {
                 float lateral = safeLateralOffset * (1f - attempt * 0.2f);
                 Vector3 candidate = body.position + forward * emergencyYieldForwardOffset +
@@ -190,7 +192,12 @@ namespace MetroPolice.Traffic
                 foundClearShoulder = true;
                 break;
             }
-            if (!foundClearShoulder) return;
+            if (!foundClearShoulder)
+            {
+                // No safe shoulder: make a short in-lane yielding stop instead.
+                pullOver = body.position + forward * 2f;
+                foundClearShoulder = true;
+            }
 
             preEmergencyYieldWaypoints.Clear();
             preEmergencyYieldWaypoints.AddRange(waypoints);
