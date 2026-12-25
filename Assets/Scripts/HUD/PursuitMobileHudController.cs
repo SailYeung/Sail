@@ -14,6 +14,7 @@ namespace MetroPolice.HUD
         [SerializeField] private Text details;
         [SerializeField] private Text status;
         [SerializeField] private MobileActionButton terminateButton;
+        [SerializeField] private MobileActionButton airSupportButton;
 
         private PursuitManager trackedPursuit;
         private float nextSearchTime;
@@ -80,6 +81,8 @@ namespace MetroPolice.HUD
                 if (terminateButton.WasPressedThisFrame)
                     trackedPursuit.TerminatePursuit("Officer elected to terminate the pursuit.");
             }
+            if (airSupportButton != null)
+                airSupportButton.gameObject.SetActive(trackedPursuit.State == PursuitState.Active);
         }
     }
 }
