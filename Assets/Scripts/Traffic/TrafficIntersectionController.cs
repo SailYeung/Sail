@@ -29,17 +29,21 @@ namespace MetroPolice.Traffic
 
         private enum Stage
         {
-            NorthSouthLeftArrow, NorthSouthGreen, NorthSouthYellow,
-            AllRedToEastWest, EastWestLeftArrow, EastWestGreen, EastWestYellow,
-            AllRedToNorthSouth, EmergencyClearNorthSouth, EmergencyClearEastWest,
-            EmergencyAllRed, EmergencyNorthSouthGreen, EmergencyEastWestGreen,
-            EmergencyReleaseAllRed
+            NorthSouthLeftArrow, NorthSouthLeftArrowYellow,
+            AllRedBeforeNorthSouthThrough, NorthSouthGreen, NorthSouthYellow,
+            AllRedToEastWest,
+            EastWestLeftArrow, EastWestLeftArrowYellow,
+            AllRedBeforeEastWestThrough, EastWestGreen, EastWestYellow,
+            AllRedToNorthSouth,
+            EmergencyClearNorthSouth, EmergencyClearEastWest, EmergencyAllRed,
+            EmergencyNorthSouthGreen, EmergencyEastWestGreen, EmergencyReleaseAllRed
         }
 
         private Stage stage;
         private float timer;
         private bool emergencyNorthSouth;
         private bool releaseAfterEmergencyClear;
+        private bool emergencyClearingLeftArrow;
 
         private void Awake()
         {
@@ -94,6 +98,7 @@ namespace MetroPolice.Traffic
             {
                 emergencyNorthSouth = requestedNorthSouth;
                 releaseAfterEmergencyClear = false;
+                emergencyClearingLeftArrow = IsLeftArrowStage(stage);
                 if (IsNorthSouthStage(stage))
                     SetStage(Stage.EmergencyClearNorthSouth);
                 else if (IsEastWestStage(stage))
@@ -135,6 +140,7 @@ namespace MetroPolice.Traffic
                     bool currentNorthSouth = stage == Stage.EmergencyNorthSouthGreen;
                     emergencyNorthSouth = requestedAxis;
                     releaseAfterEmergencyClear = false;
+                    emergencyClearingLeftArrow = false;
                     SetStage(currentNorthSouth
                         ? Stage.EmergencyClearNorthSouth : Stage.EmergencyClearEastWest);
                     return;
@@ -144,6 +150,7 @@ namespace MetroPolice.Traffic
                     timer >= maximumEmergencyHold)
                 {
                     releaseAfterEmergencyClear = true;
+                    emergencyClearingLeftArrow = false;
                     SetStage(stage == Stage.EmergencyNorthSouthGreen
                         ? Stage.EmergencyClearNorthSouth : Stage.EmergencyClearEastWest);
                 }
@@ -156,24 +163,41 @@ namespace MetroPolice.Traffic
                 return;
             }
 
-            float duration = stage == Stage.NorthSouthLeftArrow ||
-                stage == Stage.EastWestLeftArrow ? leftArrowDuration :
+            float duration = IsLeftArrowStage(stage) ? leftArrowDuration :
                 stage == Stage.NorthSouthGreen || stage == Stage.EastWestGreen
                     ? greenDuration :
+                stage == Stage.NorthSouthLeftArrowYellow ||
+                stage == Stage.EastWestLeftArrowYellow ||
                 stage == Stage.NorthSouthYellow || stage == Stage.EastWestYellow
                     ? yellowDuration : allRedDuration;
             if (timer < duration) return;
 
             switch (stage)
             {
-                case Stage.NorthSouthLeftArrow: SetStage(Stage.NorthSouthGreen); break;
-                case Stage.NorthSouthGreen: SetStage(Stage.NorthSouthYellow); break;
-                case Stage.NorthSouthYellow: SetStage(Stage.AllRedToEastWest); break;
-                case Stage.AllRedToEastWest: SetStage(Stage.EastWestLeftArrow); break;
-                case Stage.EastWestLeftArrow: SetStage(Stage.EastWestGreen); break;
-                case Stage.EastWestGreen: SetStage(Stage.EastWestYellow); break;
-                case Stage.EastWestYellow: SetStage(Stage.AllRedToNorthSouth); break;
-                default: SetStage(Stage.NorthSouthLeftArrow); break;
+                case Stage.NorthSouthLeftArrow:
+                    SetStage(Stage.NorthSouthLeftArrowYellow); break;
+                case Stage.NorthSouthLeftArrowYellow:
+                    SetStage(Stage.AllRedBeforeNorthSouthThrough); break;
+                case Stage.AllRedBeforeNorthSouthThrough:
+                    SetStage(Stage.NorthSouthGreen); break;
+                case Stage.NorthSouthGreen:
+                    SetStage(Stage.NorthSouthYellow); break;
+                case Stage.NorthSouthYellow:
+                    SetStage(Stage.AllRedToEastWest); break;
+                case Stage.AllRedToEastWest:
+                    SetStage(Stage.EastWestLeftArrow); break;
+                case Stage.EastWestLeftArrow:
+                    SetStage(Stage.EastWestLeftArrowYellow); break;
+                case Stage.EastWestLeftArrowYellow:
+                    SetStage(Stage.AllRedBeforeEastWestThrough); break;
+                case Stage.AllRedBeforeEastWestThrough:
+                    SetStage(Stage.EastWestGreen); break;
+                case Stage.EastWestGreen:
+                    SetStage(Stage.EastWestYellow); break;
+                case Stage.EastWestYellow:
+                    SetStage(Stage.AllRedToNorthSouth); break;
+                default:
+                    SetStage(Stage.NorthSouthLeftArrow); break;
             }
         }
 
@@ -187,16 +211,28 @@ namespace MetroPolice.Traffic
                 value == Stage.EmergencyReleaseAllRed;
         }
 
+        private static bool IsLeftArrowStage(Stage value)
+        {
+            return value == Stage.NorthSouthLeftArrow ||
+                value == Stage.NorthSouthLeftArrowYellow ||
+                value == Stage.EastWestLeftArrow ||
+                value == Stage.EastWestLeftArrowYellow;
+        }
+
         private static bool IsNorthSouthStage(Stage value)
         {
-            return value == Stage.NorthSouthLeftArrow || value == Stage.NorthSouthGreen ||
-                value == Stage.NorthSouthYellow;
+            return value == Stage.NorthSouthLeftArrow ||
+                value == Stage.NorthSouthLeftArrowYellow ||
+                value == Stage.AllRedBeforeNorthSouthThrough ||
+                value == Stage.NorthSouthGreen || value == Stage.NorthSouthYellow;
         }
 
         private static bool IsEastWestStage(Stage value)
         {
-            return value == Stage.EastWestLeftArrow || value == Stage.EastWestGreen ||
-                value == Stage.EastWestYellow;
+            return value == Stage.EastWestLeftArrow ||
+                value == Stage.EastWestLeftArrowYellow ||
+                value == Stage.AllRedBeforeEastWestThrough ||
+                value == Stage.EastWestGreen || value == Stage.EastWestYellow;
         }
 
         private bool TryGetEmergencyApproach(out bool northSouth)
@@ -239,20 +275,28 @@ namespace MetroPolice.Traffic
             {
                 case Stage.NorthSouthLeftArrow:
                     nsLeft = TrafficSignalPhase.LeftArrowGreen; break;
+                case Stage.NorthSouthLeftArrowYellow:
+                    nsLeft = TrafficSignalPhase.Yellow; break;
                 case Stage.NorthSouthGreen:
                     ns = TrafficSignalPhase.Green; break;
                 case Stage.NorthSouthYellow:
-                case Stage.EmergencyClearNorthSouth:
-                    ns = TrafficSignalPhase.Yellow;
-                    nsLeft = TrafficSignalPhase.Yellow; break;
+                    ns = TrafficSignalPhase.Yellow; break;
                 case Stage.EastWestLeftArrow:
                     ewLeft = TrafficSignalPhase.LeftArrowGreen; break;
+                case Stage.EastWestLeftArrowYellow:
+                    ewLeft = TrafficSignalPhase.Yellow; break;
                 case Stage.EastWestGreen:
                     ew = TrafficSignalPhase.Green; break;
                 case Stage.EastWestYellow:
+                    ew = TrafficSignalPhase.Yellow; break;
+                case Stage.EmergencyClearNorthSouth:
+                    ns = TrafficSignalPhase.Yellow;
+                    if (emergencyClearingLeftArrow) nsLeft = TrafficSignalPhase.Yellow;
+                    break;
                 case Stage.EmergencyClearEastWest:
                     ew = TrafficSignalPhase.Yellow;
-                    ewLeft = TrafficSignalPhase.Yellow; break;
+                    if (emergencyClearingLeftArrow) ewLeft = TrafficSignalPhase.Yellow;
+                    break;
                 case Stage.EmergencyNorthSouthGreen:
                     ns = TrafficSignalPhase.Green; break;
                 case Stage.EmergencyEastWestGreen:
