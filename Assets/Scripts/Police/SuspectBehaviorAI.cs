@@ -58,6 +58,7 @@ namespace MetroPolice.Police
             if (state != SuspectState.Fleeing)
             {
                 if (agent.speed != originalAgentSpeed) agent.speed = originalAgentSpeed;
+                agent.isStopped = true;
                 return;
             }
             if (officerTransform == null || Time.time < nextFleeRepath) return;
