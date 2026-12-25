@@ -767,6 +767,8 @@ namespace MetroPolice.EditorTools
             managerSerialized.FindProperty("returnPoint").objectReferenceValue = spawnPoints[0];
             managerSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+            var toggle = CreateVehicleButton("OpenBackupPanelButton", canvas,
+                new Vector2(0.22f, 0.91f), new Vector2(150f, 52f), "BACKUP");
             var panel = CreatePanel("BackupSupportPanel", canvas, new Vector2(0.5f, 0.43f),
                 new Vector2(650f, 118f), new Color(0.035f, 0.065f, 0.085f, 0.94f));
             CreateTextLabel(panel.transform, "BackupHeading", "POLICE BACKUP",
@@ -787,6 +789,7 @@ namespace MetroPolice.EditorTools
             hudSerialized.FindProperty("player").objectReferenceValue = player;
             hudSerialized.FindProperty("panel").objectReferenceValue = panel;
             hudSerialized.FindProperty("status").objectReferenceValue = status;
+            hudSerialized.FindProperty("toggleButton").objectReferenceValue = toggle.GetComponent<MobileActionButton>();
             hudSerialized.FindProperty("requestButton").objectReferenceValue = request.GetComponent<MobileActionButton>();
             hudSerialized.FindProperty("followButton").objectReferenceValue = follow.GetComponent<MobileActionButton>();
             hudSerialized.FindProperty("holdButton").objectReferenceValue = hold.GetComponent<MobileActionButton>();
