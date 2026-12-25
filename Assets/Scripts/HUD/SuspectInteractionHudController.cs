@@ -27,6 +27,16 @@ namespace MetroPolice.HUD
         private float nextScan;
         private string feedback = "ISSUE VERBAL COMMANDS";
 
+        private void OnEnable()
+        {
+            if (commands != null) commands.InteractionFeedback += SetFeedback;
+        }
+
+        private void OnDisable()
+        {
+            if (commands != null) commands.InteractionFeedback -= SetFeedback;
+        }
+
         private void Start()
         {
             if (panel != null) panel.SetActive(false);
