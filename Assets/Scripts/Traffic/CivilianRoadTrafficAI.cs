@@ -67,6 +67,7 @@ namespace MetroPolice.Traffic
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
         public bool IsPulledOverForPolice => stoppedForPolice;
+        public bool IsRouteFinished => routeFinished && !stoppedForPolice;
         public bool HasRefusedPoliceStop => refusedPoliceStop;
 
         public void ReceivePoliceSignal(bool emergencyLightsOn, bool sirenOn)
