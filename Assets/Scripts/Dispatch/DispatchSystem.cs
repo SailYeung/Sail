@@ -145,24 +145,26 @@ namespace MetroPolice.Dispatch
             List<Vector3> route = new List<Vector3>();
             if (graph != null)
                 graph.TryFindRoute(position, position + Vector3.forward * 100f, route);
-            if (route.Count < 2)
+            if (route.Count >= 2)
             {
-                route.Clear();
-                route.Add(position);
-                route.Add(position + Vector3.forward * 55f);
-                route.Add(position + Vector3.forward * 110f);
+                List<Transform> points = new List<Transform>();
+                GameObject routeRoot = new GameObject("SpeedingRoute_" + incidentId);
+                routeRoot.transform.SetParent(scene.transform, false);
+                for (int i = 0; i < route.Count; i++)
+                {
+                    GameObject point = new GameObject("RoutePoint_" + i.ToString("D2"));
+                    point.transform.SetParent(routeRoot.transform, false);
+                    point.transform.position = route[i];
+                    points.Add(point.transform);
+                }
+                traffic.SetRoute(points, true);
             }
-            List<Transform> points = new List<Transform>();
-            GameObject routeRoot = new GameObject("SpeedingRoute_" + incidentId);
-            routeRoot.transform.SetParent(scene.transform, false);
-            for (int i = 0; i < route.Count; i++)
+            else
             {
-                GameObject point = new GameObject("RoutePoint_" + i.ToString("D2"));
-                point.transform.SetParent(routeRoot.transform, false);
-                point.transform.position = route[i];
-                points.Add(point.transform);
+                // Without a road route, keep the reported vehicle stationary rather than
+                // sending it on a straight-line path through buildings or sidewalks.
+                traffic.enabled = false;
             }
-            traffic.SetRoute(points, true);
             return scene;
         }
 
