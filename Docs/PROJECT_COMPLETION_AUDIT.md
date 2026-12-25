@@ -75,3 +75,11 @@ This audit distinguishes committed source code from assets and runtime work that
 ## Completion definition
 
 An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the APK build pipeline; this has not yet been run in a licensed Unity Editor. The project is not complete when source files merely exist. A feature is complete only after its scene/prefab wiring, assets, runtime behaviour and target-device performance have been validated. The current repository is a substantial gameplay-code and procedural-blockout foundation, not yet a complete Unity game or APK.
+
+
+## 2026-12-25 — Civilian traffic closure recovery
+
+- Fixed a route-lifecycle defect in `CivilianRoadTrafficAI`: after a civilian vehicle successfully detours around a road closure, it now retains its authored route and restores the remaining route segment after reaching the detour endpoint.
+- A road-closure revision change no longer clears the detour state prematurely. This prevents a vehicle from becoming stranded on generated detour waypoints when barriers are removed or updated during the detour.
+- The restored route starts from the nearest surviving authored waypoint, preserving the original loop/non-loop setting.
+- Validation status: source reviewed and committed; Unity compilation, physics behaviour, and in-scene route recovery remain unverified until the project is opened and tested in Unity 6.
