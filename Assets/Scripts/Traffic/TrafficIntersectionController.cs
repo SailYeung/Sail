@@ -14,6 +14,8 @@ namespace MetroPolice.Traffic
         [Header("Protected left-turn arrows")]
         [SerializeField] private TrafficSignalController[] northSouthLeftSignals;
         [SerializeField] private TrafficSignalController[] eastWestLeftSignals;
+        [SerializeField] private Vector3 northSouthAxis = Vector3.forward;
+        [SerializeField] private Vector3 eastWestAxis = Vector3.right;
         [SerializeField, Min(1f)] private float leftArrowDuration = 5f;
         [SerializeField, Min(1f)] private float greenDuration = 18f;
         [SerializeField, Min(0.5f)] private float yellowDuration = 3f;
@@ -48,6 +50,14 @@ namespace MetroPolice.Traffic
         }
 
         private void OnEnable() { SetStage(Stage.NorthSouthLeftArrow); }
+
+        public void SetRoadAxes(Vector3 firstAxis, Vector3 secondAxis)
+        {
+            firstAxis.y = 0f;
+            secondAxis.y = 0f;
+            if (firstAxis.sqrMagnitude > 0.001f) northSouthAxis = firstAxis.normalized;
+            if (secondAxis.sqrMagnitude > 0.001f) eastWestAxis = secondAxis.normalized;
+        }
 
         private static void SetGroupExternalControl(TrafficSignalController[] group)
         {
@@ -189,7 +199,8 @@ namespace MetroPolice.Traffic
                 Vector3 towardIntersection = offset / distance;
                 if (Vector3.Dot(patrol.transform.forward, towardIntersection) < 0.2f) continue;
                 nearest = distance;
-                northSouth = Mathf.Abs(offset.z) >= Mathf.Abs(offset.x);
+                northSouth = Mathf.Abs(Vector3.Dot(offset, northSouthAxis)) >=
+                    Mathf.Abs(Vector3.Dot(offset, eastWestAxis));
                 found = true;
             }
             return found;
