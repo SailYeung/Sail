@@ -722,8 +722,10 @@ namespace MetroPolice.Traffic
                 TrafficStopLine line = cachedStopLines[i];
                 if (line == null || line.Signal == null || !line.MatchesTurn(ownTurn))
                     continue;
-                if (Vector3.Distance(line.transform.position, body.position) <=
-                    Mathf.Min(signalLookAhead, line.DetectionRadius))
+                Vector3 toLine = line.transform.position - body.position;
+                if (Vector3.Dot(body.rotation * Vector3.forward,
+                    line.ApproachDirection) < 0.5f) continue;
+                if (toLine.magnitude <= Mathf.Min(signalLookAhead, line.DetectionRadius))
                     return cruiseSpeed;
             }
 
