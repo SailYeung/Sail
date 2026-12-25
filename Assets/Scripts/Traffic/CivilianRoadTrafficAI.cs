@@ -868,6 +868,8 @@ namespace MetroPolice.Traffic
 
             if (mergePoint == null || ownDistance > 35f) return cruiseSpeed;
             RoadLaneWaypointData mergeData = mergePoint.GetComponent<RoadLaneWaypointData>();
+            if (mergeData != null && mergeData.IsIntersection)
+                return cruiseSpeed; // Signal/right-of-way logic owns junction conflicts.
             Vector3Int mergeKey = mergeData != null && mergeData.NodeIndex >= 0
                 ? new Vector3Int(mergeData.NodeIndex, 0, 0)
                 : new Vector3Int(Mathf.RoundToInt(mergePoint.position.x / 10f),
