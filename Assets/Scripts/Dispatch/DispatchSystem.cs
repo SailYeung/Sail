@@ -143,8 +143,16 @@ namespace MetroPolice.Dispatch
 
             var graph = FindFirstObjectByType<MetroPolice.Navigation.RoadNavigationGraph>();
             List<Vector3> route = new List<Vector3>();
-            if (graph != null)
-                graph.TryFindRoute(position, position + Vector3.forward * 100f, route);
+            if (graph != null && graph.NodeCount > 1)
+            {
+                for (int attempt = 0; attempt < 24 && route.Count < 2; attempt++)
+                {
+                    int targetNode = Random.Range(0, graph.NodeCount);
+                    if (!graph.TryGetNodePosition(targetNode, out Vector3 destination)) continue;
+                    if (Vector3.Distance(position, destination) < 45f) continue;
+                    graph.TryFindRouteAvoidingClosures(position, destination, route);
+                }
+            }
             if (route.Count >= 2)
             {
                 List<Transform> points = new List<Transform>();
