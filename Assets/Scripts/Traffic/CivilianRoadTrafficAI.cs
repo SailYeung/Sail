@@ -385,6 +385,9 @@ namespace MetroPolice.Traffic
                         return;
                     }
                     if (detouringAroundClosure && RestoreOriginalRouteAfterDetour()) return;
+                    // Keep a fleeing suspect moving by selecting another connected
+                    // road segment when the current escape leg is exhausted.
+                    if (refusedPoliceStop && TryBeginFleeRoute()) return;
                     routeFinished = true;
                     return;
                 }
