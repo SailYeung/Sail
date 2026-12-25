@@ -127,6 +127,7 @@ namespace MetroPolice.EditorTools
 
             var trafficAI = template.AddComponent<MetroPolice.Traffic.CivilianRoadTrafficAI>();
             trafficAI.enabled = true;
+            template.SetActive(true);
             var savedPrefab = PrefabUtility.SaveAsPrefabAsset(template, prefabPath);
             Object.DestroyImmediate(template);
             if (savedPrefab == null)
