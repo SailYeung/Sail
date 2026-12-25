@@ -82,6 +82,8 @@ namespace MetroPolice.Traffic
 
             Quaternion rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
             CivilianRoadTrafficAI vehicle = Instantiate(vehiclePrefab, start, rotation);
+            CivilianDriverProfile profile = vehicle.GetComponent<CivilianDriverProfile>();
+            if (profile != null) profile.GenerateRandomRecord();
             vehicle.SetRoadGraph(roadGraph);
             vehicle.SetRoute(routePoints, false);
             active.Add(new SpawnedVehicle { vehicle = vehicle, routeRoot = routeObject.transform });
