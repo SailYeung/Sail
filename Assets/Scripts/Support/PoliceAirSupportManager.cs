@@ -41,7 +41,8 @@ namespace MetroPolice.Support
 
             if (!tracking || helicopter == null) return;
             if (pursuit == null) pursuit = FindFirstObjectByType<PursuitManager>();
-            if (pursuit != null && pursuit.State == PursuitState.Active && pursuit.TargetVehicle != null)
+            if (pursuit != null && (pursuit.State == PursuitState.Active ||
+                pursuit.State == PursuitState.TargetStopped) && pursuit.TargetVehicle != null)
             {
                 target = pursuit.TargetVehicle;
                 lastKnownPosition = target.position;
@@ -49,6 +50,10 @@ namespace MetroPolice.Support
                 UpdateAircraft(lastKnownPosition, true);
                 return;
             }
+
+            if (pursuit != null && pursuit.State != PursuitState.Active &&
+                pursuit.State != PursuitState.TargetStopped)
+                target = null;
 
             if (target != null && target.gameObject.activeInHierarchy)
             {
