@@ -146,9 +146,29 @@ namespace MetroPolice.EditorTools
             CreateTrafficVehiclePart(template.transform, "SedanBody",
                 new Vector3(0f, 0.72f, 0f), new Vector3(1.9f, 0.72f, 4.35f),
                 new Color(0.18f, 0.28f, 0.42f));
-            CreateTrafficVehiclePart(template.transform, "SedanCabin",
-                new Vector3(0f, 1.28f, -0.22f), new Vector3(1.62f, 0.72f, 2.05f),
+            CreateTrafficVehiclePart(template.transform, "SedanRoof",
+                new Vector3(0f, 1.62f, -0.22f), new Vector3(1.62f, 0.16f, 2.05f),
                 new Color(0.07f, 0.12f, 0.16f));
+            for (int side = -1; side <= 1; side += 2)
+            for (int end = -1; end <= 1; end += 2)
+                CreateTrafficVehiclePart(template.transform, "CabinPillar",
+                    new Vector3(side * 0.72f, 1.28f, -0.22f + end * 0.82f),
+                    new Vector3(0.12f, 0.62f, 0.12f), new Color(0.06f, 0.08f, 0.10f));
+
+            var driverPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Generated/Prefabs/Driver_Proxy.prefab");
+            if (driverPrefab != null)
+            {
+                var driverVisual = (GameObject)PrefabUtility.InstantiatePrefab(driverPrefab, template.scene);
+                if (driverVisual != null)
+                {
+                    driverVisual.name = "CivilianDriverVisual";
+                    driverVisual.transform.SetParent(template.transform, false);
+                    driverVisual.transform.localPosition = new Vector3(-0.42f, 0.68f, 0.12f);
+                    driverVisual.transform.localRotation = Quaternion.identity;
+                    driverVisual.transform.localScale = Vector3.one * 0.42f;
+                }
+            }
             CreateTrafficVehiclePart(template.transform, "FrontBumper",
                 new Vector3(0f, 0.42f, 2.18f), new Vector3(1.92f, 0.2f, 0.16f),
                 new Color(0.08f, 0.08f, 0.09f));
