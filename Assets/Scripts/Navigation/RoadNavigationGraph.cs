@@ -323,6 +323,13 @@ namespace MetroPolice.Navigation
             return result;
         }
 
+        public bool IsIntersectionNode(int nodeIndex)
+        {
+            return nodes != null && nodeIndex >= 0 && nodeIndex < nodes.Count &&
+                nodes[nodeIndex] != null && nodes[nodeIndex].connections != null &&
+                nodes[nodeIndex].connections.Count >= 3;
+        }
+
         public bool TryGetConnectionLaneInfo(int fromNode, int toNode,
             out float roadWidth, out int laneCount, out bool oneWay)
         {
