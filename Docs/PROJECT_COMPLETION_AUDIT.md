@@ -20,7 +20,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | Traffic AI | Road graph routes, waypoint driving, signal compliance, following distance and closure response | Lane-aware turns, merging, obstacles, pedestrians and collision testing |
 | Roadblocks | Two-cone placement, solid closure volume, minimap markers and route detours | Prefab/collider layers, placement UI, road graph validation and gameplay testing |
 | Signals | Two-axis signal phases and emergency pre-emption with yellow/all-red clearance | Assign signal heads and test curved approaches, multiple intersections and emergency routes |
-| World streaming | Additive district scene streamer | Actual Unity district scenes, Build Profiles, seam checks and memory profiling |
+| World streaming | Additive district scene streamer; Editor builder now converts the nine imported district prefabs into additive Unity scenes and appends them to Build Settings | Run the district scene builder in Unity, inspect duplicated boundary geometry/seams, configure the streamer and profile memory/loading |
 | Animation bridge | Shared Mecanim parameter driver plus editor-generated placeholder idle/walk/run/hands-up/kneel/detained/escorted clips and Speed blend tree | Validate proxy deformation, replace placeholder clips with production animation and test transitions in Unity |
 | Pedestrians | NavMesh wandering and flee response to nearby emergency patrol vehicles | Pedestrian prefabs, population spawning/pooling, authored NavMesh and animation |
 | Mobile HUD | Joystick/look/action components, minimap, route/closure overlays and vehicle enter/exit visibility switching | Build the actual Canvas/prefab, wire all buttons and verify screen layouts |
@@ -43,7 +43,7 @@ This audit distinguishes committed source code from assets and runtime work that
 
 ### Required asset work
 1. Run the Blender workflow and inspect the generated artifact for mesh errors, road seams, normals, scale and GLB import.
-2. Copy generated FBX assets into `Assets/Generated`, run the generated-model import/prefab menu, then run the graybox scene builder; resolve any editor/import issues.
+2. Copy generated FBX assets into `Assets/Generated`, run the generated-model import/prefab menu, run the additive district scene builder, then run the graybox scene builder; resolve any editor/import issues.
 3. Replace the officer proxy with a production humanoid mesh; create civilian, driver and suspect variants on the shared skeleton.
 4. Author/import idle, walk, jog, run, hands-up, turn, kneel, detained, escort and seated animation clips; configure the Animator Controller.
 5. Create patrol vehicle and civilian vehicle models, collision geometry, lights, siren audio and wheel visuals.
