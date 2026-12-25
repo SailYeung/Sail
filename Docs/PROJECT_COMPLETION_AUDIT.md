@@ -222,3 +222,12 @@ Run **METRO POLICE / Build Graybox Prototype Scene**, then **METRO POLICE / Vali
 - Speeding complaint vehicles now select a reachable road-graph destination through bounded attempts instead of always aiming toward a fixed world-space direction.
 - The route planner avoids registered road closures. If no valid route is found after the bounded attempts, the incident vehicle remains stationary rather than driving off-road.
 - Validation status: source committed; generated incident placement and runtime route selection still require Unity testing.
+
+
+## 2026-12-25 — Latest generated asset and district-streaming hardening
+
+- Blender workflow run [51718271859](https://github.com/SailYeung/Sail/actions/runs/51718271859) completed successfully. Artifact `metro-police-blender-blockout` (ID `17822835444`) contains 50 files; the downloaded ZIP passed archive integrity testing. This confirms export/package integrity only, not Unity import or visual quality.
+- C# source validation runs [51718940289](https://github.com/SailYeung/Sail/actions/runs/51718940289) and [51718951633](https://github.com/SailYeung/Sail/actions/runs/51718951633) completed successfully after the district-streaming change.
+- `WorldChunkStreamer` now waits for a configurable two-second unload grace period and rechecks whether the player has returned to the district before unloading. This reduces avoidable unload/reload pop-in when crossing chunk boundaries.
+- District streaming remains intentionally unconfigured in the prototype scene: the current prototype contains the combined city mesh, while district exports may overlap at sector boundaries. Do not enable additive streaming until the prototype switches to district-only geometry and seams/ownership are inspected in Unity.
+- Current source HEAD: `6092610a2c823feaadcd1a2fb7c5c7936d010851`. These CI checks parse C# and verify source contracts; they are not Unity compilation, Play Mode, NavMesh bake, Android APK, or OnePlus 13 tests.
