@@ -48,19 +48,9 @@ METAL = mat("Equipment | brushed metal", (0.32,0.35,0.38), 0.28, 0.72)
 HAIR = mat("Character | hair", (0.045,0.035,0.03), 0.88)
 EYE = mat("Character | eyes", (0.055,0.04,0.03), 0.25)
 
-def add_micro_surface(material, scale, strength, distance):
-    """Bake subtle procedural fabric/skin grain into a portable PBR color map."""
-    if not material.use_nodes:
-        material.use_nodes = True
-    nodes = material.node_tree.nodes
-    links = material.node_tree.links
-    shader = nodes.get("Principled BSDF")
-    if shader is None:
-        return
-
+def create_micro_surface_image(image_name, base, scale, strength):
     size = 128
-    base = tuple(material.diffuse_color[:3])
-    seed = sum(ord(char) for char in material.name)
+    seed = sum(ord(char) for char in image_name)
     import random
     rng = random.Random(seed)
     amplitude = min(0.12, max(0.015, strength * 0.42))
@@ -72,15 +62,27 @@ def add_micro_surface(material, scale, strength, distance):
                     math.cos((y * 0.61 - x * 0.17) * scale / 110.0)) * 0.5
             factor = max(0.78, min(1.22, 1.0 + grain * amplitude + wave * amplitude * 0.22))
             pixels.extend((base[0] * factor, base[1] * factor, base[2] * factor, 1.0))
-
-    image_name = material.name.replace("|", "_").replace(" ", "_") + "_PBR"
     image = bpy.data.images.new(image_name, width=size, height=size, alpha=True)
     image.pixels.foreach_set(pixels)
     image.filepath_raw = os.path.join(OUT, image_name + ".png")
     image.file_format = 'PNG'
     image.save()
     image.pack()
+    return image
 
+
+def add_micro_surface(material, scale, strength, distance):
+    """Bake subtle procedural fabric/skin grain into a portable PBR color map."""
+    if not material.use_nodes:
+        material.use_nodes = True
+    nodes = material.node_tree.nodes
+    links = material.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    if shader is None:
+        return
+
+    image_name = material.name.replace("|", "_").replace(" ", "_") + "_PBR"
+    image = create_micro_surface_image(image_name, tuple(material.diffuse_color[:3]), scale, strength)
     texture = nodes.new("ShaderNodeTexImage")
     texture.name = image_name
     texture.image = image
@@ -800,6 +802,10 @@ def duplicate_character_variant(source_mesh, source_armature, asset_name, palett
             if shader:
                 shader.inputs["Base Color"].default_value = (*color, 1.0)
                 shader.inputs["Roughness"].default_value = 0.78
+            texture_nodes = [node for node in variant.node_tree.nodes if node.type == 'TEX_IMAGE']
+            if texture_nodes:
+                image_name = (asset_name + "_" + source_name.split("|")[-1].strip()).replace(" ", "_")
+                texture_nodes[0].image = create_micro_surface_image(image_name, color, 165.0, 0.10)
             slot.material = variant
 
     mesh["asset_status"] = "Rigged civilian outfit variant; shared Humanoid hierarchy; prototype art"
