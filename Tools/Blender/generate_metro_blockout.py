@@ -432,6 +432,8 @@ def create_merged_static_export_object(objects, name):
             bpy.ops.object.convert(target='MESH')
             duplicate = bpy.context.view_layer.objects.active
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        for modifier in list(duplicate.modifiers):
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
         copies.append(duplicate)
 
     if not copies:
