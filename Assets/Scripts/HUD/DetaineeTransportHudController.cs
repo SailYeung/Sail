@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.AI;
+using System.Collections.Generic;
 using MetroPolice.Police;
 using MetroPolice.Vehicles;
 using MetroPolice.Navigation;
@@ -13,6 +14,10 @@ namespace MetroPolice.HUD
     {
         [SerializeField] private Transform player;
         [SerializeField] private RoadNavigationGraph roadGraph;
+        [SerializeField] private MobileMinimapController minimap;
+        private readonly List<Vector3> stationRoute = new List<Vector3>();
+        private float nextStationRouteRefresh;
+        private bool stationRouteActive;
         [SerializeField] private Transform transportSeat;
         [SerializeField] private Rigidbody transportBody;
         [SerializeField] private float suspectRange = 4f;
@@ -40,6 +45,39 @@ namespace MetroPolice.HUD
                 RefreshTarget();
             }
             UpdateHud();
+            RefreshStationNavigation();
+        }
+
+        private void RefreshStationNavigation()
+        {
+            bool transporting = active != null && active.Suspect != null &&
+                active.Suspect.State == SuspectState.Transported && station != null &&
+                transportBody != null && roadGraph != null && minimap != null;
+            if (!transporting)
+            {
+                if (stationRouteActive)
+                {
+                    minimap.ClearRoute();
+                    minimap.ClearWaypoint();
+                    stationRouteActive = false;
+                }
+                return;
+            }
+
+            if (Time.time < nextStationRouteRefresh) return;
+            nextStationRouteRefresh = Time.time + 2f;
+            minimap.SetWaypointPosition(station.position);
+            if (roadGraph.TryFindRouteAvoidingClosures(transportBody.position, station.position, stationRoute))
+            {
+                minimap.SetRoute(stationRoute);
+                stationRouteActive = true;
+            }
+            else
+            {
+                minimap.ClearRoute();
+                stationRouteActive = false;
+                if (status != null) status.text = "SUBJECT TRANSPORTED - NO OPEN ROAD ROUTE TO STATION";
+            }
         }
 
         private void RefreshTarget()
