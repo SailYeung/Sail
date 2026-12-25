@@ -295,6 +295,14 @@ namespace MetroPolice.Navigation
                 ? new List<int>() : new List<int>(nodes[index].connections);
         }
 
+        public List<int> GetNodeConnections(int index, int previousIndex)
+        {
+            List<int> result = GetNodeConnections(index);
+            if (previousIndex < 0) return result;
+            result.RemoveAll(next => IsTurnForbidden(previousIndex, index, next));
+            return result;
+        }
+
         private int FindNearestNode(Vector3 position)
         {
             int nearest = -1;
