@@ -18,6 +18,9 @@ The graybox scene builder creates a basic backup-officer proxy, four candidate s
 
 ## Pursuit
 - `PursuitManager.cs` tracks the suspect vehicle, elapsed time, target distance, approximate speed risk, stopped/resumed state, termination, and clear.
+- Visual contact uses a non-allocating raycast between patrol and suspect vehicles. When blocked or beyond the configured reacquisition radius, the pursuit remains active and preserves the last known target position instead of immediately terminating.
+- After the visual-contact grace period, the HUD reports that the officer should search the last known position. When the target becomes visible again, the system restores visual contact and updates the last-seen position.
+- `PursuitMobileHudController.cs` displays visual-contact state, last-known distance, and time since contact was lost.
 - Connect a vehicle AI's refusal-to-yield event to `StartPursuit(suspectVehicle)`.
 - Connect the player's confirmed stop interaction to `ConfirmTargetStopped()`.
 - The player or scenario logic explicitly calls `TerminatePursuit(reason)` or `ClearPursuit()`.
@@ -35,3 +38,12 @@ Backup navigation and pursuit risk are scaffolding only. NavMeshAgent is not pro
 - Backup spawn points must be non-null and within 5 metres of a baked NavMesh. The manager samples the NavMesh before instantiating a unit.
 - A newly created unit is removed if it cannot acquire a valid initial route. Existing units are guarded against invalid/off-NavMesh agent state.
 - Ensure the backup prefab's NavMeshAgent radius, height, area mask and avoidance settings fit the authored pedestrian/vehicle navigation surfaces.
+
+### Visual contact tuning and validation
+
+Inspector defaults on `PursuitManager`:
+- Visual contact grace period: 2.5 seconds.
+- Target reacquisition radius: 110 metres.
+- Line-of-sight ray height: 1.2 metres.
+
+Test with a clear road, then place a building or opaque obstacle between the patrol and suspect vehicles. Confirm that the pursuit remains active, the last known position does not jump while occluded, the HUD changes to search status after the grace period, and visual contact returns when the obstruction is cleared. Also test a suspect beyond the reacquisition radius. Collider layers and vehicle collider placement affect raycast visibility and must be checked in Unity.
