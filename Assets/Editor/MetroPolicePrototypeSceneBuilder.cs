@@ -8,6 +8,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+using Unity.AI.Navigation;
 
 namespace MetroPolice.EditorTools
 {
@@ -43,6 +44,7 @@ namespace MetroPolice.EditorTools
             var cameraRig = CreateCamera(player.transform);
             CreateMobileUi(player, cameraRig, roadGraph);
             CreateCivilianTraffic(roadGraph);
+            MetroPoliceNavigationMeshBuilder.BuildForScene(scene);
 
             var spawn = new GameObject("PlayerSpawn");
             spawn.transform.position = player.transform.position;
