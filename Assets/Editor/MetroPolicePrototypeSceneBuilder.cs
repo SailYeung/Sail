@@ -378,6 +378,7 @@ namespace MetroPolice.EditorTools
             CreateDispatchHud(canvas.transform, player.transform, roadGraph);
             CreateTrafficStopHud(canvas.transform, player.transform);
             CreatePursuitHud(canvas.transform);
+            CreateTowServiceHud(canvas.transform, player.transform);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -555,6 +556,32 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("status").objectReferenceValue = status;
             serialized.FindProperty("terminateButton").objectReferenceValue =
                 terminate.GetComponent<MobileActionButton>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            panel.SetActive(false);
+        }
+
+        private static void CreateTowServiceHud(Transform canvas, Transform player)
+        {
+            var panel = CreatePanel("TowServicePanel", canvas, new Vector2(0.5f, 0.36f),
+                new Vector2(560f, 190f), new Color(0.07f, 0.065f, 0.035f, 0.95f));
+            var heading = CreateTextLabel(panel.transform, "TowServiceHeading", "ROADSIDE RECOVERY",
+                new Vector2(0.5f, 0.80f), new Vector2(520f, 32f), 20, TextAnchor.MiddleLeft);
+            var details = CreateTextLabel(panel.transform, "TowServiceDetails",
+                "Stopped vehicle nearby. Request a flatbed tow unit.", new Vector2(0.5f, 0.52f),
+                new Vector2(520f, 54f), 15, TextAnchor.MiddleLeft);
+            var status = CreateTextLabel(panel.transform, "TowServiceStatus", "READY",
+                new Vector2(0.5f, 0.30f), new Vector2(520f, 28f), 14, TextAnchor.MiddleLeft);
+            var request = CreateVehicleButton("RequestTowButton", panel.transform,
+                new Vector2(0.5f, 0.08f), new Vector2(220f, 48f), "REQUEST TOW");
+            var manager = canvas.gameObject.AddComponent<MetroPolice.Towing.TowServiceManager>();
+            var serialized = new SerializedObject(manager);
+            serialized.FindProperty("player").objectReferenceValue = player;
+            serialized.FindProperty("panel").objectReferenceValue = panel;
+            serialized.FindProperty("heading").objectReferenceValue = heading;
+            serialized.FindProperty("details").objectReferenceValue = details;
+            serialized.FindProperty("status").objectReferenceValue = status;
+            serialized.FindProperty("requestButton").objectReferenceValue =
+                request.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
         }
