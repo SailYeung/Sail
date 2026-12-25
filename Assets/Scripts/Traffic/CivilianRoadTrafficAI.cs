@@ -54,6 +54,11 @@ namespace MetroPolice.Traffic
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
 
+        public void SetRoadGraph(RoadNavigationGraph graph)
+        {
+            roadGraph = graph;
+        }
+
         private void OnEnable()
         {
             if (!ActiveVehicles.Contains(this)) ActiveVehicles.Add(this);
