@@ -155,7 +155,11 @@ namespace MetroPolice.Towing
             Vector3 spawn = selectedVehicle.transform.position - direction * 24f;
             spawn.y = selectedVehicle.transform.position.y;
             towTruck = CreateTowTruck(spawn, Quaternion.LookRotation(direction, Vector3.up));
-            departureTarget = destination + direction * 45f;
+            if (!TryFindRoadDepartureTarget(destination, direction, out departureTarget))
+            {
+                AbortRecovery("Tow unit could not find a safe road departure point.");
+                return;
+            }
             if (!BuildTruckRoute(destination))
             {
                 AbortRecovery("Tow unit could not find a drivable road route to the vehicle.");
@@ -204,6 +208,30 @@ namespace MetroPolice.Towing
             }
             state = TowServiceState.Departing;
             SetStatus("Vehicle loaded. Tow unit departing.");
+        }
+
+        private bool TryFindRoadDepartureTarget(Vector3 origin, Vector3 direction, out Vector3 target)
+        {
+            target = origin;
+            if (roadGraph == null) return false;
+            float bestScore = float.PositiveInfinity;
+            bool found = false;
+            for (int i = 0; i < roadGraph.NodeCount; i++)
+            {
+                if (!roadGraph.TryGetNodePosition(i, out Vector3 candidate)) continue;
+                Vector3 offset = candidate - origin;
+                offset.y = 0f;
+                float along = Vector3.Dot(offset, direction);
+                if (along < 25f || along > 85f) continue;
+                float lateral = (offset - direction * along).magnitude;
+                if (lateral > 16f) continue;
+                float score = Mathf.Abs(along - 45f) + lateral * 2f;
+                if (score >= bestScore) continue;
+                bestScore = score;
+                target = candidate;
+                found = true;
+            }
+            return found;
         }
 
         private bool BuildTruckRoute(Vector3 target)
