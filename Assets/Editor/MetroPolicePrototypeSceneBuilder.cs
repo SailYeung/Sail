@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
 namespace MetroPolice.EditorTools
@@ -380,6 +381,7 @@ namespace MetroPolice.EditorTools
             CreatePursuitHud(canvas.transform);
             CreateTowServiceHud(canvas.transform, player.transform);
             CreateEmergencyServicesHud(canvas.transform, player.transform);
+            CreateBackupSupportHud(canvas.transform, player.transform);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -593,6 +595,80 @@ namespace MetroPolice.EditorTools
                 request.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
+        }
+
+        private static void CreateBackupSupportHud(Transform canvas, Transform player)
+        {
+            EnsureFolder("Assets/Generated");
+            EnsureFolder("Assets/Generated/Prefabs");
+            const string prefabPath = "Assets/Generated/Prefabs/Backup_Officer_Proxy.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                var officer = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                officer.name = "Backup_Officer_Proxy";
+                officer.transform.localScale = new Vector3(0.55f, 0.95f, 0.55f);
+                officer.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.08f, 0.12f, 0.18f));
+                Object.DestroyImmediate(officer.GetComponent<CapsuleCollider>());
+                var agent = officer.AddComponent<NavMeshAgent>();
+                agent.speed = 3.6f;
+                agent.angularSpeed = 240f;
+                agent.acceleration = 10f;
+                agent.stoppingDistance = 1.5f;
+                officer.AddComponent<MetroPolice.Support.BackupUnitAI>();
+                prefab = PrefabUtility.SaveAsPrefabAsset(officer, prefabPath);
+                Object.DestroyImmediate(officer);
+            }
+
+            var spawnPoints = new Transform[4];
+            Vector3[] offsets =
+            {
+                new Vector3(-12f, 0f, -10f), new Vector3(12f, 0f, -10f),
+                new Vector3(-12f, 0f, 10f), new Vector3(12f, 0f, 10f)
+            };
+            for (int i = 0; i < spawnPoints.Length; i++)
+            {
+                var point = new GameObject("BackupSpawnPoint_" + (i + 1));
+                point.transform.position = player.position + offsets[i];
+                spawnPoints[i] = point.transform;
+            }
+
+            var manager = canvas.gameObject.AddComponent<MetroPolice.Support.BackupRequestManager>();
+            var managerSerialized = new SerializedObject(manager);
+            managerSerialized.FindProperty("backupPrefab").objectReferenceValue =
+                prefab != null ? prefab.GetComponent<MetroPolice.Support.BackupUnitAI>() : null;
+            managerSerialized.FindProperty("spawnPoints").arraySize = spawnPoints.Length;
+            for (int i = 0; i < spawnPoints.Length; i++)
+                managerSerialized.FindProperty("spawnPoints").GetArrayElementAtIndex(i).objectReferenceValue = spawnPoints[i];
+            managerSerialized.FindProperty("playerTransform").objectReferenceValue = player;
+            managerSerialized.FindProperty("returnPoint").objectReferenceValue = spawnPoints[0];
+            managerSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var panel = CreatePanel("BackupSupportPanel", canvas, new Vector2(0.5f, 0.43f),
+                new Vector2(650f, 118f), new Color(0.035f, 0.065f, 0.085f, 0.94f));
+            CreateTextLabel(panel.transform, "BackupHeading", "POLICE BACKUP",
+                new Vector2(0.5f, 0.78f), new Vector2(610f, 25f), 16, TextAnchor.MiddleLeft);
+            var status = CreateTextLabel(panel.transform, "BackupStatus", "BACKUP READY",
+                new Vector2(0.5f, 0.53f), new Vector2(610f, 22f), 12, TextAnchor.MiddleLeft);
+            var request = CreateVehicleButton("RequestBackupButton", panel.transform,
+                new Vector2(0.14f, 0.16f), new Vector2(145f, 38f), "REQUEST");
+            var follow = CreateVehicleButton("BackupFollowButton", panel.transform,
+                new Vector2(0.38f, 0.16f), new Vector2(145f, 38f), "FOLLOW");
+            var hold = CreateVehicleButton("BackupHoldButton", panel.transform,
+                new Vector2(0.62f, 0.16f), new Vector2(145f, 38f), "HOLD");
+            var standDown = CreateVehicleButton("BackupStandDownButton", panel.transform,
+                new Vector2(0.86f, 0.16f), new Vector2(145f, 38f), "STAND DOWN");
+            var hud = canvas.gameObject.AddComponent<MetroPolice.HUD.BackupMobileHudController>();
+            var hudSerialized = new SerializedObject(hud);
+            hudSerialized.FindProperty("backup").objectReferenceValue = manager;
+            hudSerialized.FindProperty("player").objectReferenceValue = player;
+            hudSerialized.FindProperty("panel").objectReferenceValue = panel;
+            hudSerialized.FindProperty("status").objectReferenceValue = status;
+            hudSerialized.FindProperty("requestButton").objectReferenceValue = request.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("followButton").objectReferenceValue = follow.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("holdButton").objectReferenceValue = hold.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("standDownButton").objectReferenceValue = standDown.GetComponent<MobileActionButton>();
+            hudSerialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void CreateEmergencyServicesHud(Transform canvas, Transform player)
