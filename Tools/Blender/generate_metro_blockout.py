@@ -581,6 +581,10 @@ def build_civilian_proxy(source_armature):
     pants=mat("Civilian | charcoal trousers",(0.10,0.11,0.12),0.9)
     skin=mat("Civilian | skin proxy",(0.58,0.39,0.29),0.9)
     shoes=mat("Civilian | shoes",(0.035,0.035,0.04),0.9)
+    add_micro_surface(shirt, 165.0, 0.10, 0.010)
+    add_micro_surface(pants, 190.0, 0.11, 0.010)
+    add_micro_surface(shoes, 125.0, 0.08, 0.008)
+    add_micro_surface(skin, 72.0, 0.035, 0.006)
     def add(obj): parts.append(obj)
     add(ellipsoid("Civilian pelvis",(0,0,0.94),(0.18,0.13,0.16),pants))
     add(ellipsoid("Civilian torso",(0,0,1.31),(0.235,0.135,0.29),shirt))
@@ -656,7 +660,7 @@ def build_civilian_proxy(source_armature):
     return civilian,arm
 
 
-def duplicate_character_variant(source_mesh, source_armature, asset_name, palette):
+def duplicate_character_variant(source_mesh, source_armature, asset_name, palette, shape):
     """Duplicate a skinned civilian with an independent rig and outfit palette."""
     arm = source_armature.copy()
     arm.data = source_armature.data.copy()
@@ -671,6 +675,15 @@ def duplicate_character_variant(source_mesh, source_armature, asset_name, palett
     bpy.context.collection.objects.link(mesh)
     mesh.matrix_world = source_mesh.matrix_world.copy()
     mesh.parent = arm
+    width_scale, height_scale, head_scale = shape
+    for vertex in mesh.data.vertices:
+        vertex.co.z *= height_scale
+        if vertex.co.z > 1.58:
+            vertex.co.x *= head_scale
+            vertex.co.y *= head_scale
+        elif 1.05 < vertex.co.z < 1.58:
+            vertex.co.x *= width_scale
+    mesh.data.update()
     for modifier in mesh.modifiers:
         if modifier.type == 'ARMATURE':
             modifier.object = arm
@@ -716,24 +729,28 @@ export_fbx(os.path.join(OUT,"Civilian_Proxy.fbx"),[civilian,civilian_armature],i
 # Outfit variants use independent skinned meshes/rigs and distinct PBR colors.
 variant_palettes = {
     "Civilian_Alt_Proxy": {
+        "shape": (1.035, 0.985, 1.04),
         "Civilian | muted blue shirt": (0.34,0.22,0.17),
         "Civilian | charcoal trousers": (0.18,0.20,0.22),
         "Civilian | shoes": (0.045,0.04,0.035),
     },
     "Driver_Proxy": {
+        "shape": (0.98, 1.02, 0.96),
         "Civilian | muted blue shirt": (0.12,0.20,0.16),
         "Civilian | charcoal trousers": (0.10,0.12,0.11),
         "Civilian | shoes": (0.025,0.03,0.025),
     },
     "Suspect_Proxy": {
+        "shape": (1.055, 1.0, 0.97),
         "Civilian | muted blue shirt": (0.30,0.075,0.055),
         "Civilian | charcoal trousers": (0.075,0.10,0.19),
         "Civilian | shoes": (0.025,0.025,0.03),
     },
 }
 for variant_name, palette in variant_palettes.items():
+    shape = palette.pop("shape")
     variant_mesh, variant_arm = duplicate_character_variant(
-        civilian, civilian_armature, variant_name, palette)
+        civilian, civilian_armature, variant_name, palette, shape)
     export_selected(os.path.join(OUT, variant_name + ".glb"), [variant_mesh, variant_arm])
     export_fbx(os.path.join(OUT, variant_name + ".fbx"), [variant_mesh, variant_arm], include_armature=True)
 
