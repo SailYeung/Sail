@@ -161,7 +161,7 @@ namespace MetroPolice.Towing
         {
             if (selectedVehicle != null)
             {
-                selectedVehicle.CompleteRecoveryTransport();
+                selectedVehicle.CancelRecoveryTransport();
                 Destroy(selectedVehicle.gameObject, 0.1f);
             }
             state = TowServiceState.Departing;
