@@ -109,7 +109,7 @@ namespace MetroPolice.Characters
             float normalizedSpeed = Mathf.Clamp01(velocity.magnitude / maximumMoveSpeed);
             float turnRate = Quaternion.Angle(previousRotation, transform.rotation) /
                 Mathf.Max(Time.deltaTime, 0.001f);
-            if (velocity.magnitude < 0.45f && turnRate > 35f)
+            if (!startSeated && velocity.magnitude < 0.45f && turnRate > 35f)
                 turningUntil = Time.time + 0.25f;
             previousRotation = transform.rotation;
             SetBool(hasTurning, turningHash, Time.time < turningUntil);
