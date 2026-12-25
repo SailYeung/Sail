@@ -1,5 +1,6 @@
 extends Node3D
 ## Temporary playable greybox. Production district GLBs will replace these primitives.
+## All Android packaging is performed by the GitHub cloud workflow.
 
 const PLAYER_SCRIPT = preload("res://Scripts/Player/ThirdPersonPlayer.gd")
 const JOYSTICK_SCRIPT = preload("res://Scripts/UI/VirtualJoystick.gd")
