@@ -381,6 +381,7 @@ namespace MetroPolice.EditorTools
             CreatePursuitHud(canvas.transform);
             CreateTowServiceHud(canvas.transform, player.transform);
             CreateBackupSupportHud(canvas.transform, player.transform);
+            CreateSuspectInteractionHud(canvas.transform, player.transform);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -592,6 +593,51 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("status").objectReferenceValue = status;
             serialized.FindProperty("requestButton").objectReferenceValue =
                 request.GetComponent<MobileActionButton>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            panel.SetActive(false);
+        }
+
+        private static void CreateSuspectInteractionHud(Transform canvas, Transform player)
+        {
+            var commandController = canvas.gameObject.AddComponent<MetroPolice.Police.SuspectCommandController>();
+            var commandSerialized = new SerializedObject(commandController);
+            commandSerialized.FindProperty("playerTransform").objectReferenceValue = player;
+            commandSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var panel = CreatePanel("SuspectInteractionPanel", canvas, new Vector2(0.27f, 0.24f),
+                new Vector2(520f, 250f), new Color(0.035f, 0.055f, 0.07f, 0.96f));
+            CreateTextLabel(panel.transform, "SuspectHeading", "SUBJECT INTERACTION",
+                new Vector2(0.5f, 0.86f), new Vector2(480f, 30f), 18, TextAnchor.MiddleLeft);
+            var status = CreateTextLabel(panel.transform, "SuspectStatus", "NO SUBJECT IN RANGE",
+                new Vector2(0.5f, 0.67f), new Vector2(480f, 24f), 12, TextAnchor.MiddleLeft);
+            var hands = CreateVehicleButton("SuspectShowHandsButton", panel.transform,
+                new Vector2(0.25f, 0.43f), new Vector2(205f, 42f), "SHOW HANDS");
+            var turn = CreateVehicleButton("SuspectTurnAroundButton", panel.transform,
+                new Vector2(0.75f, 0.43f), new Vector2(205f, 42f), "TURN AROUND");
+            var kneel = CreateVehicleButton("SuspectKneelButton", panel.transform,
+                new Vector2(0.25f, 0.23f), new Vector2(205f, 42f), "KNEEL");
+            var detain = CreateVehicleButton("SuspectDetainButton", panel.transform,
+                new Vector2(0.75f, 0.23f), new Vector2(205f, 42f), "DETAIN");
+            var follow = CreateVehicleButton("SuspectFollowButton", panel.transform,
+                new Vector2(0.25f, 0.04f), new Vector2(205f, 42f), "FOLLOW");
+            var stay = CreateVehicleButton("SuspectStayButton", panel.transform,
+                new Vector2(0.75f, 0.04f), new Vector2(205f, 42f), "STAY");
+            var release = CreateVehicleButton("SuspectReleaseButton", panel.transform,
+                new Vector2(0.5f, -0.15f), new Vector2(205f, 42f), "RELEASE");
+            var hud = canvas.gameObject.AddComponent<MetroPolice.HUD.SuspectInteractionHudController>();
+            var serialized = new SerializedObject(hud);
+            serialized.FindProperty("player").objectReferenceValue = player;
+            serialized.FindProperty("commands").objectReferenceValue = commandController;
+            serialized.FindProperty("panel").objectReferenceValue = panel;
+            serialized.FindProperty("heading").objectReferenceValue = panel.transform.Find("SuspectHeading").GetComponent<Text>();
+            serialized.FindProperty("status").objectReferenceValue = status;
+            serialized.FindProperty("showHandsButton").objectReferenceValue = hands.GetComponent<MobileActionButton>();
+            serialized.FindProperty("turnAroundButton").objectReferenceValue = turn.GetComponent<MobileActionButton>();
+            serialized.FindProperty("kneelButton").objectReferenceValue = kneel.GetComponent<MobileActionButton>();
+            serialized.FindProperty("detainButton").objectReferenceValue = detain.GetComponent<MobileActionButton>();
+            serialized.FindProperty("followButton").objectReferenceValue = follow.GetComponent<MobileActionButton>();
+            serialized.FindProperty("stayButton").objectReferenceValue = stay.GetComponent<MobileActionButton>();
+            serialized.FindProperty("releaseButton").objectReferenceValue = release.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
         }
