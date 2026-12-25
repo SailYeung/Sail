@@ -106,7 +106,8 @@ contracts = {
         "nextFleeRouteRefreshTime = Time.time + fleeRouteRefreshInterval" in traffic_ai,
     "emergency traffic can yield without a shoulder":
         "safeLateralOffset >= 0.5f" in traffic_ai and
-        "short in-lane yielding stop" in traffic_ai,
+        "if (!usingShoulder)" in traffic_ai and
+        "pullOver = body.position + forward * 2f;" in traffic_ai,
     "in-lane fallback keeps approach point before stop point":
         "bool usingShoulder = foundClearShoulder;" in traffic_ai and
         "float approachDistance = usingShoulder ? 3f : 1f;" in traffic_ai and
