@@ -27,6 +27,7 @@ namespace MetroPolice.World
         [SerializeField, Min(1)] private int loadRadius = 1;
         [SerializeField, Min(0.25f)] private float refreshInterval = 1f;
         [SerializeField] private bool keepOneRingLoaded = true;
+        [SerializeField, Min(0f)] private float unloadGracePeriod = 2f;
 
         private readonly HashSet<string> loaded = new HashSet<string>();
         private readonly HashSet<string> loading = new HashSet<string>();
@@ -92,6 +93,18 @@ namespace MetroPolice.World
         private IEnumerator UnloadChunk(string sceneName)
         {
             unloading.Add(sceneName);
+            if (unloadGracePeriod > 0f)
+                yield return new WaitForSecondsRealtime(unloadGracePeriod);
+
+            // The player may have crossed back over a district boundary while the
+            // unload was pending. Re-check before removing the scene to avoid a
+            // needless unload/reload cycle and visible world pop-in.
+            if (IsChunkWanted(sceneName))
+            {
+                unloading.Remove(sceneName);
+                yield break;
+            }
+
             Scene scene = SceneManager.GetSceneByName(sceneName);
             if (scene.IsValid() && scene.isLoaded)
             {
@@ -100,6 +113,21 @@ namespace MetroPolice.World
             }
             loaded.Remove(sceneName);
             unloading.Remove(sceneName);
+        }
+
+        private bool IsChunkWanted(string sceneName)
+        {
+            if (player == null) return false;
+            Vector2 playerPosition = new Vector2(player.position.x, player.position.z);
+            foreach (Chunk chunk in chunks)
+            {
+                if (chunk == null || chunk.sceneName != sceneName) continue;
+                Vector2 delta = chunk.worldCenter - playerPosition;
+                float chunkDistance = Mathf.Max(Mathf.Abs(delta.x) / 320f,
+                    Mathf.Abs(delta.y) / 260f);
+                return chunkDistance <= loadRadius + (keepOneRingLoaded ? 0.5f : 0f);
+            }
+            return false;
         }
 
         private void OnDisable()
