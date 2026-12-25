@@ -8,6 +8,7 @@ namespace MetroPolice.Traffic
     {
         [SerializeField] private RoadTrafficRouteBuilder routeBuilder;
         [SerializeField] private CivilianRoadTrafficAI vehiclePrefab;
+        [SerializeField] private MetroPolice.Navigation.RoadNavigationGraph roadGraph;
         [SerializeField, Min(0)] private int initialVehicleCount = 8;
         [SerializeField, Min(1)] private int maximumActiveVehicles = 20;
         [SerializeField, Min(0.5f)] private float spawnInterval = 4f;
@@ -80,6 +81,7 @@ namespace MetroPolice.Traffic
 
             Quaternion rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
             CivilianRoadTrafficAI vehicle = Instantiate(vehiclePrefab, start, rotation);
+            vehicle.SetRoadGraph(roadGraph);
             vehicle.SetRoute(routePoints, false);
             active.Add(new SpawnedVehicle { vehicle = vehicle, routeRoot = routeObject.transform });
             return true;
