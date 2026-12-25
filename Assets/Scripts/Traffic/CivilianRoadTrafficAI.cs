@@ -354,6 +354,8 @@ namespace MetroPolice.Traffic
 
             float targetSpeed = mustStop || blockedByClosure ? 0f : GetFollowingSpeedLimit();
             if (!mustStop && !blockedByClosure)
+                targetSpeed = Mathf.Min(targetSpeed, GetMergeYieldSpeedLimit());
+            if (!mustStop && !blockedByClosure)
                 targetSpeed = Mathf.Min(targetSpeed, GetIntersectionApproachSpeedLimit());
             bool followingBrake = targetSpeed < cruiseSpeed - 0.1f;
             float rate = targetSpeed < currentSpeed ? acceleration * 3f : acceleration;
@@ -559,6 +561,62 @@ namespace MetroPolice.Traffic
             float approachLimit = Mathf.Sqrt(safeCornerSpeed * safeCornerSpeed +
                 2f * deceleration * distanceToCorner);
             return Mathf.Min(cruiseSpeed, approachLimit);
+        }
+
+        private float GetMergeYieldSpeedLimit()
+        {
+            if (waypoints == null || waypointIndex < 0 || waypointIndex >= waypoints.Count)
+                return cruiseSpeed;
+
+            Transform mergePoint = null;
+            float ownDistance = 0f;
+            Vector3 previous = body.position;
+            for (int i = waypointIndex; i < waypoints.Count; i++)
+            {
+                Transform point = waypoints[i];
+                if (point == null) continue;
+                ownDistance += Vector3.Distance(previous, point.position);
+                previous = point.position;
+                RoadLaneWaypointData lane = point.GetComponent<RoadLaneWaypointData>();
+                if (lane != null && lane.IsMerge)
+                {
+                    mergePoint = point;
+                    break;
+                }
+                if (ownDistance > 35f) break;
+            }
+
+            if (mergePoint == null || ownDistance > 35f) return cruiseSpeed;
+
+            Vector3 forward = body.rotation * Vector3.forward;
+            bool mustYield = false;
+            for (int i = 0; i < ActiveVehicles.Count; i++)
+            {
+                CivilianRoadTrafficAI other = ActiveVehicles[i];
+                if (other == null || other == this || !other.isActiveAndEnabled ||
+                    other.body == null) continue;
+
+                Vector3 otherToMerge = mergePoint.position - other.body.position;
+                float otherDistance = otherToMerge.magnitude;
+                if (otherDistance > 35f) continue;
+
+                Vector3 otherForward = other.body.rotation * Vector3.forward;
+                if (Vector3.Dot(forward, otherForward) < 0.65f) continue;
+
+                // First vehicle to the merge has priority. A vehicle already
+                // occupying the merge mouth also has priority over an entrant.
+                if (otherDistance < 8f || otherDistance < ownDistance - 2f ||
+                    (Mathf.Abs(otherDistance - ownDistance) <= 2f &&
+                     other.GetInstanceID() < GetInstanceID()))
+                {
+                    mustYield = true;
+                    break;
+                }
+            }
+
+            if (!mustYield) return cruiseSpeed;
+            if (ownDistance <= 5f) return 0f;
+            return Mathf.Lerp(1.5f, 3.5f, Mathf.InverseLerp(5f, 35f, ownDistance));
         }
 
         private float GetFollowingSpeedLimit()
