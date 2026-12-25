@@ -277,6 +277,10 @@ contracts = {
         all(term in read("Assets/Scripts/Support/PoliceAirSupportManager.cs") for term in (
             "pursuit.State != PursuitState.Active", "lastKnownPosition",
             "lostTargetSearchSeconds", "ReturnToBase")),
+    "air support stops live tracking when ground visual contact is lost":
+        all(term in read("Assets/Scripts/Support/PoliceAirSupportManager.cs") for term in (
+            "if (pursuit.HasVisualContact)", "pursuit.LastKnownTargetPosition",
+            "lostTargetTimer += Time.deltaTime", "UpdateAircraft(lastKnownPosition, false)")),
     "patrol trunk validates access and supports take, return and deployment":
         all(term in read("Assets/Scripts/Vehicles/PoliceVehicleTrunkController.cs") for term in (
             "CanReachTrunk()", "TakeEquipment(string id)", "PlaceHeldEquipment()",
