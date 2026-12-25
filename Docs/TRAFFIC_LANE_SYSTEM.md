@@ -31,11 +31,12 @@ The AI shifts its remaining route waypoints to the adjacent lane and updates the
 ## Unity validation checklist
 
 1. Regenerate the Blender blockout and confirm the road graph validator reports lane metadata edges.
-2. Import the updated `RoadNetwork.json` into Unity and verify arterial roads expose two lanes per direction while narrow residential roads expose one.
-3. Run traffic on a wide arterial; confirm vehicles spawn within lane centres.
-4. Put a slow vehicle ahead on a two-lane section; confirm a following vehicle changes to the adjacent lane only when it is clear.
-5. Place another vehicle in the adjacent lane; confirm the passing vehicle brakes and waits.
-6. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
-7. Test road closures and police pull-over interactions; lane changing must not override either system.
+2. Extract the `metro-police-blender-blockout` artifact so `RoadNetwork.json` is at `Tools/Blender/Generated/RoadNetwork.json`.
+3. In Unity, run `METRO POLICE → Import Generated Road Network`, then rebuild the prototype scene. Verify arterial roads expose two lanes per direction while narrow residential roads expose one.
+4. Run traffic on a wide arterial; confirm vehicles spawn within lane centres.
+5. Put a slow vehicle ahead on a two-lane section; confirm a following vehicle changes to the adjacent lane only when it is clear.
+6. Place another vehicle beside or ahead in the adjacent lane; confirm the passing vehicle brakes and waits.
+7. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
+8. Test road closures and police pull-over interactions; lane changing must not override either system.
 
 This is a first lane-aware traffic pass. It does not yet implement full lane connectivity through complex junctions, lane-specific turn arrows, zipper merging, dedicated passing lanes, or multi-vehicle negotiation.
