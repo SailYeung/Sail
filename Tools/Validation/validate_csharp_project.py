@@ -218,6 +218,10 @@ contracts = {
         "NavMeshCollectGeometry.PhysicsColliders" in navigation_builder and
         "surface.BuildNavMesh();" in navigation_builder and
         "triangulation.vertices.Length < 3" in navigation_builder,
+    "additive district scenes bake and validate their own NavMeshData":
+        "MetroPoliceNavigationMeshBuilder.BuildForScene(scene)" in read("Assets/Editor/MetroPoliceDistrictSceneBuilder.cs") and
+        "surface.navMeshData != null" in read("Assets/Editor/MetroPoliceDistrictSceneBuilder.cs") and
+        "FindSurfaceInScene(scene)" in navigation_builder,
     "pedestrian population selects multiple civilian variants":
         "civilianVariants" in pedestrian_spawner and "SelectCivilianPrefab()" in pedestrian_spawner,
     "suspect callouts instantiate the rigged suspect prefab":
