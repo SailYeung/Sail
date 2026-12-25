@@ -57,6 +57,13 @@ namespace MetroPolice.Police
             }
         }
 
+        public void ConfigureDisposition(SuspectDisposition next, float responseChance, float fleeChance)
+        {
+            disposition = next;
+            cooperativeResponse = Mathf.Clamp01(responseChance);
+            fleeResponse = Mathf.Clamp01(fleeChance);
+        }
+
         public void SetOfficerTransform(Transform officer)
         {
             officerTransform = officer;
