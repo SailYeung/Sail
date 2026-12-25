@@ -325,7 +325,12 @@ def object_intersects_district(obj, min_x, max_x, min_y, max_y):
     corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
     ox0 = min(p.x for p in corners); ox1 = max(p.x for p in corners)
     oy0 = min(p.y for p in corners); oy1 = max(p.y for p in corners)
-    return ox1 >= min_x and ox0 <= max_x and oy1 >= min_y and oy0 <= max_y
+    # Boundary-only contact is not an intersection. This keeps adjacent
+    # district ground tiles and objects that merely touch a seam from being
+    # exported twice into both chunks.
+    epsilon = 0.001
+    return (ox1 > min_x + epsilon and ox0 < max_x - epsilon and
+            oy1 > min_y + epsilon and oy0 < max_y - epsilon)
 
 def export_fbx(path, objects, include_armature=False):
     bpy.ops.object.select_all(action='DESELECT')
