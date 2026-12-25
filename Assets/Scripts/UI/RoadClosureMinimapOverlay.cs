@@ -21,8 +21,6 @@ namespace MetroPolice.UI
 
         private readonly Dictionary<RoadClosureBarrier, RectTransform> markers =
             new Dictionary<RoadClosureBarrier, RectTransform>();
-        private readonly seen.Clear();
-        private readonly stale.Clear();
 
         private void LateUpdate()
         {
