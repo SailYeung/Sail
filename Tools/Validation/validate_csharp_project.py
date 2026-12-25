@@ -211,6 +211,10 @@ contracts = {
         "EnsurePrototypeIsStartupScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "ordered.Insert(0, new EditorBuildSettingsScene(prototypePath, true))" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "Startup scene order verified" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs"),
+    "first playable pipeline stops on incomplete character or district imports":
+        "if (!AllCharacterPrefabsExist())" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "if (!AllDistrictScenesExist())" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "Assets/Scenes/World/District_" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs"),
     "first playable build runs character, animation and NavMesh validation":
         "MetroPoliceCharacterAssetPipeline.ValidateCharacters();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "MetroPoliceCharacterAssetPipeline.ValidateAnimationClips();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
