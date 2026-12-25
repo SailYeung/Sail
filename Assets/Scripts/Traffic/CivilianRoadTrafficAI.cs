@@ -159,24 +159,34 @@ namespace MetroPolice.Traffic
                     safeLateralOffset = Mathf.Min(emergencyYieldLateralOffset, available);
                 }
             }
-            Vector3 pullOver = body.position + forward * emergencyYieldForwardOffset +
-                right * safeLateralOffset;
-
-            // Never route onto an occupied shoulder/adjacent space. Retry on the
-            // next patrol scan if another vehicle or solid obstruction blocks it.
-            int clearanceCount = Physics.OverlapBoxNonAlloc(
-                pullOver + Vector3.up * 0.8f, laneChangeClearanceHalfExtents,
-                LaneChangeHits, body.rotation, ~0, QueryTriggerInteraction.Ignore);
-            if (clearanceCount >= LaneChangeHits.Length) return;
-            for (int i = 0; i < clearanceCount; i++)
+            Vector3 pullOver = body.position;
+            bool foundClearShoulder = false;
+            // Try progressively smaller rightward offsets. If the shoulder is
+            // occupied, prefer a modest in-lane move over clipping another car.
+            for (int attempt = 0; attempt < 4; attempt++)
             {
-                Collider hit = LaneChangeHits[i];
-                LaneChangeHits[i] = null;
-                if (hit == null || hit.transform == transform ||
-                    hit.transform.IsChildOf(transform)) continue;
-                if (hit.bounds.max.y < body.position.y - 0.1f) continue;
-                return;
+                float lateral = safeLateralOffset * (1f - attempt * 0.2f);
+                Vector3 candidate = body.position + forward * emergencyYieldForwardOffset +
+                    right * lateral;
+                int clearanceCount = Physics.OverlapBoxNonAlloc(
+                    candidate + Vector3.up * 0.8f, laneChangeClearanceHalfExtents,
+                    LaneChangeHits, body.rotation, ~0, QueryTriggerInteraction.Ignore);
+                bool blocked = clearanceCount >= LaneChangeHits.Length;
+                for (int i = 0; i < clearanceCount; i++)
+                {
+                    Collider hit = LaneChangeHits[i];
+                    LaneChangeHits[i] = null;
+                    if (hit == null || hit.transform == transform ||
+                        hit.transform.IsChildOf(transform)) continue;
+                    if (hit.bounds.max.y < body.position.y - 0.1f) continue;
+                    blocked = true;
+                }
+                if (blocked) continue;
+                pullOver = candidate;
+                foundClearShoulder = true;
+                break;
             }
+            if (!foundClearShoulder) return;
 
             preEmergencyYieldWaypoints.Clear();
             preEmergencyYieldWaypoints.AddRange(waypoints);
