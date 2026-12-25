@@ -247,6 +247,26 @@ namespace MetroPolice.EditorTools
             }
         }
 
+        private static void CheckArrayReferences(Object target, string propertyName, ref int errors)
+        {
+            var serialized = new SerializedObject(target);
+            var property = serialized.FindProperty(propertyName);
+            if (property == null || !property.isArray || property.arraySize == 0)
+            {
+                errors++;
+                Debug.LogError("[METRO POLICE] Missing or empty reference array '" +
+                    propertyName + "' on " + target.GetType().Name + ".", target);
+                return;
+            }
+            for (int i = 0; i < property.arraySize; i++)
+            {
+                if (property.GetArrayElementAtIndex(i).objectReferenceValue != null) continue;
+                errors++;
+                Debug.LogError("[METRO POLICE] Missing reference '" + propertyName +
+                    "[" + i + "]' on " + target.GetType().Name + ".", target);
+            }
+        }
+
         private static void Check(bool passed, string description, ref int errors)
         {
             if (passed) return;
