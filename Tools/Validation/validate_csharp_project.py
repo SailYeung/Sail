@@ -196,9 +196,16 @@ contracts = {
     "Unity character pipeline previews all animation clips":
         "AnimationMode.SampleAnimationClip" in character_pipeline and
         "AnimationUtility.GetCurveBindings" in character_pipeline,
-    "prototype scene bakes navigation before spawning dynamic actors":
-        character_scene_builder.index("MetroPoliceNavigationMeshBuilder.BuildForScene(scene)") <
-        character_scene_builder.index("var player = CreatePlayer(importedCity)"),
+    "prototype scene wires nine additive districts without duplicating full city geometry":
+        "CreateWorldChunkStreamer(player);" in character_scene_builder and
+        'chunk.FindPropertyRelative("sceneName").stringValue = "District_" + x + "_" + z;' in character_scene_builder and
+        "chunk.FindPropertyRelative(\"worldCenter\").vector2Value" in character_scene_builder and
+        "Full-city FBX is an import source only" in character_scene_builder and
+        "PrefabUtility.InstantiatePrefab(cityPrefab)" not in character_scene_builder,
+    "prototype scene validates complete district streamer configuration":
+        "WorldChunkStreamer exists in prototype scene" in character_scene_validator and
+        "WorldChunkStreamer has all nine district chunks" in character_scene_validator and
+        "WorldChunkStreamer district names cover the 3x3 grid" in character_scene_validator,
     "first playable build pipeline requires city, road graph and five character models":
         all(name in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") for name in (
             "MetroCity_Blockout.fbx", "RoadNetwork.json", "Officer_Proxy.fbx",
