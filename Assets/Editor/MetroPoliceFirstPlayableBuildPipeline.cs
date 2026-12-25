@@ -45,6 +45,10 @@ namespace MetroPolice.EditorTools
                 return;
             }
 
+            // Import every generated FBX and create the district/character prefabs
+            // before downstream builders attempt to load those prefab assets.
+            MetroPoliceGeneratedModelImporter.ImportAndCreatePrefabs();
+
             MetroPoliceCharacterAssetPipeline.BuildAll();
             if (!AllCharacterPrefabsExist())
             {
