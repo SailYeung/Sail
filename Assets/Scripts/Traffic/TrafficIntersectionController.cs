@@ -223,7 +223,6 @@ namespace MetroPolice.Traffic
         {
             return value == Stage.NorthSouthLeftArrow ||
                 value == Stage.NorthSouthLeftArrowYellow ||
-                value == Stage.AllRedBeforeNorthSouthThrough ||
                 value == Stage.NorthSouthGreen || value == Stage.NorthSouthYellow;
         }
 
@@ -231,7 +230,6 @@ namespace MetroPolice.Traffic
         {
             return value == Stage.EastWestLeftArrow ||
                 value == Stage.EastWestLeftArrowYellow ||
-                value == Stage.AllRedBeforeEastWestThrough ||
                 value == Stage.EastWestGreen || value == Stage.EastWestYellow;
         }
 
