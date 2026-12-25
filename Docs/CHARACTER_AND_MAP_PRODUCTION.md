@@ -137,3 +137,22 @@ The repository now contains procedural Blender generation for the first city, di
 ## Building scope rule
 
 Ordinary buildings are exterior-only environment models, consistent with the GTA V-style presentation target. Build their exterior massing, facade, windows, roofline and visible street-level details only. Do not create interior rooms, furniture, stairwells, interior lighting or walkable interiors. A separate interior is allowed only for a specifically designated main-story location when gameplay requires entry. This rule applies to procedural generation, modular kits, district exports and future environment art.
+
+
+## First playable world: import and validation gate
+
+The Blender workflow artifact must be copied into Unity at `Assets/Generated/` while preserving the `Districts/` subfolder. Required character FBX files are `Officer_Proxy.fbx`, `Civilian_Proxy.fbx`, `Civilian_Alt_Proxy.fbx`, `Driver_Proxy.fbx`, and `Suspect_Proxy.fbx`. The generated-model importer creates a prefab for each role and creates static district prefabs from the nine district FBX files.
+
+Run `METRO POLICE/Build First Playable World (All Steps)` in Unity Editor. The pipeline imports models, builds five Humanoid prefabs and shared animation clips, creates the nine additive district scenes, creates the prototype scene, bakes the static-collider NavMesh, then validates scene references, Humanoid Avatar mappings, all ten animation clip bindings, NavMesh samples and district Build Settings registration.
+
+Before accepting the first playable build, manually verify in Unity Play Mode:
+
+- Officer joystick movement, camera follow, walk/run transitions and interaction poses.
+- Civilian and suspect variants render with their own embedded outfit textures.
+- Driver is seated inside traffic vehicles and remains seated while the vehicle moves.
+- Suspect and backup NavMesh paths reach the player and do not cross building shells or road barriers incorrectly.
+- Police vehicle entry/exit, driving, emergency lights/siren and camera switching.
+- Traffic lights, traffic stop, pursuit target tracking, air support tracking and tow interaction.
+- Additive district seams, collision continuity and mobile frame pacing.
+
+The automated source checks do not execute Unity Editor, bake the NavMesh, sample actual deformations in Play Mode, test vehicle physics, or build an Android APK. These remain explicit acceptance gates; do not mark them complete until a Unity runner or local Editor produces logs and a tested build.
