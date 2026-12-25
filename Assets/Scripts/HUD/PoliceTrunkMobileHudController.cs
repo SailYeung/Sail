@@ -38,18 +38,19 @@ namespace MetroPolice.HUD
         {
             if (panel == null || trunk == null) return;
             bool held = !string.IsNullOrEmpty(trunk.HeldEquipmentId);
-            bool visible = trunk.IsPlayerInRange || trunk.IsOpen || held;
+            bool visible = trunk.IsPlayerInRange || held;
             panel.SetActive(visible);
             if (!visible) return;
 
             bool open = trunk.IsOpen && trunk.IsPlayerInRange;
+            SetVisible(toggleButton, trunk.IsPlayerInRange);
             if (toggleLabel != null) toggleLabel.text = trunk.IsOpen ? "CLOSE TRUNK" : "OPEN TRUNK";
             SetVisible(coneButton, open && !held);
             SetVisible(extinguisherButton, open && !held);
             SetVisible(flareButton, open && !held);
             SetVisible(workLightButton, open && !held);
             SetVisible(deployButton, held && trunk.HeldEquipmentId != "fire_extinguisher");
-            SetVisible(returnButton, held);
+            SetVisible(returnButton, held && open);
             SetVisible(sprayButton != null ? sprayButton.gameObject : null,
                 held && trunk.HeldEquipmentId == "fire_extinguisher");
             if (coneLabel != null) coneLabel.text = "CONE (" + trunk.GetRemaining("traffic_cone") + ")";
