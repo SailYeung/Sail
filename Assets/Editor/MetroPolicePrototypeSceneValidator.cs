@@ -137,7 +137,6 @@ namespace MetroPolice.EditorTools
                 CheckReference(emergencyServices, "status", ref errors);
                 CheckReference(emergencyServices, "ambulanceButton", ref errors);
                 CheckReference(emergencyServices, "doctorButton", ref errors);
-                CheckReference(emergencyServices, "helicopterButton", ref errors);
                 CheckReference(emergencyServices, "coronerButton", ref errors);
             }
             if (towHud != null)
