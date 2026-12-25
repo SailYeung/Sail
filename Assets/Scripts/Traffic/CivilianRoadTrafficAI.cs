@@ -301,6 +301,9 @@ namespace MetroPolice.Traffic
 
         private bool TryBeginFleeRoute()
         {
+            // Throttle failed searches too; a missing route must not trigger a graph search every physics tick.
+            lastFleeClosureRevision = RoadClosureBarrier.Revision;
+            nextFleeRouteRefreshTime = Time.time + fleeRouteRefreshInterval;
             if (roadGraph == null || body == null || roadGraph.NodeCount < 2)
                 return false;
 
