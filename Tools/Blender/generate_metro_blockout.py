@@ -49,7 +49,7 @@ HAIR = mat("Character | hair", (0.045,0.035,0.03), 0.88)
 EYE = mat("Character | eyes", (0.055,0.04,0.03), 0.25)
 
 def add_micro_surface(material, scale, strength, distance):
-    """Add restrained procedural micro-surface detail without external textures."""
+    """Bake subtle procedural fabric/skin grain into a portable PBR color map."""
     if not material.use_nodes:
         material.use_nodes = True
     nodes = material.node_tree.nodes
@@ -57,14 +57,37 @@ def add_micro_surface(material, scale, strength, distance):
     shader = nodes.get("Principled BSDF")
     if shader is None:
         return
-    noise = nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = scale
-    noise.inputs["Detail"].default_value = 2.0
-    bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = strength
-    bump.inputs["Distance"].default_value = distance
-    links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+    size = 128
+    base = tuple(material.diffuse_color[:3])
+    seed = sum(ord(char) for char in material.name)
+    import random
+    rng = random.Random(seed)
+    amplitude = min(0.12, max(0.015, strength * 0.42))
+    pixels = []
+    for y in range(size):
+        for x in range(size):
+            grain = (rng.random() - 0.5) * 2.0
+            wave = (math.sin((x * 0.73 + y * 0.29) * scale / 90.0) +
+                    math.cos((y * 0.61 - x * 0.17) * scale / 110.0)) * 0.5
+            factor = max(0.78, min(1.22, 1.0 + grain * amplitude + wave * amplitude * 0.22))
+            pixels.extend((base[0] * factor, base[1] * factor, base[2] * factor, 1.0))
+
+    image_name = material.name.replace("|", "_").replace(" ", "_") + "_PBR"
+    image = bpy.data.images.new(image_name, width=size, height=size, alpha=True)
+    image.pixels.foreach_set(pixels)
+    image.filepath_raw = os.path.join(OUT, image_name + ".png")
+    image.file_format = 'PNG'
+    image.save()
+    image.pack()
+
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.name = image_name
+    texture.image = image
+    texture.interpolation = 'Linear'
+    links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    shader.inputs["Roughness"].default_value = max(
+        0.35, min(0.95, shader.inputs["Roughness"].default_value))
 
 for fabric in (DARK, VEST, PATCH, BLACK):
     add_micro_surface(fabric, 185.0, 0.12, 0.012)
