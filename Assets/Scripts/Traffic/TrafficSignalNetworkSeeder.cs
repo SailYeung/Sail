@@ -243,12 +243,12 @@ namespace MetroPolice.Traffic
             Mesh mesh = new Mesh { name = "Left Turn Arrow" };
             mesh.vertices = new[]
             {
-                new Vector3(-0.28f, 0f, 0f), new Vector3(-0.05f, 0.22f, 0f),
-                new Vector3(-0.05f, 0.09f, 0f), new Vector3(0.28f, 0.09f, 0f),
-                new Vector3(0.28f, -0.09f, 0f), new Vector3(-0.05f, -0.09f, 0f),
-                new Vector3(-0.05f, -0.22f, 0f)
+                new Vector3(0.28f, 0f, 0f), new Vector3(0.05f, 0.22f, 0f),
+                new Vector3(0.05f, 0.09f, 0f), new Vector3(-0.28f, 0.09f, 0f),
+                new Vector3(-0.28f, -0.09f, 0f), new Vector3(0.05f, -0.09f, 0f),
+                new Vector3(0.05f, -0.22f, 0f)
             };
-            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5 };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6 };
             mesh.RecalculateNormals();
             filter.sharedMesh = mesh;
             renderer.sharedMaterial = material;
