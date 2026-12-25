@@ -18,6 +18,7 @@ namespace MetroPolice.HUD
         private readonly List<Vector3> stationRoute = new List<Vector3>();
         private float nextStationRouteRefresh;
         private bool stationRouteActive;
+        private bool stationRouteAvailable = true;
         [SerializeField] private Transform transportSeat;
         [SerializeField] private Rigidbody transportBody;
         [SerializeField] private float suspectRange = 4f;
@@ -71,12 +72,13 @@ namespace MetroPolice.HUD
             {
                 minimap.SetRoute(stationRoute);
                 stationRouteActive = true;
+                stationRouteAvailable = true;
             }
             else
             {
                 minimap.ClearRoute();
                 stationRouteActive = false;
-                if (status != null) status.text = "SUBJECT TRANSPORTED - NO OPEN ROAD ROUTE TO STATION";
+                stationRouteAvailable = false;
             }
         }
 
@@ -281,8 +283,10 @@ namespace MetroPolice.HUD
             if (panel != null) panel.SetActive(has);
             if (station != null) station.gameObject.SetActive(has && active.Suspect.State == SuspectState.Transported);
             if (status != null)
-                status.text = has ? "SUBJECT: " + active.Suspect.State.ToString().ToUpperInvariant() :
-                    "TRANSPORT: DETAINED SUBJECT REQUIRED";
+                status.text = has && active.Suspect.State == SuspectState.Transported
+                    ? (stationRouteAvailable ? "SUBJECT TRANSPORTED - FOLLOW MINIMAP ROUTE" : "NO OPEN ROAD ROUTE TO STATION")
+                    : has ? "SUBJECT: " + active.Suspect.State.ToString().ToUpperInvariant()
+                    : "TRANSPORT: DETAINED SUBJECT REQUIRED";
             if (actionLabel == null) return;
             string label = "NO SUBJECT";
             bool enabled = has;
