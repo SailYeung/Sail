@@ -94,7 +94,7 @@ namespace MetroPolice.EditorTools
         private static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
-            string parent = System.IO.Path.GetDirectoryName(path).Replace("\\\\", "/");
+            string parent = System.IO.Path.GetDirectoryName(path).Replace("\\", "/");
             string folder = System.IO.Path.GetFileName(path);
             if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
             AssetDatabase.CreateFolder(parent, folder);
