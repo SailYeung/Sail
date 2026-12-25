@@ -56,7 +56,7 @@ namespace MetroPolice.HUD
             if (extinguisherLabel != null) extinguisherLabel.text = "EXTINGUISHER (" + trunk.GetRemaining("fire_extinguisher") + ")";
             if (flareLabel != null) flareLabel.text = "FLARE (" + trunk.GetRemaining("road_flare") + ")";
             if (workLightLabel != null) workLightLabel.text = "WORK LIGHT (" + trunk.GetRemaining("portable_work_light") + ")";
-            if (deployLabel != null) deployLabel.text = "DEPLOY " + trunk.HeldEquipmentId.ToUpperInvariant();
+            if (deployLabel != null) deployLabel.text = held ? "DEPLOY " + trunk.HeldEquipmentId.ToUpperInvariant() : "DEPLOY";
             if (returnLabel != null) returnLabel.text = "RETURN EQUIPMENT";
 
             if (extinguisher != null)
