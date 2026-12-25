@@ -39,7 +39,17 @@ namespace MetroPolice.Traffic
             {
                 CivilianTrafficStopAI civilian = hit.GetComponentInParent<CivilianTrafficStopAI>();
                 if (civilian != null)
+                {
                     civilian.ReceivePoliceSignal(lights, siren);
+                    continue;
+                }
+
+                // Rigidbody-driven road traffic uses its own pull-over route and
+                // must not receive a NavMeshAgent-based traffic-stop command.
+                CivilianRoadTrafficAI roadVehicle =
+                    hit.GetComponentInParent<CivilianRoadTrafficAI>();
+                if (roadVehicle != null)
+                    roadVehicle.ReceivePoliceSignal(lights, siren);
             }
         }
 
