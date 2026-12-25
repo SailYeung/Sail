@@ -107,7 +107,30 @@ namespace MetroPolice.Dispatch
                     type == IncidentType.FatalCollision ? MetroPolice.Emergency.MedicalCondition.Deceased :
                     (UnityEngine.Random.value < 0.25f ? MetroPolice.Emergency.MedicalCondition.Critical :
                     MetroPolice.Emergency.MedicalCondition.Injured));
+            if (type == IncidentType.ShopTheftReport || type == IncidentType.SuspiciousActivity)
+                CreateIncidentSuspect(position, incident.incidentId);
             return incident;
+        }
+
+        private static void CreateIncidentSuspect(Vector3 position, string incidentId)
+        {
+            GameObject suspect = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            suspect.name = "Callout Suspect " + incidentId;
+            suspect.transform.position = position + new Vector3(2f, 1f, 2f);
+            suspect.transform.localScale = new Vector3(0.48f, 0.95f, 0.48f);
+            Renderer renderer = suspect.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader != null)
+                {
+                    Material material = new Material(shader);
+                    material.color = new Color(0.22f, 0.24f, 0.28f);
+                    renderer.sharedMaterial = material;
+                }
+            }
+            suspect.AddComponent<UnityEngine.AI.NavMeshAgent>();
+            suspect.AddComponent<MetroPolice.Police.SuspectBehaviorAI>();
         }
 
         private static void CreateIncidentPatient(Vector3 position, string incidentId,
