@@ -32,6 +32,7 @@ namespace MetroPolice.Dispatch
         [SerializeField, Min(1)] private int maximumActiveIncidents = 3;
         [SerializeField] private Transform[] calloutSpawnPoints;
         [SerializeField] private Transform playerTransform;
+        [SerializeField] private GameObject suspectVisualPrefab;
 
         private static readonly IncidentType[] CoreCalloutTypes =
         {
@@ -278,27 +279,30 @@ namespace MetroPolice.Dispatch
             return scene;
         }
 
-        private static GameObject CreateIncidentSuspect(Vector3 position, string incidentId)
+        private GameObject CreateIncidentSuspect(Vector3 position, string incidentId)
         {
             GameObject suspect = new GameObject("Callout Suspect " + incidentId);
             suspect.transform.position = position + new Vector3(2f, 0f, 2f);
-            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            visual.name = "Suspect Visual";
-            visual.transform.SetParent(suspect.transform, false);
-            visual.transform.localPosition = Vector3.up;
-            visual.transform.localScale = new Vector3(0.48f, 0.95f, 0.48f);
-            Collider visualCollider = visual.GetComponent<Collider>();
-            if (visualCollider != null) Destroy(visualCollider);
-            Renderer renderer = visual.GetComponent<Renderer>();
-            if (renderer != null)
+            GameObject visual;
+            if (suspectVisualPrefab != null)
             {
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-                if (shader != null)
-                {
-                    Material material = new Material(shader);
-                    material.color = new Color(0.22f, 0.24f, 0.28f);
-                    renderer.sharedMaterial = material;
-                }
+                visual = Instantiate(suspectVisualPrefab, suspect.transform);
+                visual.name = "Suspect Humanoid Visual";
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.identity;
+                visual.transform.localScale = Vector3.one;
+                var nestedDriver = visual.GetComponent<MetroPolice.Characters.HumanoidAnimationDriver>();
+                if (nestedDriver != null) Destroy(nestedDriver);
+            }
+            else
+            {
+                visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                visual.name = "Suspect Visual";
+                visual.transform.SetParent(suspect.transform, false);
+                visual.transform.localPosition = Vector3.up;
+                visual.transform.localScale = new Vector3(0.48f, 0.95f, 0.48f);
+                Collider visualCollider = visual.GetComponent<Collider>();
+                if (visualCollider != null) Destroy(visualCollider);
             }
             var agent = suspect.AddComponent<UnityEngine.AI.NavMeshAgent>();
             agent.speed = 3.5f;
@@ -306,6 +310,8 @@ namespace MetroPolice.Dispatch
             agent.acceleration = 9f;
             agent.stoppingDistance = 1.4f;
             var behavior = suspect.AddComponent<MetroPolice.Police.SuspectBehaviorAI>();
+            if (visual.GetComponentInChildren<Animator>(true) != null)
+                suspect.AddComponent<MetroPolice.Characters.HumanoidAnimationDriver>();
             float roll = UnityEngine.Random.value;
             if (roll < 0.55f)
                 behavior.ConfigureDisposition(MetroPolice.Police.SuspectDisposition.Cooperative, 0.96f, 0.02f);
