@@ -379,6 +379,7 @@ namespace MetroPolice.EditorTools
             CreateTrafficStopHud(canvas.transform, player.transform);
             CreatePursuitHud(canvas.transform);
             CreateTowServiceHud(canvas.transform, player.transform);
+            CreateEmergencyServicesHud(canvas.transform, player.transform);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -584,6 +585,34 @@ namespace MetroPolice.EditorTools
                 request.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
+        }
+
+        private static void CreateEmergencyServicesHud(Transform canvas, Transform player)
+        {
+            var panel = CreatePanel("EmergencyServicesPanel", canvas, new Vector2(0.5f, 0.57f),
+                new Vector2(660f, 150f), new Color(0.035f, 0.07f, 0.09f, 0.94f));
+            CreateTextLabel(panel.transform, "EmergencyServicesHeading", "EMERGENCY SERVICES",
+                new Vector2(0.5f, 0.78f), new Vector2(620f, 28f), 18, TextAnchor.MiddleLeft);
+            var status = CreateTextLabel(panel.transform, "EmergencyServicesStatus",
+                "EMS / AIR MEDICAL / MEDICAL EXAMINER", new Vector2(0.5f, 0.52f),
+                new Vector2(620f, 26f), 13, TextAnchor.MiddleLeft);
+            var ambulance = CreateVehicleButton("RequestAmbulanceButton", panel.transform,
+                new Vector2(0.14f, 0.18f), new Vector2(142f, 42f), "AMBULANCE");
+            var doctor = CreateVehicleButton("RequestDoctorButton", panel.transform,
+                new Vector2(0.38f, 0.18f), new Vector2(142f, 42f), "DOCTOR");
+            var helicopter = CreateVehicleButton("RequestAirMedicalButton", panel.transform,
+                new Vector2(0.62f, 0.18f), new Vector2(142f, 42f), "HELICOPTER");
+            var coroner = CreateVehicleButton("RequestCoronerButton", panel.transform,
+                new Vector2(0.86f, 0.18f), new Vector2(142f, 42f), "CORONER");
+            var manager = canvas.gameObject.AddComponent<MetroPolice.Emergency.EmergencyServicesManager>();
+            var serialized = new SerializedObject(manager);
+            serialized.FindProperty("player").objectReferenceValue = player;
+            serialized.FindProperty("status").objectReferenceValue = status;
+            serialized.FindProperty("ambulanceButton").objectReferenceValue = ambulance.GetComponent<MobileActionButton>();
+            serialized.FindProperty("doctorButton").objectReferenceValue = doctor.GetComponent<MobileActionButton>();
+            serialized.FindProperty("helicopterButton").objectReferenceValue = helicopter.GetComponent<MobileActionButton>();
+            serialized.FindProperty("coronerButton").objectReferenceValue = coroner.GetComponent<MobileActionButton>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Text CreateTextLabel(Transform parent, string name, string value,
