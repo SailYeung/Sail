@@ -111,7 +111,7 @@ namespace MetroPolice.Traffic
         public void ReceiveEmergencyPassageSignal(Vector3 policePosition, Vector3 policeForward)
         {
             if (body == null || refusedPoliceStop || pullingOverForPolice ||
-                stoppedForPolice || routeFinished || waypoints == null || waypoints.Count < 2)
+                stoppedForPolice || waypoints == null || waypoints.Count < 2)
                 return;
 
             Vector3 forward = body.rotation * Vector3.forward;
@@ -132,6 +132,7 @@ namespace MetroPolice.Traffic
                     emergencyYieldReleaseTime = Time.time + emergencyYieldClearanceTime;
                 return;
             }
+            if (routeFinished) return;
 
             // Only yield to an emergency vehicle approaching from behind in
             // approximately the same direction; do not react to unrelated sirens.
