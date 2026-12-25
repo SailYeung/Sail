@@ -380,7 +380,6 @@ namespace MetroPolice.EditorTools
             CreateTrafficStopHud(canvas.transform, player.transform);
             CreatePursuitHud(canvas.transform);
             CreateTowServiceHud(canvas.transform, player.transform);
-            CreateEmergencyServicesHud(canvas.transform, player.transform);
             CreateBackupSupportHud(canvas.transform, player.transform);
         }
 
