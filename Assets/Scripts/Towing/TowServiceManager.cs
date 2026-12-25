@@ -29,7 +29,10 @@ namespace MetroPolice.Towing
         private GameObject towTruck;
         private Vector3 destination;
         private Vector3 departureTarget;
+        private Vector3 loadStartLocalPosition;
+        private Quaternion loadStartLocalRotation;
         private float stateTimer;
+        [SerializeField, Min(0.5f)] private float loadingDuration = 2.4f;
 
         public TowServiceState State => state;
 
@@ -66,7 +69,8 @@ namespace MetroPolice.Towing
                     break;
                 case TowServiceState.Loading:
                     stateTimer += Time.deltaTime;
-                    if (stateTimer >= 1.6f) BeginDeparture();
+                    AnimateLoading();
+                    if (stateTimer >= loadingDuration) BeginDeparture();
                     break;
                 case TowServiceState.Departing:
                     MoveTruck(departureTarget, truckDepartureSpeed);
@@ -155,10 +159,21 @@ namespace MetroPolice.Towing
 
             state = TowServiceState.Loading;
             selectedVehicle.transform.SetParent(towTruck.transform, true);
-            selectedVehicle.transform.localPosition = new Vector3(0f, 1.05f, -4.3f);
-            selectedVehicle.transform.localRotation = Quaternion.identity;
+            loadStartLocalPosition = selectedVehicle.transform.localPosition;
+            loadStartLocalRotation = selectedVehicle.transform.localRotation;
             stateTimer = 0f;
             SetStatus("Tow operator securing vehicle to flatbed.");
+        }
+
+        private void AnimateLoading()
+        {
+            if (selectedVehicle == null) return;
+            float t = Mathf.Clamp01(stateTimer / Mathf.Max(0.5f, loadingDuration));
+            t = t * t * (3f - 2f * t);
+            selectedVehicle.transform.localPosition = Vector3.Lerp(loadStartLocalPosition,
+                new Vector3(0f, 1.05f, -4.3f), t);
+            selectedVehicle.transform.localRotation = Quaternion.Slerp(loadStartLocalRotation,
+                Quaternion.identity, t);
         }
 
         private void BeginDeparture()
