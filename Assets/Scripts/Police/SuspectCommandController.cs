@@ -15,6 +15,7 @@ namespace MetroPolice.Police
         public void SetActiveSuspect(SuspectBehaviorAI suspect)
         {
             activeSuspect = suspect;
+            if (activeSuspect != null) activeSuspect.SetOfficerTransform(playerTransform);
             Notify(suspect == null ? "No suspect selected." :
                 "Interaction target: " + suspect.name);
         }
