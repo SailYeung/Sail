@@ -526,6 +526,7 @@ namespace MetroPolice.EditorTools
             vehicleSteeringSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             var vehicleController = car.AddComponent<MetroPolice.Vehicles.PoliceVehicleController>();
+            car.AddComponent<MetroPolice.Traffic.PoliceSignalEmitter>();
             var vehicleSerialized = new SerializedObject(vehicleController);
             vehicleSerialized.FindProperty("steeringJoystick").objectReferenceValue = vehicleSteeringLogic;
             vehicleSerialized.FindProperty("throttleButton").objectReferenceValue =
