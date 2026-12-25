@@ -27,7 +27,7 @@ The arrays use the same sorted order as `connections`. Two-way roads expose the 
 - the vehicle is not detouring around a closure or pulling over for police;
 - the lane-change cooldown has elapsed.
 
-The route transition is eased over distance rather than moving all waypoints in one frame. On two-way roads, passing is only allowed from the outer/right lane into the inner/left lane; it never passes onto the shoulder. On one-way roads, a vehicle may use the adjacent lane in either direction. Intersection waypoints are centred, and route generation selects an inner lane for left turns and an outer lane for right turns (reversed lane indices on one-way roads). `TrafficStopLine` can optionally be restricted to Left, Straight or Right, allowing a dedicated turn-movement stop line to ignore unrelated lanes. Assign a separate signal controller to that stop line when a dedicated movement signal is authored. `TrafficSignalNetworkSeeder` now creates procedural signal heads, roadside poles, stop-line markings, and separate turn-specific stop lines at intersections found in the directed road graph. `TrafficIntersectionController` runs protected left-arrow (green then amber) phases before each axis's through phase and supports emergency pre-emption. `TrafficSignalController` has separate green and amber arrow renderers. The prototype scene builder attaches the seeder automatically. For a protected movement, restrict the through stop line to Straight (and optionally Right) and create a second Left-only stop line linked to the arrow controller; otherwise the through red phase can also stop the left-turning vehicle. Automatic placement/wiring of signal heads is still a scene-authoring task. Yellow remains a caution phase: vehicles with insufficient stopping distance may clear the intersection.
+The route transition is eased over distance rather than moving all waypoints in one frame. On two-way roads, passing is only allowed from the outer/right lane into the inner/left lane; it never passes onto the shoulder. On one-way roads, a vehicle may use the adjacent lane in either direction. Intersection waypoints are centred, and route generation selects an inner lane for left turns and an outer lane for right turns (reversed lane indices on one-way roads). `TrafficStopLine` can optionally be restricted to Left, Straight or Right, allowing a dedicated turn-movement stop line to ignore unrelated lanes. Assign a separate signal controller to that stop line when a dedicated movement signal is authored. `TrafficSignalNetworkSeeder` now creates procedural signal heads, roadside poles, stop-line markings, and separate turn-specific stop lines at intersections found in the directed road graph. `TrafficIntersectionController` runs protected left-arrow (green then amber) phases before each axis's through phase and supports emergency pre-emption. `TrafficSignalController` has separate green and amber arrow renderers. The prototype scene builder attaches the seeder automatically. For a protected movement, restrict the through stop line to Straight (and optionally Right) and create a second Left-only stop line linked to the arrow controller; otherwise the through red phase can also stop the left-turning vehicle. Current graph intersections are wired automatically at runtime; custom signal-head models and protected turn layouts can still be authored manually. Yellow remains a caution phase: vehicles with insufficient stopping distance may clear the intersection.
 
 ## Lane-reduction merges and junction right-of-way
 
@@ -45,18 +45,18 @@ When a patrol activates emergency lights or siren, nearby road traffic detects a
 2. Extract the `metro-police-blender-blockout` artifact so `RoadNetwork.json` is at `Tools/Blender/Generated/RoadNetwork.json`.
 3. In Unity, run `METRO POLICE → Import Generated Road Network`, then rebuild the prototype scene. Verify arterial roads expose two lanes per direction while narrow residential roads expose one.
 4. Enter Play Mode and confirm the seeder creates traffic signals at the 12 current graph intersections. Check each stop line faces incoming traffic and each signal pole is on the roadside.
-4. Run traffic on a wide arterial; confirm vehicles spawn within lane centres.
-5. Put a slow vehicle ahead on a two-lane section; confirm a following vehicle changes to the adjacent lane only when it is clear.
-6. Place another vehicle beside or ahead in the adjacent lane; confirm the passing vehicle brakes and waits.
-7. Confirm a two-way vehicle never passes from the inner/left lane to the outer/right lane, and never crosses into opposing traffic.
-8. Test left and right turns; verify lane metadata selects the correct approach lane and intersection waypoints remain centred.
-9. Configure north-south and east-west protected left-arrow signal groups, then verify only left-turn movements proceed during their arrow phases.
-10. Configure a turn-specific stop line and verify only vehicles making that movement obey its signal; verify yellow caution stopping distance.
-11. Create a two-lane-to-one-lane road transition with two vehicles; verify the first vehicle proceeds and the second yields without deadlocking.
-12. Test an unsignalized four-way intersection with vehicles arriving from different directions; verify right-side and opposing-straight yielding.
-13. Activate patrol lights/siren behind traffic; verify nearby cars move right, only the nearest vehicle ahead receives a traffic-stop command, and yielding cars resume their route after the patrol passes.
-14. Test a refused traffic stop; verify escape route avoids closures and prefers connected streets away from patrol.
-15. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
-16. Test road closures and police pull-over interactions; lane changing must not override either system.
+5. Run traffic on a wide arterial; confirm vehicles spawn within lane centres.
+6. Put a slow vehicle ahead on a two-lane section; confirm a following vehicle changes to the adjacent lane only when it is clear.
+7. Place another vehicle beside or ahead in the adjacent lane; confirm the passing vehicle brakes and waits.
+8. Confirm a two-way vehicle never passes from the inner/left lane to the outer/right lane, and never crosses into opposing traffic.
+9. Test left and right turns; verify lane metadata selects the correct approach lane and intersection waypoints remain centred.
+10. Verify protected left-arrow phases allow left turns only, while straight/right movements obey their own signal.
+11. Configure a turn-specific stop line and verify only vehicles making that movement obey its signal; verify yellow caution stopping distance.
+12. Create a two-lane-to-one-lane road transition with two vehicles; verify close arrivals alternate and clearly earlier arrivals retain priority.
+13. Test an unsignalized four-way intersection with vehicles arriving from different directions; verify right-side and opposing-straight yielding.
+14. Activate patrol lights/siren behind traffic; verify nearby cars move right, only the nearest vehicle ahead receives a traffic-stop command, and yielding cars resume their route after the patrol passes.
+15. Test a refused traffic stop; verify escape route avoids closures and prefers connected streets away from patrol.
+16. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
+17. Test road closures and police pull-over interactions; lane changing must not override either system.
 
 This remains a prototype traffic model. It does not yet implement full lane-to-lane connectivity through complex multi-leg junctions, alternating zipper-merge reservations, automatic signal-head placement, pedestrian crossing right-of-way, or physically simulated emergency pull-over manoeuvres.
