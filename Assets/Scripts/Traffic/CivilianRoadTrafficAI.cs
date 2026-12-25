@@ -84,6 +84,8 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(1f)] private float laneChangeLookAhead = 8f;
         [SerializeField, Min(1f)] private float laneChangeTriggerGap = 22f;
         [SerializeField, Min(0.5f)] private float laneChangeCooldown = 7f;
+        [SerializeField, Min(5f)] private float laneChangeTransitionDistance = 22f;
+        [SerializeField, Min(5f)] private float laneChangeIntersectionClearance = 30f;
         [SerializeField] private Vector3 laneChangeClearanceHalfExtents = new Vector3(1.05f, 0.55f, 3.4f);
         private float nextLaneChangeTime;
         private static readonly Collider[] LaneChangeHits = new Collider[24];
@@ -637,9 +639,51 @@ namespace MetroPolice.Traffic
             Transform currentWaypoint = waypoints[waypointIndex];
             RoadLaneWaypointData laneData = currentWaypoint != null
                 ? currentWaypoint.GetComponent<RoadLaneWaypointData>() : null;
-            if (laneData == null || !laneData.IsValid ||
+            if (laneData == null || !laneData.IsValid || laneData.IsIntersection ||
                 !laneData.TryGetAdjacentLane(out int adjacentLane))
                 return false;
+
+            // Do not initiate a lane change when an intersection is approaching.
+            // Junction lane connectivity and turn-specific lane arrows are not
+            // authored yet, so staying in lane is safer than guessing.
+            float distanceToIntersection = 0f;
+            Transform previousPoint = null;
+            for (int i = waypointIndex; i < waypoints.Count; i++)
+            {
+                Transform point = waypoints[i];
+                if (point == null) continue;
+                distanceToIntersection += previousPoint == null
+                    ? Vector3.Distance(body.position, point.position)
+                    : Vector3.Distance(previousPoint.position, point.position);
+                RoadLaneWaypointData pointLane = point.GetComponent<RoadLaneWaypointData>();
+                if (pointLane != null && pointLane.IsIntersection &&
+                    distanceToIntersection <= laneChangeIntersectionClearance)
+                    return false;
+                if (distanceToIntersection > laneChangeIntersectionClearance) break;
+                previousPoint = point;
+            }
+
+            // Only pass on a continuous section with matching lane topology.
+            float referenceWidth = laneData.RoadWidth;
+            int referenceLaneCount = laneData.LaneCount;
+            bool referenceOneWay = laneData.OneWay;
+            float checkedDistance = 0f;
+            previousPoint = null;
+            for (int i = waypointIndex; i < waypoints.Count && checkedDistance < laneChangeTransitionDistance; i++)
+            {
+                Transform point = waypoints[i];
+                if (point == null) continue;
+                checkedDistance += previousPoint == null
+                    ? Vector3.Distance(body.position, point.position)
+                    : Vector3.Distance(previousPoint.position, point.position);
+                RoadLaneWaypointData pointLane = point.GetComponent<RoadLaneWaypointData>();
+                if (pointLane == null || !pointLane.IsValid || pointLane.IsIntersection ||
+                    pointLane.LaneCount != referenceLaneCount ||
+                    pointLane.OneWay != referenceOneWay ||
+                    Mathf.Abs(pointLane.RoadWidth - referenceWidth) > 1.0f)
+                    return false;
+                previousPoint = point;
+            }
 
             Vector3 forward = body.rotation * Vector3.forward;
             Vector3 right = body.rotation * Vector3.right;
@@ -688,42 +732,49 @@ namespace MetroPolice.Traffic
                     LaneChangeHits[i] = null;
                     if (hit == null || hit.transform == transform ||
                         hit.transform.IsChildOf(transform)) continue;
-                    // Ignore ground surfaces below the vehicle body, but keep all
-                    // vehicles, barriers and solid roadside obstacles as blockers.
                     if (hit.bounds.max.y < body.position.y - 0.1f) continue;
                     return false;
                 }
             }
 
+            // Smoothly transition the route over distance instead of shifting
+            // every future waypoint in one frame. Stop at the next junction.
+            float travelled = 0f;
+            Vector3 previousPosition = body.position;
             for (int i = waypointIndex; i < waypoints.Count; i++)
             {
                 Transform point = waypoints[i];
                 if (point == null) continue;
+                travelled += Vector3.Distance(previousPosition, point.position);
+                previousPosition = point.position;
+
                 RoadLaneWaypointData pointLane = point.GetComponent<RoadLaneWaypointData>();
-                if (pointLane == null || !pointLane.IsValid ||
-                    pointLane.LaneCount < 2) continue;
+                if (pointLane == null || !pointLane.IsValid) continue;
+                if (pointLane.IsIntersection) break;
+                if (pointLane.LaneCount < 2) break;
 
                 int targetLane = Mathf.Clamp(adjacentLane, 0, pointLane.LaneCount - 1);
                 float pointDelta = pointLane.GetLaneOffset(targetLane) -
                     pointLane.GetLaneOffset(pointLane.LaneIndex);
-                if (Mathf.Abs(pointDelta) > 0.01f)
+                Vector3 tangent;
+                if (i < waypoints.Count - 1 && waypoints[i + 1] != null)
                 {
-                    Vector3 tangent;
-                    if (i < waypoints.Count - 1 && waypoints[i + 1] != null)
-                    {
-                        Vector3 previous = i > 0 && waypoints[i - 1] != null
-                            ? waypoints[i - 1].position : body.position;
-                        tangent = waypoints[i + 1].position - previous;
-                    }
-                    else if (i > 0 && waypoints[i - 1] != null)
-                        tangent = point.position - waypoints[i - 1].position;
-                    else
-                        tangent = forward;
+                    Vector3 previous = i > 0 && waypoints[i - 1] != null
+                        ? waypoints[i - 1].position : body.position;
+                    tangent = waypoints[i + 1].position - previous;
+                }
+                else if (i > 0 && waypoints[i - 1] != null)
+                    tangent = point.position - waypoints[i - 1].position;
+                else
+                    tangent = forward;
 
-                    tangent.y = 0f;
-                    if (tangent.sqrMagnitude > 0.001f)
-                        point.position += Vector3.Cross(Vector3.up,
-                            tangent.normalized) * pointDelta;
+                tangent.y = 0f;
+                if (tangent.sqrMagnitude > 0.001f)
+                {
+                    float blend = Mathf.SmoothStep(0f, 1f,
+                        Mathf.Clamp01(travelled / laneChangeTransitionDistance));
+                    point.position += Vector3.Cross(Vector3.up, tangent.normalized) *
+                        (pointDelta * blend);
                     pointLane.SetLaneIndex(targetLane);
                 }
             }
