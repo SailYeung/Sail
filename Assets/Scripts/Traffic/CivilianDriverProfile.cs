@@ -44,6 +44,38 @@ namespace MetroPolice.Traffic
         public bool ActiveWarrant => activeWarrant;
         public bool VehicleFlagged => vehicleFlagged;
 
+        private static readonly string[] FirstNames =
+        {
+            "Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Cameron", "Drew",
+            "Avery", "Jamie", "Logan", "Parker", "Reese", "Sam", "Elliot", "Quinn"
+        };
+        private static readonly string[] LastNames =
+        {
+            "Miller", "Johnson", "Davis", "Wilson", "Brown", "Taylor", "Anderson",
+            "Thomas", "Jackson", "White", "Harris", "Martin", "Thompson", "Garcia"
+        };
+
+        public void GenerateRandomRecord()
+        {
+            driverName = FirstNames[UnityEngine.Random.Range(0, FirstNames.Length)] + " " +
+                LastNames[UnityEngine.Random.Range(0, LastNames.Length)];
+            int year = UnityEngine.Random.Range(1965, 2005);
+            int month = UnityEngine.Random.Range(1, 13);
+            int day = UnityEngine.Random.Range(1, 29);
+            dateOfBirth = year.ToString("0000") + "-" + month.ToString("00") + "-" + day.ToString("00");
+            licenseNumber = "D-" + UnityEngine.Random.Range(1000, 9999) + "-" + UnityEngine.Random.Range(1000, 9999);
+            plateNumber = "MPC-" + UnityEngine.Random.Range(1000, 9999);
+            licenseStatus = UnityEngine.Random.value < 0.94f ? DriverLicenseStatus.Valid :
+                (DriverLicenseStatus)UnityEngine.Random.Range(1, 4);
+            registrationValid = UnityEngine.Random.value >= 0.04f;
+            insuranceValid = UnityEngine.Random.value >= 0.08f;
+            activeWarrant = UnityEngine.Random.value < 0.025f;
+            vehicleFlagged = UnityEngine.Random.value < 0.02f;
+            vehicleDescription = new[] { "Blue four-door sedan", "Black sport utility vehicle",
+                "Silver compact sedan", "White two-door coupe", "Red pickup truck" }[
+                UnityEngine.Random.Range(0, 5)];
+        }
+
         public string GreetingResponse()
         {
             return "Good afternoon, officer. How can I help you?";
