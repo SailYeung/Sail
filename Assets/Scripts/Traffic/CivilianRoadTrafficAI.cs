@@ -192,12 +192,12 @@ namespace MetroPolice.Traffic
                 foundClearShoulder = true;
                 break;
             }
-            if (!foundClearShoulder)
-            {
-                // No safe shoulder: make a short in-lane yielding stop instead.
+
+            // A shoulder is usable only when an offset candidate passed clearance.
+            // Otherwise both route points stay ahead of the vehicle in its current lane.
+            bool usingShoulder = foundClearShoulder;
+            if (!usingShoulder)
                 pullOver = body.position + forward * 2f;
-                foundClearShoulder = true;
-            }
 
             preEmergencyYieldWaypoints.Clear();
             preEmergencyYieldWaypoints.AddRange(waypoints);
@@ -207,7 +207,7 @@ namespace MetroPolice.Traffic
 
             GameObject approach = new GameObject("YieldApproach");
             approach.transform.SetParent(emergencyYieldRoot, false);
-            float approachDistance = safeLateralOffset >= 0.5f ? 3f : 1f;
+            float approachDistance = usingShoulder ? 3f : 1f;
             approach.transform.position = body.position + forward * approachDistance;
             GameObject shoulder = new GameObject("YieldShoulder");
             shoulder.transform.SetParent(emergencyYieldRoot, false);
