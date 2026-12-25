@@ -17,11 +17,13 @@ namespace MetroPolice.Emergency
         private EmergencyUnitState state;
         private float workTimer;
         private bool coroner;
+        private bool transportPatients;
 
-        public void Dispatch(Vector3 target, bool isCoroner)
+        public void Dispatch(Vector3 target, bool isCoroner, bool transportAfterTreatment = false)
         {
             destination = target;
             coroner = isCoroner;
+            transportPatients = transportAfterTreatment;
             state = EmergencyUnitState.EnRoute;
         }
 
@@ -71,7 +73,7 @@ namespace MetroPolice.Emergency
             {
                 if (patients[i] == null || !patients[i].RequiresMedicalAttention) continue;
                 if (Vector3.Distance(transform.position, patients[i].transform.position) <= 22f)
-                    patients[i].Stabilize();
+                    if (patients[i].Stabilize() && transportPatients) patients[i].Transport();
             }
         }
 
@@ -175,7 +177,7 @@ namespace MetroPolice.Emergency
             GameObject unit = CreateGroundUnit(doctorOnly ? "METRO EMS - Doctor Response" :
                 "METRO EMS - Ambulance", scene, doctorOnly ? new Color(0.18f, 0.58f, 0.78f) :
                 new Color(0.88f, 0.9f, 0.88f));
-            unit.GetComponent<EmergencyGroundUnitAI>().Dispatch(scene, false);
+            unit.GetComponent<EmergencyGroundUnitAI>().Dispatch(scene, false, !doctorOnly);
             SetStatus(doctorOnly ? "Doctor response unit dispatched." : "Ambulance and paramedic unit dispatched.");
         }
 
@@ -213,7 +215,7 @@ namespace MetroPolice.Emergency
             reason = string.Empty;
             if (player == null) { reason = "Player position unavailable."; return false; }
             MedicalPatient[] patients = FindObjectsByType<MedicalPatient>(FindObjectsSortMode.None);
-            float best = float.MaxValue;
+            float best = 150f * 150f;
             for (int i = 0; i < patients.Length; i++)
             {
                 if (patients[i] == null) continue;
