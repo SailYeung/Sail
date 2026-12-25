@@ -32,7 +32,7 @@ namespace MetroPolice.Traffic
             if (OneWay)
             {
                 if (LaneCount == 1) return 0f;
-                return (safeIndex - (LaneCount - 1) * 0.5f) * LaneWidth;
+                return ((LaneCount - 1) * 0.5f - safeIndex) * LaneWidth;
             }
             return (safeIndex + 0.5f) * LaneWidth;
         }
