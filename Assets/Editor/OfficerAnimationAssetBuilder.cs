@@ -41,6 +41,8 @@ namespace MetroPolice.EditorTools
             AnimationClip detained = CreateClip("Officer_Detained", false, bones, "detained");
             AnimationClip escorted = CreateClip("Officer_Escorted", true, bones, "walk");
             AnimationClip fleeing = CreateClip("Officer_Fleeing", true, bones, "run");
+            AnimationClip seated = CreateClip("Officer_Seated", true, bones, "seated");
+            AnimationClip turn = CreateClip("Officer_Turn", false, bones, "turn");
 
             AssetDatabase.DeleteAsset(ControllerPath);
             var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -51,6 +53,8 @@ namespace MetroPolice.EditorTools
             controller.AddParameter("Detained", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Escorted", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Fleeing", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Seated", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Turning", AnimatorControllerParameterType.Bool);
 
             var blend = new BlendTree
             {
@@ -74,6 +78,8 @@ namespace MetroPolice.EditorTools
             AddActionState(machine, locomotion, "Escorted", escorted, "Escorted");
             AddActionState(machine, locomotion, "Fleeing", fleeing, "Fleeing");
             AddActionState(machine, locomotion, "HandsUp", handsUp, "HandsUp");
+            AddActionState(machine, locomotion, "Seated", seated, "Seated");
+            AddActionState(machine, locomotion, "Turning", turn, "Turning");
 
             AssignControllerToPrefab("Assets/Generated/Prefabs/Officer_Proxy.prefab", ModelPath, controller);
 
@@ -169,6 +175,19 @@ namespace MetroPolice.EditorTools
             {
                 AddBoneCurve(clip, bones, "UpperArm.L", "localEulerAnglesRaw.z", new[] { -48f, -48f, -48f }, false);
                 AddBoneCurve(clip, bones, "UpperArm.R", "localEulerAnglesRaw.z", new[] { 48f, 48f, 48f }, false);
+            }
+            else if (kind == "seated")
+            {
+                AddBoneCurve(clip, bones, "Hips", "localPosition.y", new[] { -0.08f, -0.08f, -0.08f }, true);
+                AddBoneCurve(clip, bones, "Spine", "localEulerAnglesRaw.x", new[] { 5f, 5f, 5f }, true);
+                AddBoneCurve(clip, bones, "UpperLeg.L", "localEulerAnglesRaw.x", new[] { -78f, -78f, -78f }, true);
+                AddBoneCurve(clip, bones, "UpperLeg.R", "localEulerAnglesRaw.x", new[] { -78f, -78f, -78f }, true);
+                AddBoneCurve(clip, bones, "LowerLeg.L", "localEulerAnglesRaw.x", new[] { 82f, 82f, 82f }, true);
+                AddBoneCurve(clip, bones, "LowerLeg.R", "localEulerAnglesRaw.x", new[] { 82f, 82f, 82f }, true);
+            }
+            else if (kind == "turn")
+            {
+                AddBoneCurve(clip, bones, "Hips", "localEulerAnglesRaw.y", new[] { 0f, 45f, 90f }, false);
             }
 
             AssetDatabase.CreateAsset(clip, path);
