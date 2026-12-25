@@ -509,6 +509,18 @@ def build_officer_proxy():
             weights=[(best_name,1.0-second_weight),(second_name,second_weight)]
         for group_name,weight in weights:
             groups[group_name].add([v.index],weight,'REPLACE')
+    # Fail generation early if the exported proxy has missing, excessive or
+    # non-normalized skin influences. Unity import should never receive a
+    # partially weighted vertex from this procedural source.
+    for vertex in officer.data.vertices:
+        influences=[entry.weight for entry in vertex.groups]
+        if not influences:
+            raise RuntimeError("Officer skinning: vertex %d has no bone weights" % vertex.index)
+        if len(influences)>2:
+            raise RuntimeError("Officer skinning: vertex %d has more than two influences" % vertex.index)
+        total=sum(influences)
+        if not math.isfinite(total) or abs(total-1.0)>0.001:
+            raise RuntimeError("Officer skinning: vertex %d weights sum to %.6f" % (vertex.index,total))
     mod=officer.modifiers.new("Humanoid skin","ARMATURE"); mod.object=arm
     officer.parent=arm
     arm.show_in_front=True
