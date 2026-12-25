@@ -39,6 +39,7 @@ namespace MetroPolice.Traffic
                 transform.position, signalRadius, trafficLayers,
                 QueryTriggerInteraction.Ignore);
             CivilianRoadTrafficAI targetedRoadVehicle = null;
+            CivilianTrafficStopAI targetedNavVehicle = null;
             float nearestTargetDistance = float.PositiveInfinity;
             Vector3 patrolForward = transform.forward;
 
@@ -47,7 +48,16 @@ namespace MetroPolice.Traffic
                 CivilianTrafficStopAI civilian = hit.GetComponentInParent<CivilianTrafficStopAI>();
                 if (civilian != null)
                 {
-                    civilian.ReceivePoliceSignal(lights, siren);
+                    Vector3 toCivilian = civilian.transform.position - transform.position;
+                    float civilianDistance = toCivilian.magnitude;
+                    if (civilianDistance > 1f && civilianDistance <= signalRadius &&
+                        Vector3.Dot(transform.forward, toCivilian / civilianDistance) >= 0.65f &&
+                        civilianDistance < nearestTargetDistance)
+                    {
+                        nearestTargetDistance = civilianDistance;
+                        targetedNavVehicle = civilian;
+                        targetedRoadVehicle = null;
+                    }
                     continue;
                 }
 
@@ -70,7 +80,11 @@ namespace MetroPolice.Traffic
                     continue;
                 nearestTargetDistance = distance;
                 targetedRoadVehicle = roadVehicle;
+                targetedNavVehicle = null;
             }
+
+            if (targetedNavVehicle != null)
+                targetedNavVehicle.ReceivePoliceSignal(lights, siren);
 
             if (targetedRoadVehicle != null)
             {
