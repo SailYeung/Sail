@@ -28,7 +28,7 @@ namespace MetroPolice.EditorTools
                 return false;
             }
 
-            NavMeshSurface surface = Object.FindFirstObjectByType<NavMeshSurface>();
+            NavMeshSurface surface = FindSurfaceInScene(scene);
             if (surface == null)
             {
                 var root = new GameObject("WorldNavigationMesh");
@@ -71,10 +71,21 @@ namespace MetroPolice.EditorTools
             }
         }
 
+        private static NavMeshSurface FindSurfaceInScene(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded) return null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                var surface = root.GetComponentInChildren<NavMeshSurface>(true);
+                if (surface != null) return surface;
+            }
+            return null;
+        }
+
         [MenuItem("METRO POLICE/World/Validate Navigation Mesh")]
         public static void ValidateActiveScene()
         {
-            var surface = Object.FindFirstObjectByType<NavMeshSurface>();
+            var surface = FindSurfaceInScene(SceneManager.GetActiveScene());
             var triangulation = NavMesh.CalculateTriangulation();
             if (surface == null || triangulation.vertices == null || triangulation.vertices.Length < 3)
             {
