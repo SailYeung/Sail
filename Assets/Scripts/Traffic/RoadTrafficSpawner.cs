@@ -35,7 +35,8 @@ namespace MetroPolice.Traffic
         {
             for (int i = active.Count - 1; i >= 0; i--)
             {
-                if (active[i].vehicle != null) continue;
+                if (active[i].vehicle != null && !active[i].vehicle.IsRouteFinished) continue;
+                if (active[i].vehicle != null) Destroy(active[i].vehicle.gameObject);
                 if (active[i].routeRoot != null) Destroy(active[i].routeRoot.gameObject);
                 active.RemoveAt(i);
             }
