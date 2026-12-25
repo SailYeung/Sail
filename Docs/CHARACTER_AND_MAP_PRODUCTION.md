@@ -53,7 +53,7 @@ Build only a compact downtown/residential edge district first:
 - A small connected street grid.
 - One intersection with traffic lights.
 - Sidewalks and pedestrian crossings.
-- A few enterable-free exterior building shells.
+- A few non-enterable exterior building shells; no interior geometry or decoration.
 - One police vehicle spawn/parking area.
 - Several pedestrian navigation areas.
 - A small number of callout spawn anchors.
@@ -105,3 +105,8 @@ This repository currently stores scripts and documentation. A Git commit cannot 
 - When a `SuspectBehaviorAI` is assigned, it also drives `HandsUp`, `Kneeling`, `Detained`, `Escorted` and `Fleeing` parameters.
 - `PedestrianWanderAI` uses a baked NavMesh to wander inside a configured radius and moves away from nearby patrol vehicles when emergency lights or siren are active.
 - These scripts are animation/AI bridges only. They do not create animation clips, final character meshes, Avatar assets, pedestrian prefabs or baked NavMesh data.
+
+
+## Building scope rule
+
+Ordinary buildings are exterior-only environment models, consistent with the GTA V-style presentation target. Build their exterior massing, facade, windows, roofline and visible street-level details only. Do not create interior rooms, furniture, stairwells, interior lighting or walkable interiors. A separate interior is allowed only for a specifically designated main-story location when gameplay requires entry. This rule applies to procedural generation, modular kits, district exports and future environment art.
