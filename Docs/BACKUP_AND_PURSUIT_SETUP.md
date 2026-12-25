@@ -12,6 +12,10 @@
 5. Connect UI buttons to `RequestBackupToPlayer()`, `OrderAllUnitsToFollow()`, `OrderAllUnitsToHold()`, and `StandDownAllUnits()`.
 6. For a specific incident location, call `RequestBackup(worldPosition)`.
 
+## Mobile backup integration
+
+The graybox scene builder creates a basic backup-officer proxy, four candidate spawn points, and mobile Request / Follow / Hold / Stand Down controls. Dispatch feedback reports when a unit cannot be created because a valid NavMesh route is unavailable. Production officer models and a baked NavMesh are still required.
+
 ## Pursuit
 - `PursuitManager.cs` tracks the suspect vehicle, elapsed time, target distance, approximate speed risk, stopped/resumed state, termination, and clear.
 - Connect a vehicle AI's refusal-to-yield event to `StartPursuit(suspectVehicle)`.
