@@ -1115,8 +1115,13 @@ namespace MetroPolice.Traffic
 
                 nearestDistance = distance;
                 TrafficSignalPhase phase = line.Signal.Phase;
-                bool movementAllowed = line.Signal.MayProceedForTurn(approachTurn);
-                shouldStop = !movementAllowed ||
+                bool protectedArrowBlocksMovement =
+                    phase == TrafficSignalPhase.LeftArrowGreen &&
+                    approachTurn != RoadTurnDirection.Left;
+                bool uTurnBlocked = phase == TrafficSignalPhase.Green &&
+                    approachTurn == RoadTurnDirection.UTurn;
+                shouldStop = phase == TrafficSignalPhase.AllRed ||
+                    protectedArrowBlocksMovement || uTurnBlocked ||
                     (phase == TrafficSignalPhase.Yellow && distance > yellowCautionDistance);
             }
 
