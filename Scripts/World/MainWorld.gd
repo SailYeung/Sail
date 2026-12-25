@@ -277,7 +277,10 @@ func _build_traffic() -> void:
 		traffic.add_child(visual)
 		add_child(traffic)
 		_traffic_units.append(traffic)
-		var route: Array[Vector3] = [Vector3(88.0 if index == 0 else -88.0, 0.65, -3.0 if index == 0 else 3.0)]
+		var destination := Vector3(88.0 if index == 0 else -88.0, 0.65, -3.0 if index == 0 else 3.0)
+		var route: Array[Vector3] = RoadNavigation.get_route(traffic.global_position, destination)
+		if route.is_empty():
+			route = [destination]
 		traffic.call("set_route", route)
 		if index == 0:
 			_traffic_vehicle = traffic
