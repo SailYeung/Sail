@@ -11,7 +11,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | Player movement | 360-degree mobile joystick, sprint hook, CharacterController movement | Bind in a Unity scene; tune on touch hardware |
 | Camera | Third-person follow, first-person target mode, look input, camera obstruction SphereCast | Assign camera targets and collision layers; test vehicle/door transitions |
 | Patrol vehicle | Rigidbody sedan proxy, steering/throttle/brake/handbrake touch controls, alternating emergency lights, synthesized siren, enter/exit and camera target switching | Replace proxy with production vehicle, wheel/suspension physics, audio, handling tests and target-device tuning |
-| Traffic stop | Stop procedure state machine, civilian driver profile, stop signal and driver interaction flow | Scene references, UI feedback, NPC animation and end-to-end play test |
+| Traffic stop | Stop procedure state machine and interaction bridge support both NavMesh civilians and Rigidbody road-traffic vehicles; patrol signals can request a compliant sedan to pull over, and the driver profile is included in the generated sedan prefab | Automatic scene binding of the interaction controller, roadside safety/path validation, non-compliant driver escalation, UI feedback and end-to-end play test |
 | MDT | Fictional plate/license/name lookup | Populate game records and build MDT screen |
 | Suspects | Command/state machine, detention, escort and transport state | Animator clips, NavMesh, vehicle seat and station scene setup |
 | Dispatch | Random callout generation, touch accept/decline/on-scene/resolve HUD, road-graph spawn anchors, accepted-callout route and minimap integration | Physical incident prefabs, scenario-specific interactions and gameplay validation |
@@ -88,7 +88,17 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 ## 2026-12-25 — Civilian road traffic scene integration
 
 - Added a runtime road-graph binding method to `CivilianRoadTrafficAI` and made `RoadTrafficSpawner` assign the scene graph to each spawned vehicle. This keeps scene-specific graph references out of the reusable vehicle prefab.
-- The prototype scene builder now creates a simple civilian sedan proxy prefab with a kinematic Rigidbody, chassis collider and visual body/wheels, then creates a route builder and bounded traffic spawner.
+- The prototype scene builder now creates a simple civilian sedan proxy prefab with a kinematic Rigidbody, chassis collider, visual body/wheels and fictional driver profile, then creates a route builder and bounded traffic spawner. Patrol signal emitters now notify these Rigidbody vehicles; compliant vehicles generate a short pull-over route, stop with brake lights, and can resume from the nearest saved route waypoint after the interaction controller closes the report.
 - Default prototype traffic budget: 10 initial vehicles, 16 active vehicles maximum, with five-second replenishment attempts. This is a greybox traffic integration, not a production vehicle model or a validated traffic simulation.
 - Fixed the generated prefab root to be active so instantiated traffic vehicles run their AI component.
 - Validation status: source committed only. The editor scene builder, prefab creation, Unity compilation, NavMesh-independent traffic motion, collision interactions and OnePlus 13 performance have not been run in Unity.
+
+
+## 2026-12-25 — Police signal to civilian sedan traffic-stop response
+
+- Extended `PoliceSignalEmitter` to relay emergency-light/siren signals to Rigidbody-based civilian road vehicles, without forcing a NavMeshAgent onto those vehicles.
+- `CivilianRoadTrafficAI` now rolls a configurable compliance chance, builds a temporary roadside pull-over route, stops at its endpoint and holds brake lights. The original route and loop mode are retained.
+- `TrafficStopInteractionController` now accepts either the original NavMesh driver AI or the Rigidbody road-traffic AI, and releases the latter after a successfully filed report. The generated sedan prefab now includes a fictional `CivilianDriverProfile`.
+- On release, the Rigidbody vehicle rejoins at its nearest original route waypoint rather than reversing toward a stale waypoint index.
+- Remaining limitation: the prototype scene builder does not yet auto-create and bind a full traffic-stop interaction UI/controller for every spawned sedan. The roadside pull-over route is a basic prototype and still needs collision/sidewalk clearance validation. Non-compliant drivers currently decline the pull-over without a full fleeing escalation.
+- Validation status: source-only commits; no Unity compile, scene run, physics test or Android build has been performed.
