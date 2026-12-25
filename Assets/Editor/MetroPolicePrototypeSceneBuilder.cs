@@ -87,6 +87,11 @@ namespace MetroPolice.EditorTools
             var serialized = new SerializedObject(spawner);
             serialized.FindProperty("player").objectReferenceValue = player.transform;
             serialized.FindProperty("civilianPrefab").objectReferenceValue = civilianPrefab;
+            var alternate = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Generated/Prefabs/Civilian_Alt_Proxy.prefab");
+            serialized.FindProperty("civilianVariants").arraySize = alternate != null ? 2 : 1;
+            serialized.FindProperty("civilianVariants").GetArrayElementAtIndex(0).objectReferenceValue = civilianPrefab;
+            if (alternate != null)
+                serialized.FindProperty("civilianVariants").GetArrayElementAtIndex(1).objectReferenceValue = alternate;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
