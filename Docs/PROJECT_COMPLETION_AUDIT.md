@@ -215,3 +215,10 @@ Run **METRO POLICE / Build Graybox Prototype Scene**, then **METRO POLICE / Vali
 - `RoadTrafficSpawner` now assigns a bounded randomized cruise speed to each newly spawned civilian sedan (default range 8.5–13 m/s), rather than every NPC using an identical cruise speed.
 - Existing vehicle-following gap logic, traffic signal stops, road-closure routing, police pull-over response and obstacle braking remain in place.
 - This improves basic traffic flow variation only; it is not lane changing, overtaking, merging or a complete traffic model.
+
+
+## Speeding complaint route selection
+
+- Speeding complaint vehicles now select a reachable road-graph destination through bounded attempts instead of always aiming toward a fixed world-space direction.
+- The route planner avoids registered road closures. If no valid route is found after the bounded attempts, the incident vehicle remains stationary rather than driving off-road.
+- Validation status: source committed; generated incident placement and runtime route selection still require Unity testing.
