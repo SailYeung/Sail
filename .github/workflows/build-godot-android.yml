@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: metro-police-android-build
@@ -39,9 +40,20 @@ jobs:
 
       - name: Install Android build dependencies
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.1.0" "cmdline-tools;latest" "ndk;29.0.14206865" "cmake;3.22.1"
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.1" "cmdline-tools;latest" "ndk;28.2.13676358" "cmake;3.22.1"
           yes | sdkmanager --licenses
 
+      - name: Restore generated city and character assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p Assets/Generated
+          curl -L --fail --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/SailYeung/Sail/actions/artifacts/17822808816/zip \
+            -o /tmp/metro-police-blockout.zip
+          unzip -oq /tmp/metro-police-blockout.zip -d Assets/Generated
+          test -s Assets/Generated/MetroCity_Blockout.glb
+          test -s Assets/Generated/RoadNetwork.json
       - name: Install Godot 4.8 and matching Android export templates
         run: |
           curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/godot.zip
