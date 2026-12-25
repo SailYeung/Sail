@@ -46,6 +46,9 @@ namespace MetroPolice.EditorTools
             var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
             var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
+            var detaineeTransportHud = Object.FindFirstObjectByType<MetroPolice.HUD.DetaineeTransportHudController>();
+            var roadblockHud = Object.FindFirstObjectByType<MetroPolice.HUD.RoadblockDeploymentHudController>();
+            var navMeshSurface = Object.FindFirstObjectByType<Unity.AI.Navigation.NavMeshSurface>();
 
             Check(player != null, "ThirdPersonMobileController exists", ref errors);
             Check(camera != null, "ThirdPersonCameraRig exists", ref errors);
@@ -68,6 +71,13 @@ namespace MetroPolice.EditorTools
             Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
             Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
+            Check(detaineeTransportHud != null, "DetaineeTransportHudController exists", ref errors);
+            Check(roadblockHud != null, "RoadblockDeploymentHudController exists", ref errors);
+            if (navMeshSurface == null)
+            {
+                warnings++;
+                Debug.LogWarning("[METRO POLICE] NavMeshSurface is missing. Run METRO POLICE/Build Navigation Mesh before testing suspect escort and backup pathfinding.");
+            }
 
             if (player != null)
             {
