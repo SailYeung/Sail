@@ -293,6 +293,8 @@ func _process(_delta: float) -> void:
 		PursuitManager.update_visual_contact(_player)
 		if not PursuitManager.active and is_instance_valid(_air_support):
 			_air_support.call("recall")
+	if is_instance_valid(_traffic_vehicle) and is_instance_valid(_signal_controller):
+		_traffic_vehicle.set("signal_is_red", _signal_controller.get("phase") == "RED")
 	if is_instance_valid(_minimap):
 		if not DispatchManager.active_callout.is_empty():
 			_minimap.call("set_incident", DispatchManager.active_callout.position, true)
