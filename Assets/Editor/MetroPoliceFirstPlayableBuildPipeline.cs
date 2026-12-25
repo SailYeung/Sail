@@ -52,7 +52,11 @@ namespace MetroPolice.EditorTools
                 return;
             }
 
-            MetroPoliceDistrictSceneBuilder.BuildDistrictScenes();
+            if (!MetroPoliceDistrictSceneBuilder.BuildDistrictScenesForFirstPlayableBuild())
+            {
+                Debug.LogError("[METRO POLICE] First playable build stopped: all nine district scenes must be freshly generated, saved and NavMesh-baked successfully.");
+                return;
+            }
             if (!AllDistrictScenesExist())
             {
                 Debug.LogError("[METRO POLICE] First playable build stopped: all nine additive district scenes must be generated before creating the playable world.");
