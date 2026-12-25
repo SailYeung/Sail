@@ -48,7 +48,10 @@ namespace MetroPolice.Traffic
             }
 
             if (generatedRoot != null)
+            {
+                generatedRoot.gameObject.SetActive(false);
                 Destroy(generatedRoot.gameObject);
+            }
             generatedRoot = new GameObject("Generated Traffic Signal Network").transform;
             generatedRoot.SetParent(transform, false);
             EnsureMaterials();
