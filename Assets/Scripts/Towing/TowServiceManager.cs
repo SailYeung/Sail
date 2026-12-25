@@ -86,7 +86,7 @@ namespace MetroPolice.Towing
                     MoveTruck(departureTarget, truckDepartureSpeed);
                     if (FlatDistance(towTruck.transform.position, departureTarget) < 2f)
                     {
-                                    if (selectedVehicle != null)
+                        if (selectedVehicle != null)
                         {
                             if (towTruck != null && selectedVehicle.transform.parent == towTruck.transform)
                                 selectedVehicle.transform.SetParent(null, true);
