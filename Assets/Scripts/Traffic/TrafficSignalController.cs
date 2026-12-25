@@ -20,6 +20,7 @@ namespace MetroPolice.Traffic
         [SerializeField] private Renderer redLamp;
         [SerializeField] private Renderer yellowLamp;
         [SerializeField] private Renderer greenLamp;
+        [SerializeField] private Renderer leftArrowLamp;
         [SerializeField, Min(1f)] private float greenDuration = 18f;
         [SerializeField, Min(0.5f)] private float yellowDuration = 3f;
         [SerializeField, Min(0.5f)] private float allRedDuration = 1.5f;
@@ -78,8 +79,8 @@ namespace MetroPolice.Traffic
             phaseTimer = 0f;
             SetLamp(redLamp, phase == TrafficSignalPhase.AllRed);
             SetLamp(yellowLamp, phase == TrafficSignalPhase.Yellow);
-            SetLamp(greenLamp, phase == TrafficSignalPhase.Green ||
-                phase == TrafficSignalPhase.LeftArrowGreen);
+            SetLamp(greenLamp, phase == TrafficSignalPhase.Green);
+            SetLamp(leftArrowLamp, phase == TrafficSignalPhase.LeftArrowGreen);
             PhaseChanged?.Invoke(phase);
         }
 
