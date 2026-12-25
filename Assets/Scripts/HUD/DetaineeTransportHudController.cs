@@ -19,6 +19,7 @@ namespace MetroPolice.HUD
         [SerializeField] private float stationArrivalRange = 14f;
         private DetaineeTransportController active;
         private Transform station;
+        private GameObject panel;
         private Text status;
         private Button action;
         private Text actionLabel;
@@ -118,11 +119,12 @@ namespace MetroPolice.HUD
             textMesh.characterSize = 0.12f;
             textMesh.anchor = TextAnchor.MiddleCenter;
             station = marker.transform;
+            station.gameObject.SetActive(false);
         }
 
         private void BuildHud()
         {
-            var panel = new GameObject("DetaineeTransportPanel", typeof(RectTransform), typeof(Image));
+            panel = new GameObject("DetaineeTransportPanel", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(transform, false);
             var rect = panel.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.12f);
@@ -159,6 +161,8 @@ namespace MetroPolice.HUD
         private void UpdateHud()
         {
             bool has = active != null && active.Suspect != null;
+            if (panel != null) panel.SetActive(has);
+            if (station != null) station.gameObject.SetActive(has && active.Suspect.State == SuspectState.Transported);
             if (status != null)
                 status.text = has ? "SUBJECT: " + active.Suspect.State.ToString().ToUpperInvariant() :
                     "TRANSPORT: DETAINED SUBJECT REQUIRED";
