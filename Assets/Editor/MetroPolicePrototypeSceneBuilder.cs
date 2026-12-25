@@ -382,7 +382,7 @@ namespace MetroPolice.EditorTools
             CreateTowServiceHud(canvas.transform, player.transform);
             CreateBackupSupportHud(canvas.transform, player.transform);
             CreateSuspectInteractionHud(canvas.transform, player.transform);
-            CreateMdtHud(canvas.transform);
+            CreateMdtHud(canvas.transform);\n            var roadblockHud = canvas.gameObject.AddComponent<MetroPolice.HUD.RoadblockDeploymentHudController>();\n            var roadblockSerialized = new SerializedObject(roadblockHud);\n            roadblockSerialized.FindProperty("player").objectReferenceValue = player;\n            roadblockSerialized.ApplyModifiedPropertiesWithoutUndo();
             var detaineeTransport = canvas.gameObject.AddComponent<MetroPolice.HUD.DetaineeTransportHudController>();
             var detaineeSerialized = new SerializedObject(detaineeTransport);
             detaineeSerialized.FindProperty("player").objectReferenceValue = player;
