@@ -49,8 +49,8 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(1f)] private float pullOverLateralDistance = 3.2f;
         [SerializeField, Min(0.5f)] private float pullOverReachDistance = 2f;
         private readonly List<Transform> preStopWaypoints = new List<Transform>();
-        private int preStopWaypointIndex;
         private bool preStopLoopRoute;
+        private bool refusedPoliceStop;
         private Transform policePullOverRoot;
         private bool pullingOverForPolice;
         private bool stoppedForPolice;
@@ -67,6 +67,7 @@ namespace MetroPolice.Traffic
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
         public bool IsPulledOverForPolice => stoppedForPolice;
+        public bool HasRefusedPoliceStop => refusedPoliceStop;
 
         public void ReceivePoliceSignal(bool emergencyLightsOn, bool sirenOn)
         {
@@ -77,7 +78,9 @@ namespace MetroPolice.Traffic
             hasReceivedPoliceSignal = true;
             if (Random.value > policeComplianceChance)
             {
-                hasReceivedPoliceSignal = false;
+                refusedPoliceStop = true;
+                // Do not reroll on every half-second emitter scan. A later pursuit
+                // system can consume this refusal state and escalate the encounter.
                 return;
             }
 
@@ -91,8 +94,8 @@ namespace MetroPolice.Traffic
 
             preStopWaypoints.Clear();
             preStopWaypoints.AddRange(waypoints);
-            preStopWaypointIndex = waypointIndex;
             preStopLoopRoute = loopRoute;
+            refusedPoliceStop = false;
 
             if (policePullOverRoot != null) Destroy(policePullOverRoot.gameObject);
             policePullOverRoot = new GameObject("Police_Traffic_Stop_Route").transform;
@@ -132,6 +135,7 @@ namespace MetroPolice.Traffic
             pullingOverForPolice = false;
             SetBrakeLights(false);
             hasReceivedPoliceSignal = false;
+            refusedPoliceStop = false;
             preStopWaypoints.Clear();
             if (policePullOverRoot != null)
             {
