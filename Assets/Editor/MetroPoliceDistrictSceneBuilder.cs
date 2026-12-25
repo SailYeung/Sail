@@ -109,10 +109,35 @@ namespace MetroPolice.EditorTools
                     Debug.LogError("[METRO POLICE] Missing district scene: " + scenePath);
                     errors++;
                 }
-                else if (!buildScenes.Contains(scenePath))
+                else
                 {
-                    Debug.LogError("[METRO POLICE] District scene is not enabled in Build Settings: " + scenePath);
-                    errors++;
+                    if (!buildScenes.Contains(scenePath))
+                    {
+                        Debug.LogError("[METRO POLICE] District scene is not enabled in Build Settings: " + scenePath);
+                        errors++;
+                    }
+
+                    Scene districtScene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                    bool hasBakedNavMesh = false;
+                    if (districtScene.IsValid() && districtScene.isLoaded)
+                    {
+                        foreach (GameObject root in districtScene.GetRootGameObjects())
+                        {
+                            var surface = root.GetComponentInChildren<Unity.AI.Navigation.NavMeshSurface>(true);
+                            if (surface != null && surface.navMeshData != null)
+                            {
+                                hasBakedNavMesh = true;
+                                break;
+                            }
+                        }
+                        EditorSceneManager.CloseScene(districtScene, true);
+                    }
+
+                    if (!hasBakedNavMesh)
+                    {
+                        Debug.LogError("[METRO POLICE] District scene has no baked NavMeshData: " + scenePath);
+                        errors++;
+                    }
                 }
             }
 
