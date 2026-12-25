@@ -21,6 +21,9 @@ The graybox scene builder creates a basic backup-officer proxy, four candidate s
 - Visual contact uses a non-allocating raycast between patrol and suspect vehicles. When blocked or beyond the configured reacquisition radius, the pursuit remains active and preserves the last known target position instead of immediately terminating.
 - After the visual-contact grace period, the HUD reports that the officer should search the last known position. When the target becomes visible again, the system restores visual contact and updates the last-seen position.
 - `PursuitMobileHudController.cs` displays visual-contact state, last-known distance, and time since contact was lost.
+- `MobileMinimapController.cs` adds a red last-known-position marker while visual contact is lost. The marker is clamped to the minimap edge and points toward the off-screen position.
+- Visual-contact speed estimation uses Rigidbody linear velocity when available and a smoothed positional fallback. A saturated raycast hit buffer is treated as blocked to avoid false-positive visibility.
+- Refusing a traffic stop in `CivilianRoadTrafficAI.cs` attempts to select a reachable road-graph destination at least 100 metres away and builds an escape route using closure-aware graph routing. If no valid route can be found, the vehicle keeps its existing authored lane route; it does not receive a straight-line escape path.
 - Connect a vehicle AI's refusal-to-yield event to `StartPursuit(suspectVehicle)`.
 - Connect the player's confirmed stop interaction to `ConfirmTargetStopped()`.
 - The player or scenario logic explicitly calls `TerminatePursuit(reason)` or `ClearPursuit()`.
@@ -46,4 +49,4 @@ Inspector defaults on `PursuitManager`:
 - Target reacquisition radius: 110 metres.
 - Line-of-sight ray height: 1.2 metres.
 
-Test with a clear road, then place a building or opaque obstacle between the patrol and suspect vehicles. Confirm that the pursuit remains active, the last known position does not jump while occluded, the HUD changes to search status after the grace period, and visual contact returns when the obstruction is cleared. Also test a suspect beyond the reacquisition radius. Collider layers and vehicle collider placement affect raycast visibility and must be checked in Unity.
+Test with a clear road, then place a building or opaque obstacle between the patrol and suspect vehicles. Confirm that the pursuit remains active, the last known position does not jump while occluded, the HUD changes to search status after the grace period, and visual contact returns when the obstruction is cleared. Also test a suspect beyond the reacquisition radius. Collider layers and vehicle collider placement affect raycast visibility and must be checked in Unity. Also verify the red minimap marker follows the last-seen position in both North-Up and Player-Up modes, and confirm that a fleeing vehicle follows graph-connected roads rather than crossing building blocks. The generated escape route is a prototype waypoint route, not full vehicle path planning or lane-changing AI.
