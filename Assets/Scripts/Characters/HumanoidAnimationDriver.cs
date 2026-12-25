@@ -106,7 +106,7 @@ namespace MetroPolice.Characters
             SetBool(hasKneeling, kneelingHash, suspectState == SuspectState.Kneeling);
             SetBool(hasDetained, detainedHash,
                 suspectState == SuspectState.Detained || suspectState == SuspectState.Transported ||
-                suspectState == SuspectState.AtStation);
+                suspectState == SuspectState.AtStation || suspectState == SuspectState.Booked);
             SetBool(hasEscorted, escortedHash, suspectState == SuspectState.Escorted);
             SetBool(hasFleeing, fleeingHash, suspectState == SuspectState.Fleeing);
         }
