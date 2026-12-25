@@ -48,9 +48,12 @@ namespace MetroPolice.EditorTools
             MetroPoliceDistrictSceneBuilder.BuildDistrictScenes();
             MetroPolicePrototypeSceneBuilder.BuildScene();
             MetroPolicePrototypeSceneValidator.ValidateActiveScene();
+            MetroPoliceCharacterAssetPipeline.ValidateCharacters();
+            MetroPoliceCharacterAssetPipeline.ValidateAnimationClips();
+            MetroPoliceNavigationMeshBuilder.ValidateActiveScene();
             MetroPoliceDistrictSceneBuilder.ValidateDistrictSceneSetup();
 
-            Debug.Log("[METRO POLICE] First playable world build sequence finished. Review all validation errors and warnings, then enter Play Mode for movement, suspect and traffic tests.");
+            Debug.Log("[METRO POLICE] First playable world build sequence finished. Review all validation errors and warnings, then enter Play Mode for movement, suspect, backup, vehicle and traffic integration tests.");
         }
     }
 }
