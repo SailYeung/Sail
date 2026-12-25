@@ -207,6 +207,7 @@ namespace MetroPolice.EditorTools
                 CheckReference(pursuitHud, "details", ref errors);
                 CheckReference(pursuitHud, "status", ref errors);
                 CheckReference(pursuitHud, "terminateButton", ref errors);
+                CheckReference(pursuitHud, "airSupportButton", ref errors);
             }
             if (trafficSpawner != null)
             {
