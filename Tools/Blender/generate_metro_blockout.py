@@ -485,7 +485,8 @@ def export_merged_static_formats(objects, name, glb_path, fbx_path):
         bpy.ops.object.select_all(action='DESELECT')
         merged.select_set(True)
         bpy.context.view_layer.objects.active = merged
-        bpy.ops.export_scene.gltf(filepath=glb_path, export_format='GLB', use_selection=True)
+        bpy.ops.export_scene.gltf(filepath=glb_path, export_format='GLB', use_selection=True,
+                                  export_draco_mesh_compression_enable=False)
         bpy.ops.object.select_all(action='DESELECT')
         merged.select_set(True)
         bpy.context.view_layer.objects.active = merged
@@ -820,7 +821,8 @@ def export_selected(path, objects):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects: o.select_set(True)
     bpy.context.view_layer.objects.active=objects[0]
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True,
+                              export_draco_mesh_compression_enable=False)
 
 clear_scene()
 build_city()
