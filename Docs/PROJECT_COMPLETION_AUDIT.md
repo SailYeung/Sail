@@ -165,3 +165,14 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 - Added physical disabled-vehicle and two-vehicle collision proxies to their corresponding dispatch callouts. Both collision vehicles and disabled vehicles are marked recoverable, linking these scenes to the existing tow request workflow. Actors are removed when the callout is declined or resolved.
 - Added Editor validator checks for backup, suspect, MDT and traffic-stop outcome UI references.
 - These are source-level integrations and graybox UI/proxy assets only. Unity compilation, scene generation, NavMesh baking, runtime flows, Android touch layout and target-device performance remain unverified.
+
+
+## Follow-up implementation batch (2026-12-25)
+
+- Added a mobile detainee transport panel, a patrol-car detainee seat, a station drop-off marker, stop-before-unload validation, and a terminal `Booked` suspect state. The station is currently a prototype marker, not a finished station building or booking interior.
+- Tow service now resolves the road graph at runtime, plans approach/departure routes while avoiding registered closures, and cancels recovery safely if a route cannot be found. The flatbed still uses a primitive proxy and does not have collision-aware vehicle physics.
+- Speeding complaints now spawn a moving civilian vehicle with a generated driver record and a higher prototype cruise speed; noise complaints spawn a visible speaker and a resident interaction actor. These remain graybox scenarios and need gameplay balancing and scene validation.
+- Civilian traffic now performs conservative forward obstacle checks and brakes to a stop for static obstructions; it does not yet perform lane changes or sophisticated bypass maneuvers.
+- Added a mobile roadblock deploy/remove control beside a patrol vehicle. Deployment creates a physical closure volume that traffic and road-graph detours can detect.
+- Added editor commands to bake and validate a NavMeshSurface. A bake has not been run here; imported city geometry, walkable layers, and agent coverage must be checked in Unity.
+- Character assets and animation clips remain procedural proxies/placeholders. Realistic final meshes, textures, motion capture-quality animation, and Android profiling remain outstanding.
