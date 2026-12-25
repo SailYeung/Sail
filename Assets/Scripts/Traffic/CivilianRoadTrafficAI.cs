@@ -884,14 +884,18 @@ namespace MetroPolice.Traffic
                 if (other == null || other == this || !other.isActiveAndEnabled ||
                     other.body == null) continue;
 
+                float occupyingDistance = Vector3.Distance(other.body.position, mergePoint.position);
+                bool occupyingMerge = occupyingDistance <= 6f;
                 Vector3 otherForward = other.body.rotation * Vector3.forward;
-                if (Vector3.Dot(forward, otherForward) < 0.65f) continue;
+                if (!occupyingMerge && Vector3.Dot(forward, otherForward) < 0.65f)
+                    continue;
 
-                float otherDistance = float.PositiveInfinity;
+                float otherDistance = occupyingMerge ? 0f : float.PositiveInfinity;
                 float otherRouteDistance = 0f;
                 Vector3 otherPrevious = other.body.position;
-                for (int j = other.waypointIndex; other.waypoints != null &&
-                    j < other.waypoints.Count && otherRouteDistance <= 35f; j++)
+                for (int j = other.waypointIndex; !occupyingMerge &&
+                    other.waypoints != null && j < other.waypoints.Count &&
+                    otherRouteDistance <= 35f; j++)
                 {
                     Transform otherPoint = other.waypoints[j];
                     if (otherPoint == null) continue;
@@ -910,9 +914,6 @@ namespace MetroPolice.Traffic
 
                 // A vehicle already occupying the merge mouth has priority even
                 // if its route index has advanced beyond the merge waypoint.
-                if (float.IsPositiveInfinity(otherDistance) &&
-                    Vector3.Distance(other.body.position, mergePoint.position) <= 6f)
-                    otherDistance = 0f;
                 if (otherDistance > 35f) continue;
 
                 if (otherDistance < ownDistance - 2f)
