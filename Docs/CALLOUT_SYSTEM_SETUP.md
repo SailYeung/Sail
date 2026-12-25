@@ -24,6 +24,17 @@ If no spawn points are assigned, calls use the player position (or the Dispatch 
 - Use `MarkOnScene(id)` when the player arrives.
 - Use `ResolveIncident(id)` when the response is complete.
 
+## Current core callout actors
+
+Random dispatch rotation is restricted to the six core incident types: traffic collision, speeding complaint, disabled vehicle, noise complaint, shop theft report and suspicious activity.
+
+- Shop theft and suspicious activity create a suspect proxy with a varied compliance profile. The suspect can respond to commands and attempt to flee on a valid NavMesh.
+- Disabled-vehicle incidents create a disabled civilian vehicle that is eligible for the roadside recovery system.
+- Traffic-collision incidents create two disabled vehicle proxies, also eligible for recovery.
+- Suspect and vehicle scenario actors are cleaned up when the incident is declined or resolved.
+
+The medical-response prototype types remain in source but are excluded from random dispatch and the active prototype HUD while non-core scope is frozen.
+
 ## Scope boundary
 This is the dispatch and call lifecycle foundation. It does not yet spawn encounter-specific vehicles, suspects, witnesses or evidence. Those should be implemented as focused encounter logic for individual callout types, not as unrelated side systems.
 
