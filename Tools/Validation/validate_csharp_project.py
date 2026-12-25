@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Parse Unity C# source and assert key METRO POLICE traffic safety contracts.
+
+This is a syntax/structure check only. It does not replace Unity compilation,
+scene execution, physics validation, or Android device testing.
+"""
+from pathlib import Path
+import sys
+
+try:
+    from tree_sitter import Language, Parser
+    import tree_sitter_c_sharp
+except ImportError as exc:
+    raise SystemExit("Install tree-sitter and tree-sitter-c-sharp before running") from exc
+
+ROOT = Path(__file__).resolve().parents[2]
+CSHARP = ROOT / "Assets"
+parser = Parser(Language(tree_sitter_c_sharp.language()))
+
+files = sorted(
+    path for path in CSHARP.rglob("*.cs")
+    if "Library" not in path.parts and "Temp" not in path.parts
+)
+if not files:
+    raise SystemExit("No Unity C# source files found under Assets")
+
+syntax_errors = []
+for path in files:
+    source = path.read_bytes()
+    tree = parser.parse(source)
+    if tree.root_node.has_error:
+        errors = []
+
+        def walk(node):
+            if node.type == "ERROR" or node.is_missing:
+                errors.append(
+                    f"{node.type} at {node.start_point.row + 1}:"
+                    f"{node.start_point.column + 1}"
+                )
+            for child in node.children:
+                if child.has_error:
+                    walk(child)
+
+        walk(tree.root_node)
+        syntax_errors.append((path.relative_to(ROOT), errors[:8]))
+
+if syntax_errors:
+    for path, errors in syntax_errors:
+        print(f"SYNTAX ERROR: {path}")
+        for error in errors:
+            print(f"  {error}")
+    raise SystemExit(f"{len(syntax_errors)} C# file(s) failed syntax parsing")
+
+def read(relative):
+    path = ROOT / relative
+    if not path.is_file():
+        raise SystemExit(f"Required source file missing: {relative}")
+    return path.read_text(encoding="utf-8")
+
+signal = read("Assets/Scripts/Traffic/TrafficSignalController.cs")
+intersection = read("Assets/Scripts/Traffic/TrafficIntersectionController.cs")
+seeder = read("Assets/Scripts/Traffic/TrafficSignalNetworkSeeder.cs")
+stop_line = read("Assets/Scripts/Traffic/TrafficStopLine.cs")
+traffic_ai = read("Assets/Scripts/Traffic/CivilianRoadTrafficAI.cs")
+lane_data = read("Assets/Scripts/Traffic/RoadLaneWaypointData.cs")
+route_builder = read("Assets/Scripts/Traffic/RoadTrafficRouteBuilder.cs")
+scene_builder = read("Assets/Editor/MetroPolicePrototypeSceneBuilder.cs")
+scene_validator = read("Assets/Editor/MetroPolicePrototypeSceneValidator.cs")
+
+contracts = {
+    "signal controller exposes active movement state":
+        "IsGreenMovement" in signal and "HasValidLampConfiguration" in signal,
+    "intersection detects conflicting green movement groups":
+        "HasConflictingGreenMovements" in intersection and
+        "Conflicting green movements detected" in intersection,
+    "intersection has protected arrows and all-red clearance":
+        "NorthSouthLeftArrow" in intersection and
+        "EastWestLeftArrow" in intersection and
+        "EmergencyAllRed" in intersection,
+    "seeder validates generated lamps, controllers and stop lines":
+        "LastBuildValidationPassed" in seeder and
+        "GeneratedStopLineCount" in seeder and
+        "HasValidLampConfiguration" in seeder,
+    "stop lines can filter by movement":
+        "MatchesTurn" in stop_line and "controlledTurn" in stop_line,
+    "traffic AI applies turn-specific signal checks":
+        "line.MatchesTurn(approachTurn)" in traffic_ai,
+    "merge priority is keyed by graph node":
+        "mergeData.NodeIndex" in traffic_ai and "LastMergeWinners" in traffic_ai,
+    "lane waypoints preserve graph node identity":
+        "NodeIndex" in lane_data and "nodeIndex" in lane_data,
+    "route builder configures graph node identity":
+        "turnDirection, path[i]" in route_builder,
+    "scene builder creates traffic signal network":
+        "TrafficSignalNetworkSeeder" in scene_builder,
+    "scene validator checks runtime signal safety":
+        "LastBuildValidationPassed" in scene_validator and
+        "HasConflictingGreenMovements" in scene_validator,
+}
+
+failed = [name for name, passed in contracts.items() if not passed]
+if failed:
+    for name in failed:
+        print(f"CONTRACT FAILED: {name}")
+    raise SystemExit(f"{len(failed)} traffic source contract(s) failed")
+
+print(f"C# syntax OK: {len(files)} files parsed with tree-sitter-c-sharp")
+print(f"Traffic source contracts OK: {len(contracts)} checks")
+print("NOTE: Unity compile, Play Mode, physics, and Android tests remain separate.")
