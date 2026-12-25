@@ -74,6 +74,11 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(2f)] private float policeSlowdownDistance = 24f;
         [SerializeField, Min(0.5f)] private float policeCrawlSpeed = 3f;
         [SerializeField, Min(1f)] private float policeStopDistance = 4f;
+        [Header("Pursuit escape routing")]
+        [SerializeField, Min(20f)] private float fleeRouteMinimumDistance = 100f;
+        [SerializeField, Range(1, 32)] private int fleeRouteAttempts = 12;
+        [SerializeField, Min(0f)] private float fleeLaneOffset = 1.8f;
+        private Transform fleeRouteRoot;
 
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
@@ -93,8 +98,9 @@ namespace MetroPolice.Traffic
             if (Random.value > policeComplianceChance)
             {
                 refusedPoliceStop = true;
-                // Do not reroll on every half-second emitter scan. A later pursuit
-                // system can consume this refusal state and escalate the encounter.
+                // Select a reachable road-graph escape route. Never send a fleeing
+                // vehicle on a straight line through buildings or closed roads.
+                TryBeginFleeRoute();
                 return;
             }
 
@@ -122,6 +128,64 @@ namespace MetroPolice.Traffic
 
             SetRoute(new Transform[] { approach.transform, shoulder.transform }, false);
             pullingOverForPolice = true;
+        }
+
+        private bool TryBeginFleeRoute()
+        {
+            if (roadGraph == null || body == null || roadGraph.NodeCount < 2)
+                return false;
+
+            List<Vector3> route = new List<Vector3>();
+            List<Vector3> selectedRoute = null;
+            float minimumDistanceSqr = fleeRouteMinimumDistance * fleeRouteMinimumDistance;
+
+            for (int attempt = 0; attempt < fleeRouteAttempts; attempt++)
+            {
+                int nodeIndex = Random.Range(0, roadGraph.NodeCount);
+                if (!roadGraph.TryGetNodePosition(nodeIndex, out Vector3 destination))
+                    continue;
+                if ((destination - body.position).sqrMagnitude < minimumDistanceSqr)
+                    continue;
+
+                route.Clear();
+                if (!roadGraph.TryFindRouteAvoidingClosures(body.position, destination, route) ||
+                    route.Count < 3)
+                    continue;
+
+                selectedRoute = new List<Vector3>(route);
+                break;
+            }
+
+            if (selectedRoute == null) return false;
+
+            if (fleeRouteRoot != null) Destroy(fleeRouteRoot.gameObject);
+            fleeRouteRoot = new GameObject("Pursuit_Escape_Route").transform;
+            fleeRouteRoot.SetParent(transform, true);
+            List<Transform> points = new List<Transform>(selectedRoute.Count);
+
+            for (int i = 0; i < selectedRoute.Count; i++)
+            {
+                Vector3 position = selectedRoute[i];
+                if (i > 0)
+                {
+                    Vector3 tangent;
+                    if (i < selectedRoute.Count - 1)
+                        tangent = selectedRoute[i + 1] - selectedRoute[i - 1];
+                    else
+                        tangent = selectedRoute[i] - selectedRoute[i - 1];
+                    tangent.y = 0f;
+                    if (tangent.sqrMagnitude > 0.001f)
+                        position += Vector3.Cross(Vector3.up, tangent.normalized) * fleeLaneOffset;
+                }
+
+                GameObject point = new GameObject("EscapePoint_" + i.ToString("D2"));
+                point.transform.SetParent(fleeRouteRoot, false);
+                point.transform.position = position;
+                points.Add(point.transform);
+            }
+
+            SetRoute(points, false);
+            return true;
         }
 
         public void ResumeFromPoliceTrafficStop()
