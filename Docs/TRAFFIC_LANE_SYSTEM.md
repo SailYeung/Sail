@@ -22,7 +22,7 @@ The arrays use the same sorted order as `connections`. Two-way roads expose the 
 
 - the current route waypoint has valid metadata for at least two lanes in the same travel direction;
 - the vehicle has a slower same-direction lead vehicle within the configured following gap;
-- an oriented overlap check confirms the adjacent lane is clear beside and ahead;
+- an oriented overlap check confirms the adjacent lane is clear behind, beside and ahead;
 - the next 30m contain no tagged intersection, and the route's next segment has matching lane topology;
 - the vehicle is not detouring around a closure or pulling over for police;
 - the lane-change cooldown has elapsed.
