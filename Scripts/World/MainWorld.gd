@@ -26,6 +26,9 @@ var _trunk: Node3D
 var _minimap: Control
 var _traffic_vehicle: CharacterBody3D
 var _traffic_stop_active := false
+var _traffic_units: Array[CharacterBody3D] = []
+var _mdt_input: LineEdit
+var _mdt_result: Label
 var _signal_controller: Node3D
 
 func _ready() -> void:
@@ -246,6 +249,7 @@ func _build_traffic() -> void:
 		visual.material_override = paint
 		traffic.add_child(visual)
 		add_child(traffic)
+		_traffic_units.append(traffic)
 		var route: Array[Vector3] = [Vector3(88.0 if index == 0 else -88.0, 0.65, -3.0 if index == 0 else 3.0)]
 		traffic.call("set_route", route)
 		if index == 0:
@@ -282,19 +286,38 @@ func _toggle_air_support() -> void:
 func _request_traffic_stop() -> void:
 	if not is_instance_valid(_traffic_vehicle):
 		return
-	_traffic_stop_active = not _traffic_stop_active
-	if _traffic_stop_active:
-		_traffic_vehicle.call("request_traffic_stop")
+	if TrafficStopSession.active:
+		TrafficStopSession.end_session()
+		_traffic_stop_active = false
+		_mdt_result.text = "TRAFFIC STOP: ended"
 	else:
-		_traffic_vehicle.call("release_traffic_stop")
+		_traffic_stop_active = TrafficStopSession.begin(_traffic_vehicle)
+		_mdt_result.text = "TRAFFIC STOP: driver pulled over"
+
+func _query_mdt() -> void:
+	if not TrafficStopSession.active:
+		_mdt_result.text = "Start a traffic stop first"
+		return
+	var record := TrafficStopSession.query_driver(_mdt_input.text)
+	_mdt_result.text = str(record)
+
+func _issue_warning() -> void:
+	if TrafficStopSession.issue_warning():
+		_mdt_result.text = "OUTCOME: warning issued"
+
+func _issue_citation() -> void:
+	if TrafficStopSession.issue_citation():
+		_mdt_result.text = "OUTCOME: citation issued"
 
 func _process(_delta: float) -> void:
 	if PursuitManager.active:
 		PursuitManager.update_visual_contact(_player)
 		if not PursuitManager.active and is_instance_valid(_air_support):
 			_air_support.call("recall")
-	if is_instance_valid(_traffic_vehicle) and is_instance_valid(_signal_controller):
-		_traffic_vehicle.set("signal_is_red", _signal_controller.get("phase") == "RED")
+	if is_instance_valid(_signal_controller):
+		for traffic_unit in _traffic_units:
+			if is_instance_valid(traffic_unit):
+				traffic_unit.set("signal_is_red", _signal_controller.get("phase") == "RED")
 	if is_instance_valid(_minimap):
 		if not DispatchManager.active_callout.is_empty():
 			_minimap.call("set_incident", DispatchManager.active_callout.position, true)
@@ -329,6 +352,23 @@ func _build_hud() -> void:
 	_minimap.size = Vector2(250, 250)
 	_minimap.set("player", _player)
 	layer.add_child(_minimap)
+	_mdt_input = LineEdit.new()
+	_mdt_input.placeholder_text = "Plate / DL lookup"
+	_mdt_input.text = "PLATE-7KPD219"
+	_mdt_input.position = Vector2(24, 155)
+	_mdt_input.size = Vector2(320, 58)
+	layer.add_child(_mdt_input)
+	var mdt_button := Button.new()
+	mdt_button.text = "MDT LOOKUP"
+	mdt_button.position = Vector2(350, 155)
+	mdt_button.size = Vector2(180, 58)
+	mdt_button.pressed.connect(_query_mdt)
+	layer.add_child(mdt_button)
+	_mdt_result = Label.new()
+	_mdt_result.text = "MDT: offline records ready"
+	_mdt_result.position = Vector2(24, 218)
+	_mdt_result.size = Vector2(600, 90)
+	layer.add_child(_mdt_result)
 	var joystick := Control.new()
 	joystick.set_script(JOYSTICK_SCRIPT)
 	joystick.position = Vector2(55, 720)
@@ -405,8 +445,26 @@ func _build_hud() -> void:
 	suspect_button.text = "DETAIN SUSPECT"
 	suspect_button.position = Vector2(1760, 210)
 	suspect_button.size = Vector2(260, 68)
-	suspect_button.pressed.connect(func(): _suspect.call("command_stop"); _suspect.call("detain"))
+	suspect_button.pressed.connect(func(): _suspect.call("command_stop"))
 	layer.add_child(suspect_button)
+	var warning_button := Button.new()
+	warning_button.text = "ISSUE WARNING"
+	warning_button.position = Vector2(1450, 210)
+	warning_button.size = Vector2(260, 68)
+	warning_button.pressed.connect(_issue_warning)
+	layer.add_child(warning_button)
+	var citation_button := Button.new()
+	citation_button.text = "ISSUE CITATION"
+	citation_button.position = Vector2(1450, 286)
+	citation_button.size = Vector2(260, 68)
+	citation_button.pressed.connect(_issue_citation)
+	layer.add_child(citation_button)
+	var detain_button := Button.new()
+	detain_button.text = "DETAIN SUSPECT"
+	detain_button.position = Vector2(1760, 286)
+	detain_button.size = Vector2(260, 68)
+	detain_button.pressed.connect(func(): _suspect.call("detain"))
+	layer.add_child(detain_button)
 	var pursuit_button := Button.new()
 	pursuit_button.text = "START PURSUIT"
 	pursuit_button.position = Vector2(1760, 286)
