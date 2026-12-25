@@ -26,6 +26,7 @@ namespace MetroPolice.EditorTools
             var generatedPaths = new List<string>();
             int created = 0;
             int missing = 0;
+            int navMeshFailures = 0;
 
             for (int x = 0; x < 3; x++)
             for (int z = 0; z < 3; z++)
@@ -58,6 +59,11 @@ namespace MetroPolice.EditorTools
                 instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 instance.transform.localScale = Vector3.one;
 
+                // Each additive district owns its NavMeshData so streamed-in
+                // sectors contribute walkable surfaces when loaded at runtime.
+                if (!MetroPoliceNavigationMeshBuilder.BuildForScene(scene))
+                    navMeshFailures++;
+
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (EditorSceneManager.SaveScene(scene, scenePath))
                 {
@@ -73,7 +79,8 @@ namespace MetroPolice.EditorTools
 
             Debug.Log("[METRO POLICE] District scene generation finished. Created: " +
                 created + ", missing prefabs: " + missing +
-                ". Scenes are additive-ready; the prototype bootstrap scene is unchanged.");
+                ", district NavMesh bake failures: " + navMeshFailures +
+                ". Each saved district owns its own NavMeshData for additive loading.");
         }
 
         [MenuItem("METRO POLICE/Validate District Scene Setup")]
