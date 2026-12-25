@@ -306,10 +306,11 @@ def build_city():
         window_verts=[]
         window_faces=[]
         floor_height=h/floors
-        def add_window_quad(points):
+        def add_window_quad(points, reverse=False):
             start=len(window_verts)
             window_verts.extend((px,py,pz-h*0.5) for px,py,pz in points)
-            window_faces.append((start,start+1,start+2,start+3))
+            face=(start,start+1,start+2,start+3)
+            window_faces.append(tuple(reversed(face)) if reverse else face)
         for floor in range(floors):
             z=(floor+0.55)*floor_height
             window_height=min(1.35,floor_height*0.58)
@@ -319,14 +320,14 @@ def build_city():
                 z0,z1=z-window_height*0.5,z+window_height*0.5
                 for side_y in (-d*0.5-0.025,d*0.5+0.025):
                     add_window_quad(((x0,side_y,z0),(x1,side_y,z0),
-                                     (x1,side_y,z1),(x0,side_y,z1)))
+                                     (x1,side_y,z1),(x0,side_y,z1)), side_y > 0)
             for wy in (-d*0.28,0,d*0.28):
                 window_depth=max(1.2,d*0.12)
                 y0,y1=wy-window_depth*0.5,wy+window_depth*0.5
                 z0,z1=z-window_height*0.5,z+window_height*0.5
                 for side_x in (-w*0.5-0.025,w*0.5+0.025):
                     add_window_quad(((side_x,y0,z0),(side_x,y1,z0),
-                                     (side_x,y1,z1),(side_x,y0,z1)))
+                                     (side_x,y1,z1),(side_x,y0,z1)), side_x < 0)
         if window_faces:
             window_mesh=bpy.data.meshes.new("Facade glazing mesh %03d"%parcel_index)
             window_mesh.from_pydata(window_verts,[],window_faces)
