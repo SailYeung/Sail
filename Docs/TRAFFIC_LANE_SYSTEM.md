@@ -69,3 +69,11 @@ This remains a prototype traffic model. It does not yet implement full lane-to-l
 - `TrafficIntersectionController` checks every phase transition for more than one simultaneously active green movement group and logs an error if conflicting greens are detected.
 - In Unity Play Mode, run `METRO POLICE/Validate Active Prototype Scene`. The scene validator checks the generated signal network, movement groups, and conflicting green phases.
 - The source workflow is not a Unity compiler. Unity Editor compilation, Play Mode physics/traffic tests, and Android device tests still require a real Unity installation and runtime.
+
+## Pursuit traffic adaptation and emergency passage fallback
+
+- A non-compliant road vehicle periodically evaluates a new reachable escape route and immediately retries when the road-closure revision changes. The old route remains active if no valid replacement can be found.
+- Failed route searches are throttled by the same refresh interval so a missing route cannot cause a graph search every physics tick.
+- Emergency passage yielding uses the right shoulder only when the lane metadata indicates enough lateral room and a clearance check succeeds.
+- If there is no usable shoulder, the civilian vehicle follows a short in-lane yielding stop rather than crossing the centre line. A blocked rejoin is retried at a throttled interval.
+- These behaviours still require Unity Play Mode testing with multiple traffic vehicles, road closures, and a moving patrol vehicle.
