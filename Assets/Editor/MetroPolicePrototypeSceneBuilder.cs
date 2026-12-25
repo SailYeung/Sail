@@ -35,14 +35,27 @@ namespace MetroPolice.EditorTools
                 if (AssetDatabase.LoadAssetAtPath<GameObject>(modelPath) == null)
                     allCharacterModelsPresent = false;
 
-            if (allCharacterModelsPresent)
+            string[] requiredCharacterPrefabs =
+            {
+                "Assets/Generated/Prefabs/Officer_Proxy.prefab",
+                "Assets/Generated/Prefabs/Civilian_Proxy.prefab",
+                "Assets/Generated/Prefabs/Civilian_Alt_Proxy.prefab",
+                "Assets/Generated/Prefabs/Driver_Proxy.prefab",
+                "Assets/Generated/Prefabs/Suspect_Proxy.prefab"
+            };
+            bool allCharacterPrefabsReady = true;
+            foreach (string prefabPath in requiredCharacterPrefabs)
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)
+                    allCharacterPrefabsReady = false;
+
+            if (!allCharacterPrefabsReady && allCharacterModelsPresent)
             {
                 MetroPoliceCharacterAssetPipeline.BuildAll();
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             }
-            else
+            else if (!allCharacterPrefabsReady)
             {
-                Debug.LogWarning("[METRO POLICE] One or more character FBX variants are missing. Scene generation will use available fallback assets.");
+                Debug.LogWarning("[METRO POLICE] Character FBX variants or prefabs are missing. Scene generation will use available fallback assets.");
             }
 
             EnsureFolder("Assets/Scenes");
