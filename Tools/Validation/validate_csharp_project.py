@@ -255,6 +255,37 @@ contracts = {
         "ReconcileLoadedChunks();" in read("Assets/Scripts/World/WorldChunkStreamer.cs") and
         "SceneManager.GetSceneByName(chunk.sceneName)" in read("Assets/Scripts/World/WorldChunkStreamer.cs") and
         "loaded.RemoveWhere(sceneName => !configured.Contains(sceneName))" in read("Assets/Scripts/World/WorldChunkStreamer.cs"),
+
+    "police vehicle supports mobile driving, reverse limits and emergency equipment":
+        "MobileJoystick" in read("Assets/Scripts/Vehicles/PoliceVehicleController.cs") and
+        "maxReverseSpeed" in read("Assets/Scripts/Vehicles/PoliceVehicleController.cs") and
+        "ToggleEmergencyLights" in read("Assets/Scripts/Vehicles/PoliceVehicleController.cs") and
+        "ToggleSiren" in read("Assets/Scripts/Vehicles/PoliceVehicleController.cs"),
+    "suspect command state machine supports detention, escort and release":
+        all(term in read("Assets/Scripts/Police/SuspectBehaviorAI.cs") for term in (
+            "SuspectCommand.ShowHands", "SuspectCommand.Kneel", "SuspectState.Detained",
+            "SuspectState.Escorted", "SuspectState.Released", "SetOfficerTransform")),
+    "traffic stop exposes reportable outcomes and session progression":
+        all(term in read("Assets/Scripts/Traffic/TrafficStopSessionManager.cs") for term in (
+            "StopOutcome.VerbalWarning", "StopOutcome.Citation",
+            "StopOutcome.FurtherInvestigation", "StopOutcome.NoAction", "AdvanceProcedure")),
+    "pursuit tracks last known position and visual reacquisition":
+        all(term in read("Assets/Scripts/Pursuit/PursuitManager.cs") for term in (
+            "LastKnownTargetPosition", "HasVisualContact", "TargetLastSeen",
+            "IsSearchingForTarget", "HasLineOfSightToTarget")),
+    "air support is gated to active vehicle pursuits and searches last known position":
+        all(term in read("Assets/Scripts/Support/PoliceAirSupportManager.cs") for term in (
+            "pursuit.State != PursuitState.Active", "lastKnownPosition",
+            "lostTargetSearchSeconds", "ReturnToBase")),
+    "patrol trunk validates access and supports take, return and deployment":
+        all(term in read("Assets/Scripts/Vehicles/PoliceVehicleTrunkController.cs") for term in (
+            "CanReachTrunk()", "TakeEquipment(string id)", "PlaceHeldEquipment()",
+            "DeployHeldEquipment()", "AnimateHatch")),
+    "humanoid animation bridge maps locomotion and police interaction states":
+        all(term in animation_driver for term in (
+            "Speed", "Grounded", "HandsUp", "Kneeling", "Detained",
+            "Escorted", "Fleeing", "Seated", "Turning")),
+
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
