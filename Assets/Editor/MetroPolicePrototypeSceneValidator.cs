@@ -40,6 +40,9 @@ namespace MetroPolice.EditorTools
             var backupHud = Object.FindFirstObjectByType<MetroPolice.HUD.BackupMobileHudController>();
             var backupManager = Object.FindFirstObjectByType<MetroPolice.Support.BackupRequestManager>();
             var suspectHud = Object.FindFirstObjectByType<MetroPolice.HUD.SuspectInteractionHudController>();
+            var mdtHud = Object.FindFirstObjectByType<MetroPolice.HUD.MDTMobileHudController>();
+            var mdtTerminal = Object.FindFirstObjectByType<MetroPolice.MDT.MDTTerminalController>();
+            var mdtDatabase = Object.FindFirstObjectByType<MetroPolice.MDT.MDTRecordDatabase>();
             var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
             var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
@@ -59,6 +62,9 @@ namespace MetroPolice.EditorTools
             Check(backupHud != null, "BackupMobileHudController exists", ref errors);
             Check(backupManager != null, "BackupRequestManager exists", ref errors);
             Check(suspectHud != null, "SuspectInteractionHudController exists", ref errors);
+            Check(mdtHud != null, "MDTMobileHudController exists", ref errors);
+            Check(mdtTerminal != null, "MDTTerminalController exists", ref errors);
+            Check(mdtDatabase != null, "MDTRecordDatabase exists", ref errors);
             Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
             Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
@@ -140,6 +146,19 @@ namespace MetroPolice.EditorTools
                 CheckReference(backupManager, "playerTransform", ref errors);
                 CheckReference(backupManager, "returnPoint", ref errors);
                 CheckArrayReferences(backupManager, "spawnPoints", ref errors);
+            }
+            if (mdtTerminal != null) CheckReference(mdtTerminal, "database", ref errors);
+            if (mdtHud != null)
+            {
+                CheckReference(mdtHud, "terminal", ref errors);
+                CheckReference(mdtHud, "panel", ref errors);
+                CheckReference(mdtHud, "searchInput", ref errors);
+                CheckReference(mdtHud, "resultText", ref errors);
+                CheckReference(mdtHud, "openButton", ref errors);
+                CheckReference(mdtHud, "closeButton", ref errors);
+                CheckReference(mdtHud, "plateButton", ref errors);
+                CheckReference(mdtHud, "licenseButton", ref errors);
+                CheckReference(mdtHud, "nameButton", ref errors);
             }
             if (suspectHud != null)
             {
