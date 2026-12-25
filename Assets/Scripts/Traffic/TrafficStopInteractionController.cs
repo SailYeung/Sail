@@ -86,7 +86,15 @@ namespace MetroPolice.Traffic
                 return Reject("Enter a report summary.");
 
             procedure.FileReport(summary);
-            Notify("Traffic-stop report submitted. The player may resume patrol.");
+            if (procedure.Stage != StopStage.Closed)
+                return Reject("The report could not be finalized. The driver remains stopped.");
+
+            // A completed report closes the interaction and releases the compliant driver.
+            trafficAI.ResumeTraffic();
+            contactMade = false;
+            documentsRequested = false;
+            documentsChecked = false;
+            Notify("Traffic-stop report submitted. The driver has been released and patrol may resume.");
             return true;
         }
 
