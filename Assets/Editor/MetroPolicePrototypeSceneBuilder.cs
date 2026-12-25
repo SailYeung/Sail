@@ -51,12 +51,12 @@ namespace MetroPolice.EditorTools
             CreateLighting();
             bool importedCity = CreateGroundAndStreet();
             var roadGraph = CreateRoadNavigationGraph();
+            MetroPoliceNavigationMeshBuilder.BuildForScene(scene);
             var player = CreatePlayer(importedCity);
             CreatePedestrianPopulation(player);
             var cameraRig = CreateCamera(player.transform);
             CreateMobileUi(player, cameraRig, roadGraph);
             CreateCivilianTraffic(roadGraph);
-            MetroPoliceNavigationMeshBuilder.BuildForScene(scene);
 
             var spawn = new GameObject("PlayerSpawn");
             spawn.transform.position = player.transform.position;
