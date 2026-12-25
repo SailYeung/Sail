@@ -1,0 +1,53 @@
+using UnityEngine;
+
+namespace MetroPolice.Traffic
+{
+    /// <summary>
+    /// Runtime lane metadata attached to a generated traffic waypoint.
+    /// Lane index 0 is the inner lane on two-way roads; one-way roads use
+    /// lane indices from left to right relative to the travel direction.
+    /// </summary>
+    public sealed class RoadLaneWaypointData : MonoBehaviour
+    {
+        public float RoadWidth { get; private set; }
+        public int LaneCount { get; private set; }
+        public int LaneIndex { get; private set; }
+        public float LaneWidth { get; private set; }
+        public bool OneWay { get; private set; }
+        public bool IsValid { get; private set; }
+
+        public void Configure(float roadWidth, int laneCount, int laneIndex, bool oneWay)
+        {
+            RoadWidth = Mathf.Max(4f, roadWidth);
+            LaneCount = Mathf.Clamp(laneCount, 1, 4);
+            LaneIndex = Mathf.Clamp(laneIndex, 0, LaneCount - 1);
+            OneWay = oneWay;
+            LaneWidth = OneWay ? RoadWidth / LaneCount : RoadWidth / (LaneCount * 2f);
+            IsValid = true;
+        }
+
+        public float GetLaneOffset(int laneIndex)
+        {
+            int safeIndex = Mathf.Clamp(laneIndex, 0, LaneCount - 1);
+            if (OneWay)
+            {
+                if (LaneCount == 1) return 0f;
+                return (safeIndex - (LaneCount - 1) * 0.5f) * LaneWidth;
+            }
+            return (safeIndex + 0.5f) * LaneWidth;
+        }
+
+        public bool TryGetAdjacentLane(out int adjacentLane)
+        {
+            adjacentLane = LaneIndex;
+            if (!IsValid || LaneCount < 2) return false;
+            adjacentLane = LaneIndex == 0 ? 1 : LaneIndex - 1;
+            return true;
+        }
+
+        public void SetLaneIndex(int laneIndex)
+        {
+            LaneIndex = Mathf.Clamp(laneIndex, 0, LaneCount - 1);
+        }
+    }
+}
