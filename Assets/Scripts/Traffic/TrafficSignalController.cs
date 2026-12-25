@@ -29,6 +29,12 @@ namespace MetroPolice.Traffic
         [SerializeField] private bool externallyControlled = false;
 
         public TrafficSignalPhase Phase { get; private set; }
+        public bool HasValidLampConfiguration =>
+            (redLamp != null && yellowLamp != null && greenLamp != null) ||
+            (leftArrowLamp != null && leftArrowYellowLamp != null);
+        public bool IsGreenMovement =>
+            Phase == TrafficSignalPhase.Green ||
+            Phase == TrafficSignalPhase.LeftArrowGreen;
         public bool MayProceed => Phase == TrafficSignalPhase.Green ||
             Phase == TrafficSignalPhase.LeftArrowGreen;
         public bool MayProceedForTurn(RoadTurnDirection turn)
