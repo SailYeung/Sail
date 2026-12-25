@@ -195,6 +195,7 @@ namespace MetroPolice.Dispatch
                 behavior.ConfigureDisposition(MetroPolice.Police.SuspectDisposition.Nervous, 0.78f, 0.18f);
             else
                 behavior.ConfigureDisposition(MetroPolice.Police.SuspectDisposition.Defiant, 0.58f, 0.48f);
+            return suspect;
         }
 
         private static void CreateIncidentPatient(Vector3 position, string incidentId,
