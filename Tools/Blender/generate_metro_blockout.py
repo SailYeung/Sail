@@ -206,7 +206,7 @@ def build_road_network_data(roads, output_path):
         ids=[node_id(p) for p in expanded]
         for a,b in zip(ids,ids[1:]):
             if a!=b:
-                width=segments[seg["road"]][ "width" ] if "width" in segments[seg["road"]] else 0.0
+                width=seg["width"]
                 lane_count = 2 if width >= 16.0 or (seg["one_way"] and width >= 10.0) else 1
                 adjacency[a][b]=(width,lane_count,seg["one_way"])
                 if not seg["one_way"]: adjacency[b][a]=(width,lane_count,False)
