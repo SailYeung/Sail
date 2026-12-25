@@ -242,8 +242,27 @@ namespace MetroPolice.Traffic
 
             List<Vector3> route = new List<Vector3>();
             List<Vector3> selectedRoute = null;
+            float bestEscapeScore = float.NegativeInfinity;
             float minimumDistanceSqr = fleeRouteMinimumDistance * fleeRouteMinimumDistance;
+            Vector3 pursuerPosition = body.position - body.rotation * Vector3.forward * 100f;
+            float nearestPatrolDistance = float.PositiveInfinity;
+            IReadOnlyList<PoliceVehicleController> patrols =
+                PoliceVehicleController.ActivePatrolVehicles;
+            for (int i = 0; i < patrols.Count; i++)
+            {
+                PoliceVehicleController patrol = patrols[i];
+                if (patrol == null || !patrol.isActiveAndEnabled) continue;
+                float distance = (patrol.transform.position - body.position).sqrMagnitude;
+                if (distance < nearestPatrolDistance)
+                {
+                    nearestPatrolDistance = distance;
+                    pursuerPosition = patrol.transform.position;
+                }
+            }
 
+            // Evaluate several reachable destinations instead of accepting the
+            // first random node. Prefer longer escapes that end in connected
+            // streets and increase separation from the pursuing patrol.
             for (int attempt = 0; attempt < fleeRouteAttempts; attempt++)
             {
                 int nodeIndex = Random.Range(0, roadGraph.NodeCount);
@@ -257,8 +276,17 @@ namespace MetroPolice.Traffic
                     route.Count < 3)
                     continue;
 
+                float routeLength = 0f;
+                for (int i = 1; i < route.Count; i++)
+                    routeLength += Vector3.Distance(route[i - 1], route[i]);
+                int connectivity = roadGraph.GetNodeConnections(nodeIndex).Count;
+                float separationGain = Vector3.Distance(destination, pursuerPosition);
+                float escapeScore = separationGain * 0.8f +
+                    routeLength * 0.35f + connectivity * 12f +
+                    Random.Range(0f, 8f);
+                if (escapeScore <= bestEscapeScore) continue;
+                bestEscapeScore = escapeScore;
                 selectedRoute = new List<Vector3>(route);
-                break;
             }
 
             if (selectedRoute == null) return false;
