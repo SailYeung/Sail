@@ -333,6 +333,9 @@ namespace MetroPolice.EditorTools
 
             ValidateCharacterPrefab("Assets/Generated/Prefabs/Officer_Proxy.prefab", ref errors, ref warnings);
             ValidateCharacterPrefab("Assets/Generated/Prefabs/Civilian_Proxy.prefab", ref errors, ref warnings);
+            ValidateCharacterPrefab("Assets/Generated/Prefabs/Civilian_Alt_Proxy.prefab", ref errors, ref warnings);
+            ValidateCharacterPrefab("Assets/Generated/Prefabs/Driver_Proxy.prefab", ref errors, ref warnings);
+            ValidateCharacterPrefab("Assets/Generated/Prefabs/Suspect_Proxy.prefab", ref errors, ref warnings);
 
             int actionButtons = Object.FindObjectsByType<MobileActionButton>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
             Check(actionButtons >= 8, "Mobile action buttons are present (" + actionButtons + ")", ref errors);
