@@ -672,21 +672,26 @@ namespace MetroPolice.Traffic
                 laneData.GetLaneOffset(laneData.LaneIndex);
             if (Mathf.Abs(lateralDelta) < 0.25f) return false;
 
-            Vector3 clearanceCenter = body.position + Vector3.up * 0.8f +
-                forward * laneChangeLookAhead + right * lateralDelta;
-            int hitCount = Physics.OverlapBoxNonAlloc(clearanceCenter,
-                laneChangeClearanceHalfExtents, LaneChangeHits, body.rotation,
-                ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < hitCount; i++)
+            // Check beside, ahead and farther ahead in the target lane so a
+            // vehicle alongside cannot be clipped during the lateral transition.
+            for (int sample = 0; sample < 3; sample++)
             {
-                Collider hit = LaneChangeHits[i];
-                LaneChangeHits[i] = null;
-                if (hit == null || hit.transform == transform ||
-                    hit.transform.IsChildOf(transform)) continue;
-                // Ignore ground surfaces below the vehicle body, but keep all
-                // vehicles, barriers and solid roadside obstacles as blockers.
-                if (hit.bounds.max.y < body.position.y - 0.1f) continue;
-                return false;
+                Vector3 clearanceCenter = body.position + Vector3.up * 0.8f +
+                    forward * (laneChangeLookAhead * sample) + right * lateralDelta;
+                int hitCount = Physics.OverlapBoxNonAlloc(clearanceCenter,
+                    laneChangeClearanceHalfExtents, LaneChangeHits, body.rotation,
+                    ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < hitCount; i++)
+                {
+                    Collider hit = LaneChangeHits[i];
+                    LaneChangeHits[i] = null;
+                    if (hit == null || hit.transform == transform ||
+                        hit.transform.IsChildOf(transform)) continue;
+                    // Ignore ground surfaces below the vehicle body, but keep all
+                    // vehicles, barriers and solid roadside obstacles as blockers.
+                    if (hit.bounds.max.y < body.position.y - 0.1f) continue;
+                    return false;
+                }
             }
 
             for (int i = waypointIndex; i < waypoints.Count; i++)
