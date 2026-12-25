@@ -3,13 +3,17 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://Scripts/Player/ThirdPersonPlayer.gd")
 const JOYSTICK_SCRIPT = preload("res://Scripts/UI/VirtualJoystick.gd")
+const VEHICLE_SCRIPT = preload("res://Scripts/Vehicles/PatrolVehicleController.gd")
 var _callout_label: Label
 var _active_callout_label: Label
 var _player: CharacterBody3D
+var _vehicle: RigidBody3D
+var _in_vehicle: bool = false
 
 func _ready() -> void:
 	_build_environment()
 	_build_player()
+	_build_patrol_vehicle()
 	_build_hud()
 	DispatchManager.callout_created.connect(_on_callout_created)
 	DispatchManager.callout_updated.connect(_on_callout_updated)
@@ -85,6 +89,77 @@ func _build_player() -> void:
 	_player.add_child(camera)
 	camera.current = true
 
+func _build_patrol_vehicle() -> void:
+	_vehicle = RigidBody3D.new()
+	_vehicle.name = "PatrolSedan"
+	_vehicle.position = Vector3(3.0, 1.0, 15.0)
+	_vehicle.set_script(VEHICLE_SCRIPT)
+	var chassis_shape := BoxShape3D.new()
+	chassis_shape.size = Vector3(2.0, 0.85, 4.4)
+	var collider := CollisionShape3D.new()
+	collider.shape = chassis_shape
+	_vehicle.add_child(collider)
+	var chassis_mesh := BoxMesh.new()
+	chassis_mesh.size = chassis_shape.size
+	var body_visual := MeshInstance3D.new()
+	body_visual.mesh = chassis_mesh
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.055, 0.09, 0.16)
+	paint.metallic = 0.55
+	paint.roughness = 0.32
+	body_visual.material_override = paint
+	_vehicle.add_child(body_visual)
+	for x in [-0.82, 0.82]:
+		for z in [-1.35, 1.35]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.38
+			wheel_mesh.bottom_radius = 0.38
+			wheel_mesh.height = 0.24
+			wheel.mesh = wheel_mesh
+			wheel.position = Vector3(x, -0.35, z)
+			wheel.rotation_degrees.z = 90.0
+			var rubber := StandardMaterial3D.new()
+			rubber.albedo_color = Color(0.025, 0.025, 0.03)
+			wheel.material_override = rubber
+			_vehicle.add_child(wheel)
+	for spec in [{"name":"RedEmergencyLight","color":Color(1.0,0.04,0.02)}, {"name":"BlueEmergencyLight","color":Color(0.03,0.15,1.0)}]:
+		var emergency_light := OmniLight3D.new()
+		emergency_light.name = spec.name
+		emergency_light.light_color = spec.color
+		emergency_light.light_energy = 2.5
+		emergency_light.omni_range = 12.0
+		emergency_light.position = Vector3(-0.45 if spec.name == "RedEmergencyLight" else 0.45, 0.55, -0.1)
+		emergency_light.visible = false
+		_vehicle.add_child(emergency_light)
+	var vehicle_camera := Camera3D.new()
+	vehicle_camera.name = "VehicleCamera"
+	vehicle_camera.position = Vector3(0, 4.6, 8.5)
+	vehicle_camera.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
+	_vehicle.add_child(vehicle_camera)
+	add_child(_vehicle)
+
+func _set_vehicle_mode(enabled: bool) -> void:
+	_in_vehicle = enabled
+	_player.visible = not enabled
+	_player.set_physics_process(not enabled)
+	_vehicle.set("throttle_input", 0.0)
+	_vehicle.set("steering_input", 0.0)
+	_vehicle.set("brake_input", 0.0)
+	var vehicle_camera: Camera3D = _vehicle.get_node("VehicleCamera")
+	vehicle_camera.current = enabled
+	var player_camera := _player.get_node_or_null("Camera3D") as Camera3D
+	if player_camera:
+		player_camera.current = not enabled
+	if enabled:
+		_player.global_position = _vehicle.global_position + Vector3(0, 0, 2.8)
+	else:
+		_player.global_position = _vehicle.global_position + _vehicle.global_basis.x * 2.2 + Vector3.UP * 0.2
+
+func _update_vehicle_controls(throttle: float, steering: float, brake: float) -> void:
+	if _in_vehicle:
+		_vehicle.call("set_drive_input", throttle, steering, brake)
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MobileHUD"
@@ -129,6 +204,46 @@ func _build_hud() -> void:
 	decline_button.size = Vector2(125, 68)
 	decline_button.pressed.connect(_decline_current_callout)
 	layer.add_child(decline_button)
+	var enter_button := Button.new()
+	enter_button.text = "ENTER / EXIT"
+	enter_button.position = Vector2(1760, 38)
+	enter_button.size = Vector2(260, 76)
+	enter_button.pressed.connect(func(): _set_vehicle_mode(not _in_vehicle))
+	layer.add_child(enter_button)
+	var throttle_button := Button.new()
+	throttle_button.text = "GAS"
+	throttle_button.position = Vector2(1830, 820)
+	throttle_button.size = Vector2(170, 130)
+	throttle_button.button_down.connect(func(): _update_vehicle_controls(1.0, 0.0, 0.0))
+	throttle_button.button_up.connect(func(): _update_vehicle_controls(0.0, 0.0, 0.0))
+	layer.add_child(throttle_button)
+	var brake_button := Button.new()
+	brake_button.text = "BRAKE / REVERSE"
+	brake_button.position = Vector2(2020, 820)
+	brake_button.size = Vector2(250, 130)
+	brake_button.button_down.connect(func(): _update_vehicle_controls(-0.35, 0.0, 1.0))
+	brake_button.button_up.connect(func(): _update_vehicle_controls(0.0, 0.0, 0.0))
+	layer.add_child(brake_button)
+	var left_button := Button.new()
+	left_button.text = "LEFT"
+	left_button.position = Vector2(1650, 820)
+	left_button.size = Vector2(150, 130)
+	left_button.button_down.connect(func(): _update_vehicle_controls(0.0, -1.0, 0.0))
+	left_button.button_up.connect(func(): _update_vehicle_controls(0.0, 0.0, 0.0))
+	layer.add_child(left_button)
+	var right_button := Button.new()
+	right_button.text = "RIGHT"
+	right_button.position = Vector2(1650, 675)
+	right_button.size = Vector2(150, 130)
+	right_button.button_down.connect(func(): _update_vehicle_controls(0.0, 1.0, 0.0))
+	right_button.button_up.connect(func(): _update_vehicle_controls(0.0, 0.0, 0.0))
+	layer.add_child(right_button)
+	var lights_button := Button.new()
+	lights_button.text = "LIGHTS / SIREN"
+	lights_button.position = Vector2(1760, 126)
+	lights_button.size = Vector2(260, 68)
+	lights_button.pressed.connect(func(): _vehicle.call("toggle_emergency_lights"); _vehicle.call("toggle_siren"))
+	layer.add_child(lights_button)
 	var resolve_button := Button.new()
 	resolve_button.text = "RESOLVE"
 	resolve_button.position = Vector2(2050, 205)
