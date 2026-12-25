@@ -41,6 +41,11 @@ namespace MetroPolice.Towing
 
         public TowServiceState State => state;
 
+        private void Awake()
+        {
+            if (roadGraph == null) roadGraph = FindFirstObjectByType<RoadNavigationGraph>();
+        }
+
         private void Start()
         {
             if (panel != null) panel.SetActive(false);
@@ -232,8 +237,10 @@ namespace MetroPolice.Towing
         {
             if (selectedVehicle != null && selectedVehicle.isActiveAndEnabled)
             {
-                // A failed dispatch restores the vehicle's ordinary traffic simulation.
-                selectedVehicle.CompleteRecoveryTransport();
+                // Detach the target before restoring its own route and physics.
+                if (towTruck != null && selectedVehicle.transform.parent == towTruck.transform)
+                    selectedVehicle.transform.SetParent(null, true);
+                selectedVehicle.CancelRecoveryTransport();
             }
             if (towTruck != null) Destroy(towTruck);
             towTruck = null;
