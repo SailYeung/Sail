@@ -86,19 +86,16 @@ namespace MetroPolice.Traffic
             if (routeFinished) return;
 
             bool mustStop = ShouldStopAtSignal();
-            if (detouringAroundClosure && lastAttemptedClosureRevision != RoadClosureBarrier.Revision)
-                detouringAroundClosure = false;
+            // Finish the active detour before restoring the original route. A
+            // barrier revision change must not strand the vehicle on detour points.
             bool blockedByClosure = !detouringAroundClosure && IsBlockedByRoadClosure();
             if (blockedByClosure && lastAttemptedClosureRevision != RoadClosureBarrier.Revision)
             {
                 lastAttemptedClosureRevision = RoadClosureBarrier.Revision;
                 if (TryRerouteAroundClosure()) return;
             }
-            if (RoadClosureBarrier.ActiveBarriers.Count == 0)
-            {
+            if (RoadClosureBarrier.ActiveBarriers.Count == 0 && !detouringAroundClosure)
                 lastAttemptedClosureRevision = -1;
-                detouringAroundClosure = false;
-            }
             float targetSpeed = mustStop || blockedByClosure ? 0f : GetFollowingSpeedLimit();
             bool followingBrake = targetSpeed < cruiseSpeed - 0.1f;
             float rate = targetSpeed < currentSpeed ? acceleration * 3f : acceleration;
