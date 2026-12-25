@@ -129,6 +129,10 @@ namespace MetroPolice.EditorTools
                 CheckReference(trafficStopHud, "details", ref errors);
                 CheckReference(trafficStopHud, "status", ref errors);
                 CheckReference(trafficStopHud, "actionButton", ref errors);
+                CheckReference(trafficStopHud, "warningButton", ref errors);
+                CheckReference(trafficStopHud, "citationButton", ref errors);
+                CheckReference(trafficStopHud, "investigationButton", ref errors);
+                CheckReference(trafficStopHud, "noActionButton", ref errors);
             }
             if (backupManager != null)
             {
