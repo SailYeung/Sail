@@ -63,6 +63,55 @@ def main():
                 if not isinstance(directed, bool):
                     fail("node %d edge %d has invalid one-way flag" % (index, edge_index))
 
+    # The runtime traffic-signal seeder builds one controller per graph node
+    # with at least three outgoing links. Every such junction must have two
+    # incoming approaches on distinguishable road axes.
+    incoming = [[] for _ in nodes]
+    for source_index, node in enumerate(nodes):
+        for target_index in node.get("connections", []):
+            incoming[target_index].append(source_index)
+
+    signalizable_intersections = 0
+    for node_index, node in enumerate(nodes):
+        if len(node.get("connections", [])) < 3:
+            continue
+        approaches = []
+        center = (node["x"], node["z"])
+        for source_index in incoming[node_index]:
+            source_node = nodes[source_index]
+            dx = center[0] - source_node["x"]
+            dz = center[1] - source_node["z"]
+            length = math.hypot(dx, dz)
+            if length > 1e-3:
+                approaches.append((dx / length, dz / length))
+        if len(approaches) < 2:
+            fail("intersection node %d has fewer than two incoming approaches" % node_index)
+
+        axis_a = approaches[0]
+        least_parallel = min(abs(axis_a[0] * direction[0] +
+                                 axis_a[1] * direction[1])
+                             for direction in approaches[1:])
+        if least_parallel > 0.95:
+            fail("intersection node %d has no distinct crossing road axis" % node_index)
+        axis_b = min(approaches[1:],
+                     key=lambda direction: abs(axis_a[0] * direction[0] +
+                                               axis_a[1] * direction[1]))
+        group_a = 0
+        group_b = 0
+        for direction in approaches:
+            parallel_a = abs(direction[0] * axis_a[0] + direction[1] * axis_a[1])
+            parallel_b = abs(direction[0] * axis_b[0] + direction[1] * axis_b[1])
+            if parallel_a >= parallel_b:
+                group_a += 1
+            else:
+                group_b += 1
+        if group_a == 0 or group_b == 0:
+            fail("intersection node %d cannot be split into two signal axes" % node_index)
+        signalizable_intersections += 1
+
+    if signalizable_intersections == 0:
+        fail("no signalizable road intersections were generated")
+
     restrictions = data.get("turnRestrictions", [])
     if not isinstance(restrictions, list):
         fail("turnRestrictions must be an array")
@@ -82,8 +131,9 @@ def main():
 
     edge_count = sum(len(node.get("connections", [])) for node in nodes)
     metadata_edges = sum(len(node.get("connectionRoadWidths", [])) for node in nodes)
-    print("ROAD GRAPH OK: %d nodes, %d directed edges, %d turn restrictions, %d lane metadata edges" %
-          (len(nodes), edge_count, len(restrictions), metadata_edges))
+    print("ROAD GRAPH OK: %d nodes, %d directed edges, %d turn restrictions, %d lane metadata edges, %d signalizable intersections" %
+          (len(nodes), edge_count, len(restrictions), metadata_edges,
+           signalizable_intersections))
 
 
 if __name__ == "__main__":
