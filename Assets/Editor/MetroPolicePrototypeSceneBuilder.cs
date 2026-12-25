@@ -382,6 +382,7 @@ namespace MetroPolice.EditorTools
             CreateTowServiceHud(canvas.transform, player.transform);
             CreateBackupSupportHud(canvas.transform, player.transform);
             CreateSuspectInteractionHud(canvas.transform, player.transform);
+            CreateMdtHud(canvas.transform);
         }
 
         private static void CreateMinimap(Transform canvas, Transform player)
@@ -606,6 +607,64 @@ namespace MetroPolice.EditorTools
             serialized.FindProperty("requestButton").objectReferenceValue =
                 request.GetComponent<MobileActionButton>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            panel.SetActive(false);
+        }
+
+        private static void CreateMdtHud(Transform canvas)
+        {
+            var database = canvas.gameObject.AddComponent<MetroPolice.MDT.MDTRecordDatabase>();
+            var terminal = canvas.gameObject.AddComponent<MetroPolice.MDT.MDTTerminalController>();
+            var terminalSerialized = new SerializedObject(terminal);
+            terminalSerialized.FindProperty("database").objectReferenceValue = database;
+            terminalSerialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var open = CreateVehicleButton("OpenMdtButton", canvas,
+                new Vector2(0.08f, 0.91f), new Vector2(130f, 52f), "MDT");
+            var panel = CreatePanel("MDTTerminalPanel", canvas, new Vector2(0.5f, 0.5f),
+                new Vector2(680f, 500f), new Color(0.025f, 0.045f, 0.06f, 0.98f));
+            CreateTextLabel(panel.transform, "MDTHeading", "MOBILE DATA TERMINAL",
+                new Vector2(0.5f, 0.91f), new Vector2(620f, 36f), 22, TextAnchor.MiddleLeft);
+            var close = CreateVehicleButton("CloseMdtButton", panel.transform,
+                new Vector2(0.91f, 0.91f), new Vector2(70f, 38f), "CLOSE");
+
+            var inputBackground = CreatePanel("MDTSearchInput", panel.transform,
+                new Vector2(0.5f, 0.78f), new Vector2(590f, 48f), new Color(0.12f, 0.15f, 0.18f, 1f));
+            var inputText = CreateTextLabel(inputBackground.transform, "MDTInputText", "",
+                new Vector2(0.5f, 0.5f), new Vector2(560f, 40f), 18, TextAnchor.MiddleLeft);
+            var placeholder = CreateTextLabel(inputBackground.transform, "MDTInputPlaceholder",
+                "ENTER PLATE / LICENSE / DRIVER NAME", new Vector2(0.5f, 0.5f),
+                new Vector2(560f, 40f), 16, TextAnchor.MiddleLeft);
+            placeholder.color = new Color(0.65f, 0.7f, 0.74f, 0.8f);
+            var input = inputBackground.AddComponent<InputField>();
+            input.textComponent = inputText;
+            input.placeholder = placeholder;
+            input.targetGraphic = inputBackground.GetComponent<Image>();
+            input.contentType = InputField.ContentType.Standard;
+            input.lineType = InputField.LineType.SingleLine;
+            input.characterLimit = 40;
+
+            var result = CreateTextLabel(panel.transform, "MDTResult",
+                "FICTIONAL GAME RECORDS — QUERY THE ACTIVE TRAFFIC DATABASE.",
+                new Vector2(0.5f, 0.45f), new Vector2(610f, 210f), 15, TextAnchor.UpperLeft);
+            var plate = CreateVehicleButton("MDTPlateSearchButton", panel.transform,
+                new Vector2(0.18f, 0.08f), new Vector2(170f, 48f), "PLATE");
+            var license = CreateVehicleButton("MDTLicenseSearchButton", panel.transform,
+                new Vector2(0.50f, 0.08f), new Vector2(170f, 48f), "LICENSE");
+            var name = CreateVehicleButton("MDTNameSearchButton", panel.transform,
+                new Vector2(0.82f, 0.08f), new Vector2(170f, 48f), "NAME");
+
+            var hud = canvas.gameObject.AddComponent<MetroPolice.HUD.MDTMobileHudController>();
+            var hudSerialized = new SerializedObject(hud);
+            hudSerialized.FindProperty("terminal").objectReferenceValue = terminal;
+            hudSerialized.FindProperty("panel").objectReferenceValue = panel;
+            hudSerialized.FindProperty("searchInput").objectReferenceValue = input;
+            hudSerialized.FindProperty("resultText").objectReferenceValue = result;
+            hudSerialized.FindProperty("openButton").objectReferenceValue = open.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("closeButton").objectReferenceValue = close.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("plateButton").objectReferenceValue = plate.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("licenseButton").objectReferenceValue = license.GetComponent<MobileActionButton>();
+            hudSerialized.FindProperty("nameButton").objectReferenceValue = name.GetComponent<MobileActionButton>();
+            hudSerialized.ApplyModifiedPropertiesWithoutUndo();
             panel.SetActive(false);
         }
 
