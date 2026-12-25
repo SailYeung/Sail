@@ -117,6 +117,82 @@ namespace MetroPolice.Dispatch
             return incident;
         }
 
+        private static GameObject CreateSpeedingScene(Vector3 position, string incidentId)
+        {
+            GameObject scene = new GameObject("Speeding Complaint " + incidentId);
+            scene.transform.position = position;
+            GameObject vehicle = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            vehicle.name = "Reported Speeding Vehicle";
+            vehicle.transform.SetParent(scene.transform, false);
+            vehicle.transform.localPosition = new Vector3(0f, 0.72f, 0f);
+            vehicle.transform.localScale = new Vector3(1.9f, 0.72f, 4.3f);
+            Renderer renderer = vehicle.GetComponent<Renderer>();
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (renderer != null && shader != null)
+            {
+                Material material = new Material(shader);
+                material.color = new Color(0.12f, 0.24f, 0.48f);
+                renderer.sharedMaterial = material;
+            }
+            var body = vehicle.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            vehicle.AddComponent<MetroPolice.Traffic.CivilianDriverProfile>().GenerateRandomRecord();
+            var traffic = vehicle.AddComponent<MetroPolice.Traffic.CivilianRoadTrafficAI>();
+            traffic.SetCruiseSpeed(21f);
+
+            var graph = FindFirstObjectByType<MetroPolice.Navigation.RoadNavigationGraph>();
+            List<Vector3> route = new List<Vector3>();
+            if (graph != null)
+                graph.TryFindRoute(position, position + Vector3.forward * 100f, route);
+            if (route.Count < 2)
+            {
+                route.Clear();
+                route.Add(position);
+                route.Add(position + Vector3.forward * 55f);
+                route.Add(position + Vector3.forward * 110f);
+            }
+            List<Transform> points = new List<Transform>();
+            GameObject routeRoot = new GameObject("SpeedingRoute_" + incidentId);
+            routeRoot.transform.SetParent(scene.transform, false);
+            for (int i = 0; i < route.Count; i++)
+            {
+                GameObject point = new GameObject("RoutePoint_" + i.ToString("D2"));
+                point.transform.SetParent(routeRoot.transform, false);
+                point.transform.position = route[i];
+                points.Add(point.transform);
+            }
+            traffic.SetRoute(points, true);
+            return scene;
+        }
+
+        private static GameObject CreateNoiseComplaintScene(Vector3 position, string incidentId)
+        {
+            GameObject scene = new GameObject("Noise Complaint " + incidentId);
+            scene.transform.position = position;
+            GameObject speaker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            speaker.name = "Reported Noise Source";
+            speaker.transform.SetParent(scene.transform, false);
+            speaker.transform.localPosition = new Vector3(1.4f, 0.65f, 0.8f);
+            speaker.transform.localScale = new Vector3(0.8f, 1.1f, 0.55f);
+            Renderer speakerRenderer = speaker.GetComponent<Renderer>();
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (speakerRenderer != null && shader != null)
+            {
+                Material material = new Material(shader);
+                material.color = new Color(0.07f, 0.08f, 0.09f);
+                speakerRenderer.sharedMaterial = material;
+            }
+            GameObject resident = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            resident.name = "Noise Complaint Resident";
+            resident.transform.SetParent(scene.transform, false);
+            resident.transform.localPosition = new Vector3(-1.5f, 1f, 1.2f);
+            resident.transform.localScale = new Vector3(0.45f, 0.95f, 0.45f);
+            resident.AddComponent<MetroPolice.Police.SuspectBehaviorAI>()
+                .ConfigureDisposition(MetroPolice.Police.SuspectDisposition.Cooperative, 0.95f, 0.01f);
+            return scene;
+        }
+
         private static GameObject CreateDisabledVehicleScene(Vector3 position, string incidentId, bool collision)
         {
             GameObject scene = new GameObject((collision ? "Traffic Collision " : "Disabled Vehicle ") + incidentId);
