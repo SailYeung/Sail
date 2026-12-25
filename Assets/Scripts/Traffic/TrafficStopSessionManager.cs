@@ -20,6 +20,7 @@ namespace MetroPolice.Traffic
         [SerializeField] private Text details;
         [SerializeField] private Text status;
         [SerializeField] private MobileActionButton actionButton;
+        [SerializeField] private MobileActionButton warningButton;
         [SerializeField] private MobileActionButton citationButton;
         [SerializeField] private MobileActionButton investigationButton;
         [SerializeField] private MobileActionButton noActionButton;
@@ -50,6 +51,7 @@ namespace MetroPolice.Traffic
             }
 
             if (activeController == null) return;
+            if (warningButton != null && warningButton.WasPressedThisFrame) SelectOutcome(StopOutcome.VerbalWarning, "Verbal warning issued based on the recorded stop.");
             if (citationButton != null && citationButton.WasPressedThisFrame) SelectOutcome(StopOutcome.Citation, "Citation issued based on the recorded violation.");
             if (investigationButton != null && investigationButton.WasPressedThisFrame) SelectOutcome(StopOutcome.FurtherInvestigation, "Further investigation required based on the record check.");
             if (noActionButton != null && noActionButton.WasPressedThisFrame) SelectOutcome(StopOutcome.NoAction, "No further action was warranted.");
@@ -157,6 +159,7 @@ namespace MetroPolice.Traffic
                 ? activeProcedure.Stage.ToString().ToUpperInvariant() : feedbackMessage.ToUpperInvariant();
 
             bool choosingOutcome = activeProcedure.Stage == StopStage.DocumentsChecked;
+            if (warningButton != null) warningButton.gameObject.SetActive(choosingOutcome);
             if (citationButton != null) citationButton.gameObject.SetActive(choosingOutcome);
             if (investigationButton != null) investigationButton.gameObject.SetActive(choosingOutcome);
             if (noActionButton != null) noActionButton.gameObject.SetActive(choosingOutcome);
