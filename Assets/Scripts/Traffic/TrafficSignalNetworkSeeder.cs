@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEditor;
 
 namespace MetroPolice.Traffic
 {
@@ -172,10 +171,9 @@ namespace MetroPolice.Traffic
             SetSignalArray(controller, "eastWestSignals", axisBThrough);
             SetSignalArray(controller, "northSouthLeftSignals", axisALeft);
             SetSignalArray(controller, "eastWestLeftSignals", axisBLeft);
-            var serialized = new UnityEditor.SerializedObject(controller);
-            serialized.FindProperty("leftArrowDuration").floatValue = leftArrowDuration;
-            serialized.FindProperty("greenDuration").floatValue = throughGreenDuration;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            controller.ConfigureSignalGroups(axisAThrough.ToArray(), axisBThrough.ToArray(),
+                axisALeft.ToArray(), axisBLeft.ToArray(), axisA, axisB,
+                leftArrowDuration, throughGreenDuration);
             return true;
         }
 
@@ -196,24 +194,22 @@ namespace MetroPolice.Traffic
             housing.GetComponent<Renderer>().sharedMaterial = housingMaterial;
 
             var signal = head.AddComponent<TrafficSignalController>();
-            var serialized = new UnityEditor.SerializedObject(signal);
+            Renderer red = null;
+            Renderer yellow = null;
+            Renderer green = null;
+            Renderer arrowRenderer = null;
             if (leftArrowOnly)
-            {
-                Renderer arrow = CreateArrowLamp(head.transform);
-                serialized.FindProperty("leftArrowLamp").objectReferenceValue = arrow;
-            }
+                arrowRenderer = CreateArrowLamp(head.transform);
             else
             {
-                Renderer red = CreateLamp(head.transform, "RedLamp", new Vector3(0f, 0.48f, 0.17f), redMaterial);
-                Renderer yellow = CreateLamp(head.transform, "YellowLamp", new Vector3(0f, 0f, 0.17f), yellowMaterial);
-                Renderer green = CreateLamp(head.transform, "GreenLamp", new Vector3(0f, -0.48f, 0.17f), greenMaterial);
-                serialized.FindProperty("redLamp").objectReferenceValue = red;
-                serialized.FindProperty("yellowLamp").objectReferenceValue = yellow;
-                serialized.FindProperty("greenLamp").objectReferenceValue = green;
+                red = CreateLamp(head.transform, "RedLamp",
+                    new Vector3(0f, 0.48f, 0.17f), redMaterial);
+                yellow = CreateLamp(head.transform, "YellowLamp",
+                    new Vector3(0f, 0f, 0.17f), yellowMaterial);
+                green = CreateLamp(head.transform, "GreenLamp",
+                    new Vector3(0f, -0.48f, 0.17f), greenMaterial);
             }
-            serialized.FindProperty("startGreen").boolValue = false;
-            serialized.FindProperty("externallyControlled").boolValue = true;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            signal.ConfigureLamps(red, yellow, green, arrowRenderer, true);
             return signal;
         }
 
@@ -260,12 +256,7 @@ namespace MetroPolice.Traffic
             stopLine.transform.position = position;
             stopLine.transform.rotation = rotation;
             var component = stopLine.AddComponent<TrafficStopLine>();
-            var serialized = new UnityEditor.SerializedObject(component);
-            serialized.FindProperty("signal").objectReferenceValue = signal;
-            serialized.FindProperty("detectionRadius").floatValue = signalDetectionRadius;
-            serialized.FindProperty("restrictToTurn").boolValue = true;
-            serialized.FindProperty("controlledTurn").enumValueIndex = (int)turn;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            component.Configure(signal, signalDetectionRadius, true, turn);
         }
 
         private static void CreateStopLineMarking(Transform parent, Vector3 position,
@@ -280,17 +271,6 @@ namespace MetroPolice.Traffic
             marking.transform.localScale = new Vector3(width, 0.035f, 0.28f);
             Object.Destroy(marking.GetComponent<Collider>());
             marking.GetComponent<Renderer>().sharedMaterial = markingMaterial;
-        }
-
-        private static void SetSignalArray(TrafficIntersectionController target,
-            string propertyName, List<TrafficSignalController> values)
-        {
-            var serialized = new UnityEditor.SerializedObject(target);
-            var property = serialized.FindProperty(propertyName);
-            property.arraySize = values.Count;
-            for (int i = 0; i < values.Count; i++)
-                property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void EnsureMaterials()
