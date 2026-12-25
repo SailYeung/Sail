@@ -79,13 +79,17 @@ namespace MetroPolice.Traffic
             if (procedure == null) procedure = nearest.gameObject.AddComponent<PoliceProcedureManager>();
             TrafficStopInteractionController controller =
                 nearest.GetComponent<TrafficStopInteractionController>();
-            if (controller == null)
+            bool createdController = controller == null;
+            if (createdController)
                 controller = nearest.gameObject.AddComponent<TrafficStopInteractionController>();
 
             controller.InteractionFeedback -= OnInteractionFeedback;
             controller.InteractionFeedback += OnInteractionFeedback;
-            controller.Configure(player, nearest, profile, procedure);
-            if (procedure.Stage == StopStage.NotStarted || procedure.Stage == StopStage.Closed)
+            bool startingNewStop = procedure.Stage == StopStage.NotStarted ||
+                procedure.Stage == StopStage.Closed;
+            if (createdController || startingNewStop)
+                controller.Configure(player, nearest, profile, procedure);
+            if (startingNewStop)
             {
                 procedure.BeginStop("Observed vehicle violation; driver complied with emergency equipment.");
                 procedure.ConfirmVehicleStopped();
