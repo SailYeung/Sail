@@ -896,7 +896,7 @@ namespace MetroPolice.Traffic
                     otherRouteDistance += Vector3.Distance(otherPrevious, otherPoint.position);
                     otherPrevious = otherPoint.position;
                     RoadLaneWaypointData otherLane = otherPoint.GetComponent<RoadLaneWaypointData>();
-                    if (otherLane == null || !otherLane.IsMerge) continue;
+                    if (otherLane == null) continue;
 
                     bool sameMerge = mergeData != null && mergeData.NodeIndex >= 0
                         ? otherLane.NodeIndex == mergeData.NodeIndex
