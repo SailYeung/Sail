@@ -725,11 +725,14 @@ namespace MetroPolice.EditorTools
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (prefab == null)
             {
-                var officer = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                officer.name = "Backup_Officer_Proxy";
-                officer.transform.localScale = new Vector3(0.55f, 0.95f, 0.55f);
-                officer.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.08f, 0.12f, 0.18f));
-                Object.DestroyImmediate(officer.GetComponent<CapsuleCollider>());
+                var officer = new GameObject("Backup_Officer_Proxy");
+                var visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                visual.name = "OfficerVisual";
+                visual.transform.SetParent(officer.transform, false);
+                visual.transform.localPosition = Vector3.up;
+                visual.transform.localScale = new Vector3(0.55f, 0.95f, 0.55f);
+                visual.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.08f, 0.12f, 0.18f));
+                Object.DestroyImmediate(visual.GetComponent<CapsuleCollider>());
                 var agent = officer.AddComponent<NavMeshAgent>();
                 agent.speed = 3.6f;
                 agent.angularSpeed = 240f;
