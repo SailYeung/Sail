@@ -45,6 +45,41 @@ namespace MetroPolice.Traffic
         private bool releaseAfterEmergencyClear;
         private bool emergencyClearingLeftArrow;
 
+        public int ConfiguredSignalCount =>
+            Count(northSouthSignals) + Count(eastWestSignals) +
+            Count(northSouthLeftSignals) + Count(eastWestLeftSignals);
+
+        public bool HasValidSignalGroups =>
+            northSouthSignals != null && northSouthSignals.Length > 0 &&
+            eastWestSignals != null && eastWestSignals.Length > 0 &&
+            northSouthLeftSignals != null && northSouthLeftSignals.Length > 0 &&
+            eastWestLeftSignals != null && eastWestLeftSignals.Length > 0;
+
+        public bool HasConflictingGreenMovements
+        {
+            get
+            {
+                int activeGroups = (HasGreen(northSouthSignals) ? 1 : 0) +
+                    (HasGreen(eastWestSignals) ? 1 : 0) +
+                    (HasGreen(northSouthLeftSignals) ? 1 : 0) +
+                    (HasGreen(eastWestLeftSignals) ? 1 : 0);
+                return activeGroups > 1;
+            }
+        }
+
+        private static int Count(TrafficSignalController[] group)
+        {
+            return group == null ? 0 : group.Length;
+        }
+
+        private static bool HasGreen(TrafficSignalController[] group)
+        {
+            if (group == null) return false;
+            for (int i = 0; i < group.Length; i++)
+                if (group[i] != null && group[i].IsGreenMovement) return true;
+            return false;
+        }
+
         private void Awake()
         {
             SetGroupExternalControl(northSouthSignals);
@@ -305,6 +340,10 @@ namespace MetroPolice.Traffic
             Apply(eastWestSignals, ew);
             Apply(northSouthLeftSignals, nsLeft);
             Apply(eastWestLeftSignals, ewLeft);
+
+            if (HasConflictingGreenMovements)
+                Debug.LogError("[METRO POLICE] Conflicting green movements detected at " +
+                    name + " during phase " + stage + ".", this);
         }
 
         private static void Apply(TrafficSignalController[] group, TrafficSignalPhase phase)
