@@ -145,8 +145,38 @@ namespace MetroPolice.Traffic
                 return;
 
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+            float safeLateralOffset = 1.5f;
+            if (waypointIndex >= 0 && waypointIndex < waypoints.Count &&
+                waypoints[waypointIndex] != null)
+            {
+                RoadLaneWaypointData lane = waypoints[waypointIndex]
+                    .GetComponent<RoadLaneWaypointData>();
+                if (lane != null && lane.IsValid)
+                {
+                    float roadEdge = lane.RoadWidth * 0.5f;
+                    float currentOffset = lane.GetLaneOffset(lane.LaneIndex);
+                    float available = Mathf.Max(0.6f, roadEdge - currentOffset - 0.65f);
+                    safeLateralOffset = Mathf.Min(emergencyYieldLateralOffset, available);
+                }
+            }
             Vector3 pullOver = body.position + forward * emergencyYieldForwardOffset +
-                right * emergencyYieldLateralOffset;
+                right * safeLateralOffset;
+
+            // Never route onto an occupied shoulder/adjacent space. Retry on the
+            // next patrol scan if another vehicle or solid obstruction blocks it.
+            int clearanceCount = Physics.OverlapBoxNonAlloc(
+                pullOver + Vector3.up * 0.8f, laneChangeClearanceHalfExtents,
+                LaneChangeHits, body.rotation, ~0, QueryTriggerInteraction.Ignore);
+            if (clearanceCount >= LaneChangeHits.Length) return;
+            for (int i = 0; i < clearanceCount; i++)
+            {
+                Collider hit = LaneChangeHits[i];
+                LaneChangeHits[i] = null;
+                if (hit == null || hit.transform == transform ||
+                    hit.transform.IsChildOf(transform)) continue;
+                if (hit.bounds.max.y < body.position.y - 0.1f) continue;
+                return;
+            }
 
             preEmergencyYieldWaypoints.Clear();
             preEmergencyYieldWaypoints.AddRange(waypoints);
