@@ -207,6 +207,13 @@ contracts = {
         "MetroPoliceDistrictSceneBuilder.BuildDistrictScenes();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "MetroPolicePrototypeSceneBuilder.BuildScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "MetroPolicePrototypeSceneValidator.ValidateActiveScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs"),
+    "first playable build runs character, animation and NavMesh validation":
+        "MetroPoliceCharacterAssetPipeline.ValidateCharacters();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "MetroPoliceCharacterAssetPipeline.ValidateAnimationClips();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "MetroPoliceNavigationMeshBuilder.ValidateActiveScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs"),
+    "generated model importer creates all five role prefabs":
+        all('CreatePrefab("Assets/Generated/' + name + '.fbx"' in read("Assets/Editor/MetroPoliceGeneratedModelImporter.cs")
+            for name in ("Officer_Proxy", "Civilian_Proxy", "Civilian_Alt_Proxy", "Driver_Proxy", "Suspect_Proxy")),
     "NavMesh builder uses static collider geometry and validates triangles":
         "NavMeshCollectGeometry.PhysicsColliders" in navigation_builder and
         "surface.BuildNavMesh();" in navigation_builder and
