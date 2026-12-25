@@ -40,6 +40,12 @@ jobs:
           test -s Tools/Blender/Generated/Officer_Proxy.glb
           test -s Tools/Blender/Generated/Civilian_Proxy.fbx
           test -s Tools/Blender/Generated/Civilian_Proxy.glb
+          test -s Tools/Blender/Generated/Civilian_Alt_Proxy.fbx
+          test -s Tools/Blender/Generated/Driver_Proxy.fbx
+          test -s Tools/Blender/Generated/Suspect_Proxy.fbx
+          test -s Tools/Blender/Generated/Civilian_Alt_Proxy.glb
+          test -s Tools/Blender/Generated/Driver_Proxy.glb
+          test -s Tools/Blender/Generated/Suspect_Proxy.glb
           test "$(find Tools/Blender/Generated/Districts -name '*.glb' | wc -l)" -eq 9
           python3 Tools/Blender/validate_road_network.py Tools/Blender/Generated/RoadNetwork.json
           python3 Tools/Blender/validate_generated_assets.py Tools/Blender/Generated
