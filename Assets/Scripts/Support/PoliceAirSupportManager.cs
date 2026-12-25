@@ -45,9 +45,24 @@ namespace MetroPolice.Support
                 pursuit.State == PursuitState.TargetStopped) && pursuit.TargetVehicle != null)
             {
                 target = pursuit.TargetVehicle;
-                lastKnownPosition = target.position;
-                lostTargetTimer = 0f;
-                UpdateAircraft(lastKnownPosition, true);
+                if (pursuit.HasVisualContact)
+                {
+                    // Only refresh the aircraft's live position while ground units
+                    // still have visual contact. Otherwise preserve the last seen point.
+                    lastKnownPosition = pursuit.LastKnownTargetPosition;
+                    lostTargetTimer = 0f;
+                    UpdateAircraft(lastKnownPosition, true);
+                }
+                else
+                {
+                    // Do not let the helicopter magically follow a hidden suspect
+                    // through buildings or beyond the ground unit's visual range.
+                    lastKnownPosition = pursuit.LastKnownTargetPosition;
+                    lostTargetTimer += Time.deltaTime;
+                    UpdateAircraft(lastKnownPosition, false);
+                    if (lostTargetTimer >= lostTargetSearchSeconds)
+                        ReturnToBase();
+                }
                 return;
             }
 
