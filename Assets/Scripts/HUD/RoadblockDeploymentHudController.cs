@@ -13,7 +13,6 @@ namespace MetroPolice.HUD
         [SerializeField, Min(3f)] private float vehicleAccessDistance = 8f;
         private GameObject deployed;
         private GameObject panel;
-        private GameObject panel;
         private Button button;
         private Text label;
 
