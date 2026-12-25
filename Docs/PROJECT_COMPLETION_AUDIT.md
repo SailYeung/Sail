@@ -126,7 +126,7 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 - Tow eligibility is limited to vehicles that have pulled over for a police stop or have explicitly been marked disabled through `MarkDisabledForRecovery()`; vehicles waiting at traffic signals are not tow targets.
 - A tow request creates a procedural flatbed truck proxy, dispatches it to the target, positions it, animates the civilian vehicle onto the deck, and drives away before the recovered vehicle is removed from the traffic pool.
 - The target vehicle is reserved while loaded so the traffic spawner cannot delete it before the flatbed finishes its departure. A cancelled dispatch restores the original civilian route after a police stop, or leaves an explicitly disabled vehicle immobilized, and restores its traffic Rigidbody state.
-- This is a first-pass gameplay prototype, not a production LSPDFR-equivalent tow implementation. The tow truck uses direct transform movement rather than road-graph navigation, and has no winch/bed tilt, animated operator, collision-aware maneuvering, persistent impound storage or evidence/fee flow.
+- This is a first-pass gameplay prototype, not a production LSPDFR-equivalent tow implementation. The tow truck now follows road-graph waypoints that avoid registered closures, but still uses direct transform movement along those points rather than collision-aware vehicle physics. It has no winch/bed tilt, animated operator, persistent impound storage or evidence/fee flow.
 - Validation status: source committed only. Unity compilation, generated scene construction, runtime tow sequence, touch layout, vehicle attachment physics and Android build remain unverified.
 
 
@@ -191,3 +191,12 @@ The prototype scene builder now generates a rear trunk interaction point, animat
 - The panel appears only near the trunk or while carrying equipment.
 
 Run **METRO POLICE / Build Graybox Prototype Scene**, then **METRO POLICE / Validate Prototype Scene** in Unity. Prefab generation and scene wiring are editor operations and have not been executed in this environment.
+
+
+## Detainee unload and NavMesh validation hardening
+
+- Detainee unloading now requires a nearby baked NavMesh point before detaching the suspect from the patrol-car seat.
+- The suspect is marked as at-station only after the NavMeshAgent is enabled and successfully warped to the sampled position. If sampling or warping fails, the suspect is re-parented to the transport seat and the booking state is not advanced.
+- The mobile transport HUD disables the station action if the station marker or transport vehicle reference is unavailable.
+- The prototype scene validator now checks for actual baked NavMesh triangulation, not only the presence of a NavMeshSurface component.
+- Validation status: source review and structural checks only. A real bake, agent placement, station unload, and booking run still require Unity Editor execution.
