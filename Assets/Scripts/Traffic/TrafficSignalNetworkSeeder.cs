@@ -25,11 +25,8 @@ namespace MetroPolice.Traffic
 
         private sealed class Approach
         {
-            public int fromNode;
-            public Vector3 position;
             public Vector3 direction;
             public float width;
-            public int lanes;
             public bool oneWay;
         }
 
@@ -92,11 +89,8 @@ namespace MetroPolice.Traffic
                 if (direction.sqrMagnitude < 0.01f) continue;
                 approaches.Add(new Approach
                 {
-                    fromNode = from,
-                    position = fromPosition,
                     direction = direction.normalized,
                     width = width,
-                    lanes = lanes,
                     oneWay = oneWay
                 });
             }
@@ -140,7 +134,7 @@ namespace MetroPolice.Traffic
                 Quaternion approachRotation = Quaternion.LookRotation(approach.direction, Vector3.up);
 
                 CreateStopLineMarking(intersectionObject.transform, linePosition,
-                    approach.direction, right, approach.width, approach.oneWay);
+                    approach.direction, approach.width, approach.oneWay);
 
                 Vector3 roadsidePosition = center - approach.direction * 2f +
                     right * (approach.width * 0.5f + 1.1f);
@@ -250,6 +244,7 @@ namespace MetroPolice.Traffic
             };
             mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6 };
             mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
             filter.sharedMesh = mesh;
             renderer.sharedMaterial = material;
             return renderer;
@@ -278,7 +273,7 @@ namespace MetroPolice.Traffic
         }
 
         private static void CreateStopLineMarking(Transform parent, Vector3 position,
-            Vector3 direction, Vector3 right, float roadWidth, bool oneWay)
+            Vector3 direction, float roadWidth, bool oneWay)
         {
             GameObject marking = GameObject.CreatePrimitive(PrimitiveType.Cube);
             marking.name = "StopLine_Marking";
