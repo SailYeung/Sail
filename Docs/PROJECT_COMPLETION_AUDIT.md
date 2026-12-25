@@ -15,7 +15,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | MDT | Fictional plate/license/name lookup | Populate game records and build MDT screen |
 | Suspects | Command/state machine, detention, escort and transport state | Animator clips, NavMesh, vehicle seat and station scene setup |
 | Dispatch | Random callout generation, touch accept/decline/on-scene/resolve HUD, road-graph spawn anchors, accepted-callout route and minimap integration | Physical incident prefabs, scenario-specific interactions and gameplay validation |
-| Pursuit | Refused civilian road stops now trigger the patrol vehicle pursuit tracker; non-compliant drivers accelerate above cruise speed and no longer yield to the patrol vehicle | Full flee steering/route evasion, visual contact/lost-target logic, pursuit HUD, safe intervention and scene testing |
+| Pursuit | Refused civilian road stops trigger the patrol vehicle pursuit tracker; non-compliant drivers accelerate above cruise speed and no longer yield; a mobile HUD shows elapsed time, risk and target distance, with a terminate control | Full flee steering/route evasion, visual contact/lost-target logic, safe intervention and scene testing |
 | Backup | Up to three NavMesh backup units, follow/hold/return orders, spawn/NavMesh guards | Police NPC prefab, NavMesh and command UI |
 | Traffic AI | Road graph routes, waypoint driving, signal compliance, following distance, closure detours with route recovery, and a bounded civilian sedan spawner wired by the prototype scene builder | Lane-aware lane changes, safe merges, pedestrian/obstacle avoidance, production vehicle assets and collision testing |
 | Roadblocks | Two-cone placement, solid closure volume, minimap markers and route detours | Prefab/collider layers, placement UI, road graph validation and gameplay testing |
@@ -23,7 +23,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | World streaming | Additive district scene streamer; Editor builder now converts the nine imported district prefabs into additive Unity scenes and appends them to Build Settings | Run the district scene builder in Unity, inspect duplicated boundary geometry/seams, configure the streamer and profile memory/loading |
 | Animation bridge | Shared Mecanim parameter driver plus editor-generated placeholder idle/walk/run/hands-up/kneel/detained/escorted clips and Speed blend tree | Validate proxy deformation, replace placeholder clips with production animation and test transitions in Unity |
 | Pedestrians | Shared-rig civilian proxy, bounded pooled population spawner, NavMesh wandering and flee response to nearby emergency patrol vehicles | Bake NavMesh per district, validate prefab agent/Animator setup, tune density and test performance |
-| Mobile HUD | Joystick/look/action components, minimap, route/closure overlays and vehicle enter/exit visibility switching | Build the actual Canvas/prefab, wire all buttons and verify screen layouts |
+| Mobile HUD | Joystick/look/action components, minimap, route/closure overlays, vehicle enter/exit visibility switching, dispatch panel, traffic-stop workflow and pursuit telemetry/termination panel | Run the Editor scene builder and verify touch targets, scaling and screen layouts on OnePlus 13 |
 | Prototype scene | Editor menu builder can place imported city/officer prefabs and wires movement joystick, camera-look area, sprint button and upper-right live minimap | Run importer, animation builder and scene builder in Unity; resolve import/editor errors and verify vehicle/camera/animation interactions |
 
 ## Map and character production
@@ -112,3 +112,5 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 - Refusal escalation now creates/uses a `PursuitManager` on the patrol vehicle. The non-compliant sedan increases its desired cruise speed and stops yielding to the patrol vehicle while continuing to respect its waypoint route, traffic signals and road closures.
 - This is an initial pursuit escalation, not a complete evasive-driving system: no active lane changes, route replanning to evade the officer, spike-strip logic, pursuit UI or visual-contact/lost-target behaviour has been implemented.
 - Validation status: source committed only. No Unity compilation, Editor scene build, runtime traffic-stop/pursuit test, physics validation or Android build has been performed.
+
+- Added a compact pursuit HUD to the prototype scene: active/terminated state, risk level, elapsed pursuit time, target distance and a player termination action. Pursuit target speed is estimated from transform displacement as well as Rigidbody velocity so kinematic civilian traffic can contribute to risk assessment.
