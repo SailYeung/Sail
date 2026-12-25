@@ -56,6 +56,7 @@ namespace MetroPolice.Traffic
 
             if (chosenStart < 0 || path.Count < minimumRouteNodes) return false;
 
+            int preferredLaneIndex = Random.Range(0, 2);
             for (int i = 0; i < path.Count; i++)
             {
                 if (!roadGraph.TryGetNodePosition(path[i], out Vector3 position))
@@ -63,6 +64,18 @@ namespace MetroPolice.Traffic
                     output.Clear();
                     return false;
                 }
+
+                int fromNode = i < path.Count - 1 ? path[i] : path[i - 1];
+                int toNode = i < path.Count - 1 ? path[i + 1] : path[i];
+                if (!roadGraph.TryGetConnectionLaneInfo(fromNode, toNode,
+                    out float roadWidth, out int laneCount, out bool oneWay))
+                {
+                    roadWidth = Mathf.Max(4f, laneOffset * 4f);
+                    laneCount = 1;
+                    oneWay = false;
+                }
+                int laneIndex = Mathf.Clamp(preferredLaneIndex, 0, laneCount - 1);
+                RoadLaneWaypointData laneData;
 
                 Vector3 tangent;
                 if (i == 0)
@@ -87,7 +100,11 @@ namespace MetroPolice.Traffic
                 Vector3 right = Vector3.Cross(Vector3.up, tangent.normalized);
                 GameObject point = new GameObject("TrafficLanePoint_" + i.ToString("D2"));
                 point.transform.SetParent(routeParent, false);
-                point.transform.position = position + right * laneOffset + Vector3.up * roadHeightOffset;
+                laneData = point.AddComponent<RoadLaneWaypointData>();
+                laneData.Configure(roadWidth, laneCount, laneIndex, oneWay);
+                float offset = laneCount > 1 || oneWay
+                    ? laneData.GetLaneOffset(laneIndex) : laneOffset;
+                point.transform.position = position + right * offset + Vector3.up * roadHeightOffset;
                 output.Add(point.transform);
             }
 
