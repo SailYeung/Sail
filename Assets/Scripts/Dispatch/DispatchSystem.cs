@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace MetroPolice.Dispatch
 {
-    public enum IncidentType { TrafficCollision, SpeedingComplaint, DisabledVehicle, NoiseComplaint, ShopTheftReport, SuspiciousActivity }
+    public enum IncidentType { TrafficCollision, SpeedingComplaint, DisabledVehicle, NoiseComplaint, ShopTheftReport, SuspiciousActivity, MedicalEmergency, FatalCollision }
     public enum IncidentPriority { Routine, Normal, Urgent, Emergency }
     public enum IncidentState { Available, Responding, OnScene, Resolved, Cancelled }
 
@@ -83,7 +83,7 @@ namespace MetroPolice.Dispatch
             Vector3 position = location != null ? location.position :
                 (playerTransform != null ? playerTransform.position : transform.position);
 
-            return new PoliceIncident
+            PoliceIncident incident = new PoliceIncident
             {
                 incidentId = Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant(),
                 type = type,
@@ -96,6 +96,37 @@ namespace MetroPolice.Dispatch
                 accepted = false,
                 resolved = false
             };
+            if (type == IncidentType.MedicalEmergency || type == IncidentType.FatalCollision)
+                CreateIncidentPatient(position, incident.incidentId,
+                    type == IncidentType.FatalCollision ? MetroPolice.Emergency.MedicalCondition.Deceased :
+                    (UnityEngine.Random.value < 0.25f ? MetroPolice.Emergency.MedicalCondition.Critical :
+                    MetroPolice.Emergency.MedicalCondition.Injured));
+            return incident;
+        }
+
+        private static void CreateIncidentPatient(Vector3 position, string incidentId,
+            MetroPolice.Emergency.MedicalCondition condition)
+        {
+            GameObject patient = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            patient.name = "Incident Patient " + incidentId;
+            patient.transform.position = position + Vector3.up * 0.9f;
+            patient.transform.localScale = new Vector3(0.45f, 0.9f, 0.45f);
+            Collider collider = patient.GetComponent<Collider>();
+            if (collider != null) collider.enabled = false;
+            Renderer renderer = patient.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader != null)
+                {
+                    Material material = new Material(shader);
+                    material.color = condition == MetroPolice.Emergency.MedicalCondition.Deceased
+                        ? new Color(0.22f, 0.2f, 0.2f) : new Color(0.55f, 0.25f, 0.2f);
+                    renderer.sharedMaterial = material;
+                }
+            }
+            patient.AddComponent<MetroPolice.Emergency.MedicalPatient>()
+                .Configure("PAT-" + incidentId, condition);
         }
 
         private Transform GetCalloutLocation()
@@ -113,7 +144,7 @@ namespace MetroPolice.Dispatch
         private static IncidentPriority RollPriority(IncidentType type)
         {
             int roll = UnityEngine.Random.Range(0, 100);
-            if (type == IncidentType.TrafficCollision && roll < 18) return IncidentPriority.Emergency;
+            if ((type == IncidentType.TrafficCollision || type == IncidentType.MedicalEmergency || type == IncidentType.FatalCollision) && roll < 45) return IncidentPriority.Emergency;
             if ((type == IncidentType.ShopTheftReport || type == IncidentType.SuspiciousActivity) && roll < 12)
                 return IncidentPriority.Urgent;
             if (roll < 8) return IncidentPriority.Urgent;
@@ -129,6 +160,10 @@ namespace MetroPolice.Dispatch
                     return "A caller reports a traffic collision. Check hazards, involved parties and injuries.";
                 case IncidentType.SpeedingComplaint:
                     return "A caller reports a speeding vehicle. Locate the vehicle and investigate.";
+                case IncidentType.MedicalEmergency:
+                    return "Medical emergency reported. Secure the scene and request EMS.";
+                case IncidentType.FatalCollision:
+                    return "Severe collision reported with a possible fatality. Secure the scene and request EMS and a medical examiner when appropriate.";
                 case IncidentType.DisabledVehicle:
                     return "A disabled vehicle is obstructing the roadway. Check occupants and traffic hazards.";
                 case IncidentType.NoiseComplaint:
