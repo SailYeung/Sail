@@ -13,6 +13,7 @@ namespace MetroPolice.HUD
         [SerializeField] private Transform player;
         [SerializeField] private GameObject panel;
         [SerializeField] private Text status;
+        [SerializeField] private MobileActionButton toggleButton;
         [SerializeField] private MobileActionButton requestButton;
         [SerializeField] private MobileActionButton followButton;
         [SerializeField] private MobileActionButton holdButton;
@@ -20,8 +21,15 @@ namespace MetroPolice.HUD
 
         private string statusMessage = "BACKUP READY";
 
+        private void Start()
+        {
+            if (panel != null) panel.SetActive(false);
+        }
+
         private void Update()
         {
+            if (toggleButton != null && toggleButton.WasPressedThisFrame && panel != null)
+                panel.SetActive(!panel.activeSelf);
             if (backup == null) return;
             if (requestButton != null && requestButton.WasPressedThisFrame)
             {
