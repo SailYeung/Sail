@@ -76,6 +76,46 @@ namespace MetroPolice.EditorTools
                 ". Scenes are additive-ready; the prototype bootstrap scene is unchanged.");
         }
 
+        [MenuItem("METRO POLICE/Validate District Scene Setup")]
+        public static void ValidateDistrictSceneSetup()
+        {
+            var buildScenes = new HashSet<string>();
+            foreach (var scene in EditorBuildSettings.scenes)
+                if (scene.enabled) buildScenes.Add(scene.path);
+
+            int errors = 0;
+            int warnings = 0;
+            for (int x = 0; x < 3; x++)
+            for (int z = 0; z < 3; z++)
+            {
+                string districtName = "District_" + x + "_" + z;
+                string prefabPath = PrefabFolder + "/" + districtName + ".prefab";
+                string scenePath = SceneFolder + "/" + districtName + ".unity";
+
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)
+                {
+                    Debug.LogError("[METRO POLICE] Missing district prefab: " + prefabPath);
+                    errors++;
+                }
+
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null)
+                {
+                    Debug.LogError("[METRO POLICE] Missing district scene: " + scenePath);
+                    errors++;
+                }
+                else if (!buildScenes.Contains(scenePath))
+                {
+                    Debug.LogError("[METRO POLICE] District scene is not enabled in Build Settings: " + scenePath);
+                    errors++;
+                }
+            }
+
+            string summary = "[METRO POLICE] District validation finished. Errors: " +
+                errors + ", warnings: " + warnings + ". This checks asset/build registration only; inspect visual seams in Scene view.";
+            if (errors == 0) Debug.Log(summary);
+            else Debug.LogError(summary);
+        }
+
         private static void AddScenesToBuildSettings(List<string> newPaths)
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
