@@ -6,6 +6,12 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://Scripts/Player/ThirdPersonPlayer.gd")
 const JOYSTICK_SCRIPT = preload("res://Scripts/UI/VirtualJoystick.gd")
 const VEHICLE_SCRIPT = preload("res://Scripts/Vehicles/PatrolVehicleController.gd")
+const SUSPECT_SCRIPT = preload("res://Scripts/Police/SuspectBehavior.gd")
+const TRAFFIC_SCRIPT = preload("res://Scripts/Traffic/CivilianTrafficAI.gd")
+const TRUNK_SCRIPT = preload("res://Scripts/Police/PoliceTrunk.gd")
+const AIR_SUPPORT_SCRIPT = preload("res://Scripts/Police/PoliceAirSupport.gd")
+const MINIMAP_SCRIPT = preload("res://Scripts/UI/Minimap.gd")
+const SIGNAL_SCRIPT = preload("res://Scripts/Traffic/TrafficLightController.gd")
 var _callout_label: Label
 var _active_callout_label: Label
 var _player: CharacterBody3D
@@ -14,16 +20,27 @@ var _in_vehicle: bool = false
 var _drive_throttle: float = 0.0
 var _drive_steering: float = 0.0
 var _drive_brake: float = 0.0
+var _suspect: CharacterBody3D
+var _air_support: Node3D
+var _trunk: Node3D
+var _minimap: Control
+var _traffic_vehicle: CharacterBody3D
+var _traffic_stop_active := false
+var _signal_controller: Node3D
 
 func _ready() -> void:
 	_build_environment()
 	_build_player()
 	_build_patrol_vehicle()
+	_build_suspect()
+	_build_traffic()
+	_build_air_support()
 	_build_hud()
 	DispatchManager.callout_created.connect(_on_callout_created)
 	DispatchManager.callout_updated.connect(_on_callout_updated)
 	DispatchManager.callout_removed.connect(_on_callout_removed)
 	DispatchManager.create_callout("Speeding complaint")
+	GameState.set_player_position(_player.global_position)
 
 func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
@@ -143,9 +160,14 @@ func _build_patrol_vehicle() -> void:
 	vehicle_camera.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
 	_vehicle.add_child(vehicle_camera)
 	add_child(_vehicle)
+	_trunk = Node3D.new()
+	_trunk.name = "PoliceTrunk"
+	_trunk.set_script(TRUNK_SCRIPT)
+	_vehicle.add_child(_trunk)
 
 func _set_vehicle_mode(enabled: bool) -> void:
 	_in_vehicle = enabled
+	GameState.set_player_mode(GameState.PlayerMode.IN_POLICE_VEHICLE if enabled else GameState.PlayerMode.ON_FOOT)
 	_player.visible = not enabled
 	_player.set_physics_process(not enabled)
 	_drive_throttle = 0.0
@@ -178,6 +200,107 @@ func _set_brake(value: float) -> void:
 	_drive_brake = value
 	_apply_vehicle_controls()
 
+func _build_suspect() -> void:
+	_suspect = CharacterBody3D.new()
+	_suspect.name = "Suspect"
+	_suspect.position = Vector3(13.0, 1.0, -8.0)
+	_suspect.set_script(SUSPECT_SCRIPT)
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.34
+	shape.height = 1.7
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	_suspect.add_child(collision)
+	var visual := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.34
+	mesh.height = 1.7
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.38, 0.12, 0.09)
+	visual.material_override = material
+	_suspect.add_child(visual)
+	add_child(_suspect)
+
+func _build_traffic() -> void:
+	_signal_controller = Node3D.new()
+	_signal_controller.name = "CentralTrafficSignal"
+	_signal_controller.set_script(SIGNAL_SCRIPT)
+	add_child(_signal_controller)
+	for index in range(2):
+		var traffic := CharacterBody3D.new()
+		traffic.name = "CivilianVehicle_%d" % index
+		traffic.set_script(TRAFFIC_SCRIPT)
+		traffic.position = Vector3(-88.0 if index == 0 else 88.0, 0.65, -3.0 if index == 0 else 3.0)
+		var body_shape := BoxShape3D.new()
+		body_shape.size = Vector3(1.8, 0.9, 3.6)
+		var collider := CollisionShape3D.new()
+		collider.shape = body_shape
+		traffic.add_child(collider)
+		var visual := MeshInstance3D.new()
+		var body_mesh := BoxMesh.new()
+		body_mesh.size = body_shape.size
+		visual.mesh = body_mesh
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = Color(0.55, 0.58, 0.62) if index == 0 else Color(0.16, 0.22, 0.3)
+		visual.material_override = paint
+		traffic.add_child(visual)
+		add_child(traffic)
+		var route: Array[Vector3] = [Vector3(88.0 if index == 0 else -88.0, 0.65, -3.0 if index == 0 else 3.0)]
+		traffic.call("set_route", route)
+		if index == 0:
+			_traffic_vehicle = traffic
+
+func _build_air_support() -> void:
+	_air_support = Node3D.new()
+	_air_support.name = "PoliceAirSupport"
+	_air_support.set_script(AIR_SUPPORT_SCRIPT)
+	var fuselage := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.8, 0.8, 3.2)
+	fuselage.mesh = mesh
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.08, 0.1, 0.14)
+	fuselage.material_override = paint
+	_air_support.add_child(fuselage)
+	_air_support.visible = false
+	add_child(_air_support)
+
+func _request_pursuit() -> void:
+	if is_instance_valid(_suspect):
+		_suspect.call("command_flee", _player.global_position)
+		PursuitManager.begin_pursuit(_suspect)
+
+func _toggle_air_support() -> void:
+	if not PursuitManager.active:
+		return
+	if _air_support.get("deployed"):
+		_air_support.call("recall")
+	else:
+		_air_support.call("deploy", PursuitManager.last_known_position)
+
+func _request_traffic_stop() -> void:
+	if not is_instance_valid(_traffic_vehicle):
+		return
+	_traffic_stop_active = not _traffic_stop_active
+	if _traffic_stop_active:
+		_traffic_vehicle.call("request_traffic_stop")
+	else:
+		_traffic_vehicle.call("release_traffic_stop")
+
+func _process(_delta: float) -> void:
+	if PursuitManager.active:
+		PursuitManager.update_visual_contact(_player)
+		if not PursuitManager.active and is_instance_valid(_air_support):
+			_air_support.call("recall")
+	if is_instance_valid(_minimap):
+		if not DispatchManager.active_callout.is_empty():
+			_minimap.call("set_incident", DispatchManager.active_callout.position, true)
+		elif PursuitManager.active:
+			_minimap.call("set_incident", PursuitManager.last_known_position, true)
+		else:
+			_minimap.call("set_incident", Vector3.ZERO, false)
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MobileHUD"
@@ -197,6 +320,13 @@ func _build_hud() -> void:
 	_active_callout_label = Label.new()
 	_active_callout_label.text = "STATUS: Available for patrol"
 	stack.add_child(_active_callout_label)
+	_minimap = Control.new()
+	_minimap.name = "Minimap"
+	_minimap.set_script(MINIMAP_SCRIPT)
+	_minimap.position = Vector2(2100, 780)
+	_minimap.size = Vector2(250, 250)
+	_minimap.set("player", _player)
+	layer.add_child(_minimap)
 	var joystick := Control.new()
 	joystick.set_script(JOYSTICK_SCRIPT)
 	joystick.position = Vector2(55, 720)
@@ -269,6 +399,54 @@ func _build_hud() -> void:
 	lights_button.size = Vector2(260, 68)
 	lights_button.pressed.connect(func(): _vehicle.call("toggle_emergency_lights"); _vehicle.call("toggle_siren"))
 	layer.add_child(lights_button)
+	var suspect_button := Button.new()
+	suspect_button.text = "DETAIN SUSPECT"
+	suspect_button.position = Vector2(1760, 210)
+	suspect_button.size = Vector2(260, 68)
+	suspect_button.pressed.connect(func(): _suspect.call("command_stop"); _suspect.call("detain"))
+	layer.add_child(suspect_button)
+	var pursuit_button := Button.new()
+	pursuit_button.text = "START PURSUIT"
+	pursuit_button.position = Vector2(1760, 286)
+	pursuit_button.size = Vector2(260, 68)
+	pursuit_button.pressed.connect(_request_pursuit)
+	layer.add_child(pursuit_button)
+	var air_button := Button.new()
+	air_button.text = "AIR SUPPORT"
+	air_button.position = Vector2(1760, 362)
+	air_button.size = Vector2(260, 68)
+	air_button.pressed.connect(_toggle_air_support)
+	layer.add_child(air_button)
+	var backup_button := Button.new()
+	backup_button.text = "REQUEST BACKUP"
+	backup_button.position = Vector2(1760, 438)
+	backup_button.size = Vector2(260, 68)
+	backup_button.pressed.connect(func(): BackupManager.request_backup(_player.global_position, 2))
+	layer.add_child(backup_button)
+	var traffic_button := Button.new()
+	traffic_button.text = "TRAFFIC STOP / RELEASE"
+	traffic_button.position = Vector2(1760, 514)
+	traffic_button.size = Vector2(300, 68)
+	traffic_button.pressed.connect(_request_traffic_stop)
+	layer.add_child(traffic_button)
+	var trunk_button := Button.new()
+	trunk_button.text = "OPEN / CLOSE TRUNK"
+	trunk_button.position = Vector2(1760, 590)
+	trunk_button.size = Vector2(300, 68)
+	trunk_button.pressed.connect(func(): _trunk.call("close_trunk") if _trunk.get("trunk_open") else _trunk.call("open_trunk"))
+	layer.add_child(trunk_button)
+	var cone_button := Button.new()
+	cone_button.text = "DEPLOY CONE"
+	cone_button.position = Vector2(1760, 666)
+	cone_button.size = Vector2(300, 68)
+	cone_button.pressed.connect(func(): _trunk.call("deploy_cone", _player.global_position + Vector3(0, 0, -2)))
+	layer.add_child(cone_button)
+	var tow_button := Button.new()
+	tow_button.text = "REQUEST TOW"
+	tow_button.position = Vector2(1760, 742)
+	tow_button.size = Vector2(300, 68)
+	tow_button.pressed.connect(func(): TowManager.request_tow(_traffic_vehicle))
+	layer.add_child(tow_button)
 	var resolve_button := Button.new()
 	resolve_button.text = "RESOLVE"
 	resolve_button.position = Vector2(2050, 205)
