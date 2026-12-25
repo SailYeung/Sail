@@ -21,6 +21,17 @@ namespace MetroPolice.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
+            if (AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Generated/Officer_Proxy.fbx") != null &&
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Generated/Civilian_Proxy.fbx") != null)
+            {
+                MetroPoliceCharacterAssetPipeline.BuildAll();
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            }
+            else
+            {
+                Debug.LogWarning("[METRO POLICE] Character FBX assets are not both present. Building scene with available fallback characters.");
+            }
+
             EnsureFolder("Assets/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
