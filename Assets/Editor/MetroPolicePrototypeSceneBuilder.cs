@@ -457,8 +457,9 @@ namespace MetroPolice.EditorTools
                 wheel.transform.localPosition = new Vector3(side * 1.02f, 0.42f, axle * 1.45f);
                 wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                 wheel.transform.localScale = new Vector3(0.62f, 0.17f, 0.62f);
+                // The chassis owns the vehicle's single collision volume. Wheels are visual
+                // meshes only; primitive wheel colliders cause snagging and unstable contacts.
                 Object.DestroyImmediate(wheel.GetComponent<Collider>());
-                wheel.AddComponent<BoxCollider>();
                 wheel.GetComponent<Renderer>().sharedMaterial = CreateMaterial(dark);
             }
 
