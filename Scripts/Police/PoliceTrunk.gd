@@ -4,12 +4,29 @@ extends Node3D
 signal equipment_deployed(kind: String)
 var trunk_open := false
 var inventory := {"traffic_cones": 6, "fire_extinguisher": 1}
+var _lid: Node3D
+
+func _ready() -> void:
+	_lid = Node3D.new()
+	_lid.name = "TrunkLid"
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.7, 0.12, 0.65)
+	mesh.mesh = box
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.045, 0.07, 0.12)
+	mesh.material_override = paint
+	_lid.add_child(mesh)
+	_lid.position = Vector3(0, 0.48, 2.05)
+	add_child(_lid)
 
 func open_trunk() -> void:
 	trunk_open = true
+	_lid.rotation_degrees.x = -62.0
 
 func close_trunk() -> void:
 	trunk_open = false
+	_lid.rotation_degrees.x = 0.0
 
 func deploy_cone(at_position: Vector3) -> bool:
 	if not trunk_open or inventory.traffic_cones <= 0: return false
