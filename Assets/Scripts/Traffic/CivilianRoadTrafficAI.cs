@@ -44,6 +44,8 @@ namespace MetroPolice.Traffic
         private bool disabledForRecovery;
         private TrafficStopLine[] cachedStopLines;
         private static readonly List<CivilianRoadTrafficAI> ActiveVehicles = new List<CivilianRoadTrafficAI>(64);
+        private static readonly Dictionary<Vector3Int, int> LastMergeWinners =
+            new Dictionary<Vector3Int, int>();
         private static readonly RaycastHit[] ObstacleHits = new RaycastHit[16];
         [Header("Road closure detours")]
         [SerializeField] private RoadNavigationGraph roadGraph;
@@ -807,6 +809,10 @@ namespace MetroPolice.Traffic
             }
 
             if (mergePoint == null || ownDistance > 35f) return cruiseSpeed;
+            Vector3Int mergeKey = new Vector3Int(
+                Mathf.RoundToInt(mergePoint.position.x / 10f),
+                Mathf.RoundToInt(mergePoint.position.y / 5f),
+                Mathf.RoundToInt(mergePoint.position.z / 10f));
 
             Vector3 forward = body.rotation * Vector3.forward;
             bool mustYield = false;
@@ -819,22 +825,44 @@ namespace MetroPolice.Traffic
                 Vector3 otherToMerge = mergePoint.position - other.body.position;
                 float otherDistance = otherToMerge.magnitude;
                 if (otherDistance > 35f) continue;
-
                 Vector3 otherForward = other.body.rotation * Vector3.forward;
                 if (Vector3.Dot(forward, otherForward) < 0.65f) continue;
 
-                // First vehicle to the merge has priority. A vehicle already
-                // occupying the merge mouth also has priority over an entrant.
-                if (otherDistance < ownDistance - 2f ||
-                    (Mathf.Abs(otherDistance - ownDistance) <= 2f &&
-                     other.GetInstanceID() < GetInstanceID()))
+                if (otherDistance < ownDistance - 2f)
                 {
                     mustYield = true;
                     break;
                 }
+
+                if (Mathf.Abs(otherDistance - ownDistance) <= 2f)
+                {
+                    if (LastMergeWinners.TryGetValue(mergeKey, out int lastWinner))
+                    {
+                        if (lastWinner == other.GetInstanceID())
+                        {
+                            mustYield = true;
+                            break;
+                        }
+                    }
+                    else if (other.GetInstanceID() < GetInstanceID())
+                    {
+                        mustYield = true;
+                        break;
+                    }
+                }
             }
 
-            if (!mustYield) return cruiseSpeed;
+            if (!mustYield)
+            {
+                if (ownDistance <= 5f)
+                {
+                    LastMergeWinners[mergeKey] = GetInstanceID();
+                    if (LastMergeWinners.Count > 256)
+                        LastMergeWinners.Clear();
+                }
+                return cruiseSpeed;
+            }
+
             if (ownDistance <= 5f) return 0f;
             return Mathf.Lerp(1.5f, 3.5f, Mathf.InverseLerp(5f, 35f, ownDistance));
         }
