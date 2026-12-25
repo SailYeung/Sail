@@ -180,6 +180,7 @@ namespace MetroPolice.EditorTools
                 CheckReference(backupHud, "backup", ref errors);
                 CheckReference(backupHud, "player", ref errors);
                 CheckReference(backupHud, "status", ref errors);
+                CheckReference(backupHud, "toggleButton", ref errors);
                 CheckReference(backupHud, "requestButton", ref errors);
                 CheckReference(backupHud, "followButton", ref errors);
                 CheckReference(backupHud, "holdButton", ref errors);
