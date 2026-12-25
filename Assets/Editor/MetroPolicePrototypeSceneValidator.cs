@@ -36,8 +36,8 @@ namespace MetroPolice.EditorTools
             var trafficSpawner = Object.FindFirstObjectByType<MetroPolice.Traffic.RoadTrafficSpawner>();
             var pursuitHud = Object.FindFirstObjectByType<MetroPolice.HUD.PursuitMobileHudController>();
             var towHud = Object.FindFirstObjectByType<MetroPolice.Towing.TowServiceManager>();
-            var emergencyServices = Object.FindFirstObjectByType<MetroPolice.Emergency.EmergencyServicesManager>();
             var policeAirSupport = Object.FindFirstObjectByType<MetroPolice.Support.PoliceAirSupportManager>();
+            var backupHud = Object.FindFirstObjectByType<MetroPolice.HUD.BackupMobileHudController>();
             var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
             var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
@@ -53,8 +53,8 @@ namespace MetroPolice.EditorTools
             Check(trafficSpawner != null, "RoadTrafficSpawner exists", ref errors);
             Check(pursuitHud != null, "PursuitMobileHudController exists", ref errors);
             Check(towHud != null, "TowServiceManager exists", ref errors);
-            Check(emergencyServices != null, "EmergencyServicesManager exists", ref errors);
             Check(policeAirSupport != null, "PoliceAirSupportManager exists", ref errors);
+            Check(backupHud != null, "BackupMobileHudController exists", ref errors);
             Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
             Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
@@ -126,18 +126,20 @@ namespace MetroPolice.EditorTools
                 CheckReference(trafficStopHud, "status", ref errors);
                 CheckReference(trafficStopHud, "actionButton", ref errors);
             }
+            if (backupHud != null)
+            {
+                CheckReference(backupHud, "backup", ref errors);
+                CheckReference(backupHud, "player", ref errors);
+                CheckReference(backupHud, "status", ref errors);
+                CheckReference(backupHud, "requestButton", ref errors);
+                CheckReference(backupHud, "followButton", ref errors);
+                CheckReference(backupHud, "holdButton", ref errors);
+                CheckReference(backupHud, "standDownButton", ref errors);
+            }
             if (policeAirSupport != null)
             {
                 CheckReference(policeAirSupport, "requestButton", ref errors);
                 CheckReference(policeAirSupport, "statusText", ref errors);
-            }
-            if (emergencyServices != null)
-            {
-                CheckReference(emergencyServices, "player", ref errors);
-                CheckReference(emergencyServices, "status", ref errors);
-                CheckReference(emergencyServices, "ambulanceButton", ref errors);
-                CheckReference(emergencyServices, "doctorButton", ref errors);
-                CheckReference(emergencyServices, "coronerButton", ref errors);
             }
             if (towHud != null)
             {
