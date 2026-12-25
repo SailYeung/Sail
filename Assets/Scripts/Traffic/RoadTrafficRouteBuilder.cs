@@ -92,10 +92,29 @@ namespace MetroPolice.Traffic
                     }
                 }
 
+                // Select the approach lane using the movement at the next
+                // intersection, not the turn that was made at the previous node.
+                RoadTurnDirection upcomingTurn = RoadTurnDirection.Straight;
+                if (i + 1 < path.Count - 1 && roadGraph.IsIntersectionNode(path[i + 1]) &&
+                    roadGraph.TryGetNodePosition(path[i + 1], out Vector3 upcomingNode) &&
+                    roadGraph.TryGetNodePosition(path[i + 2], out Vector3 upcomingExit))
+                {
+                    Vector3 incoming = upcomingNode - position;
+                    Vector3 outgoing = upcomingExit - upcomingNode;
+                    incoming.y = 0f;
+                    outgoing.y = 0f;
+                    if (incoming.sqrMagnitude > 0.001f && outgoing.sqrMagnitude > 0.001f)
+                    {
+                        float signedTurn = Vector3.SignedAngle(incoming, outgoing, Vector3.up);
+                        if (signedTurn < -30f) upcomingTurn = RoadTurnDirection.Left;
+                        else if (signedTurn > 30f) upcomingTurn = RoadTurnDirection.Right;
+                    }
+                }
+
                 int laneIndex = Mathf.Clamp(preferredLaneIndex, 0, laneCount - 1);
-                if (laneCount > 1 && turnDirection == RoadTurnDirection.Left)
+                if (laneCount > 1 && upcomingTurn == RoadTurnDirection.Left)
                     laneIndex = oneWay ? laneCount - 1 : 0;
-                else if (laneCount > 1 && turnDirection == RoadTurnDirection.Right)
+                else if (laneCount > 1 && upcomingTurn == RoadTurnDirection.Right)
                     laneIndex = oneWay ? 0 : laneCount - 1;
                 RoadLaneWaypointData laneData;
 
