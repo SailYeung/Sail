@@ -110,7 +110,59 @@ namespace MetroPolice.Dispatch
                     MetroPolice.Emergency.MedicalCondition.Injured));
             if (type == IncidentType.ShopTheftReport || type == IncidentType.SuspiciousActivity)
                 incident.scenarioActor = CreateIncidentSuspect(position, incident.incidentId);
+            else if (type == IncidentType.DisabledVehicle)
+                incident.scenarioActor = CreateDisabledVehicleScene(position, incident.incidentId, false);
+            else if (type == IncidentType.TrafficCollision)
+                incident.scenarioActor = CreateDisabledVehicleScene(position, incident.incidentId, true);
             return incident;
+        }
+
+        private static GameObject CreateDisabledVehicleScene(Vector3 position, string incidentId, bool collision)
+        {
+            GameObject scene = new GameObject((collision ? "Traffic Collision " : "Disabled Vehicle ") + incidentId);
+            scene.transform.position = position;
+            int count = collision ? 2 : 1;
+            for (int i = 0; i < count; i++)
+            {
+                GameObject vehicle = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                vehicle.name = collision ? "Collision Vehicle " + (i + 1) : "Disabled Civilian Vehicle";
+                vehicle.transform.SetParent(scene.transform, false);
+                vehicle.transform.localPosition = new Vector3(collision ? (i == 0 ? -2.2f : 2.2f) : 0f,
+                    0.58f, collision ? (i == 0 ? 0.8f : -0.8f) : 0f);
+                vehicle.transform.localRotation = Quaternion.Euler(0f, collision ? (i == 0 ? -18f : 24f) : 0f, 0f);
+                vehicle.transform.localScale = new Vector3(1.9f, 0.72f, 4.3f);
+                Renderer renderer = vehicle.GetComponent<Renderer>();
+                if (renderer != null)
+                {
+                    Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                    if (shader != null)
+                    {
+                        Material material = new Material(shader);
+                        material.color = i == 0 ? new Color(0.18f, 0.25f, 0.34f) :
+                            new Color(0.38f, 0.14f, 0.12f);
+                        renderer.sharedMaterial = material;
+                    }
+                }
+                Rigidbody body = vehicle.AddComponent<Rigidbody>();
+                body.mass = 1450f;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                body.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+                var profile = vehicle.AddComponent<MetroPolice.Traffic.CivilianDriverProfile>();
+                profile.GenerateRandomRecord();
+                var trafficAI = vehicle.AddComponent<MetroPolice.Traffic.CivilianRoadTrafficAI>();
+                trafficAI.MarkDisabledForRecovery();
+
+                GameObject cabin = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cabin.name = "Vehicle Cabin";
+                cabin.transform.SetParent(vehicle.transform, false);
+                cabin.transform.localPosition = new Vector3(0f, 0.78f, -0.2f);
+                cabin.transform.localScale = new Vector3(0.84f, 0.85f, 0.48f);
+                cabin.GetComponent<Renderer>().sharedMaterial = renderer != null
+                    ? renderer.sharedMaterial : null;
+                Collider cabinCollider = cabin.GetComponent<Collider>();
+                if (cabinCollider != null) Destroy(cabinCollider);
+            }
+            return scene;
         }
 
         private static GameObject CreateIncidentSuspect(Vector3 position, string incidentId)
