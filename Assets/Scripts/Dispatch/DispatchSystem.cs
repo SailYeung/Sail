@@ -195,6 +195,22 @@ namespace MetroPolice.Dispatch
             return scene;
         }
 
+        private static AudioClip CreateNoiseComplaintTone()
+        {
+            const int sampleRate = 22050;
+            const int sampleCount = sampleRate;
+            float[] samples = new float[sampleCount];
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float time = i / (float)sampleRate;
+                float envelope = 0.55f + 0.45f * Mathf.Sin(time * Mathf.PI * 2f * 1.5f);
+                samples[i] = Mathf.Sin(time * Mathf.PI * 2f * 145f) * 0.08f * envelope;
+            }
+            AudioClip clip = AudioClip.Create("Original_Noise_Complaint_Hum", sampleCount, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
         private static GameObject CreateDisabledVehicleScene(Vector3 position, string incidentId, bool collision)
         {
             GameObject scene = new GameObject((collision ? "Traffic Collision " : "Disabled Vehicle ") + incidentId);
