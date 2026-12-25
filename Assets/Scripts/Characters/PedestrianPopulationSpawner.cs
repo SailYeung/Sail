@@ -72,11 +72,16 @@ namespace MetroPolice.Characters
 
             NavMeshAgent agent = pedestrian.GetComponent<NavMeshAgent>();
             if (agent == null) agent = pedestrian.AddComponent<NavMeshAgent>();
+            agent.speed = 1.45f;
+            agent.angularSpeed = 420f;
+            agent.acceleration = 8f;
+            agent.stoppingDistance = 0.25f;
             agent.enabled = true;
             agent.Warp(position);
 
-            if (pedestrian.GetComponent<PedestrianWanderAI>() == null)
-                pedestrian.AddComponent<PedestrianWanderAI>();
+            var wander = pedestrian.GetComponent<PedestrianWanderAI>();
+            if (wander == null) wander = pedestrian.AddComponent<PedestrianWanderAI>();
+            wander.SetWanderCenter(pedestrian.transform);
             active.Add(pedestrian);
         }
 
