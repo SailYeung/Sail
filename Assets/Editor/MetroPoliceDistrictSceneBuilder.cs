@@ -84,7 +84,6 @@ namespace MetroPolice.EditorTools
                 if (scene.enabled) buildScenes.Add(scene.path);
 
             int errors = 0;
-            int warnings = 0;
             for (int x = 0; x < 3; x++)
             for (int z = 0; z < 3; z++)
             {
@@ -111,7 +110,7 @@ namespace MetroPolice.EditorTools
             }
 
             string summary = "[METRO POLICE] District validation finished. Errors: " +
-                errors + ", warnings: " + warnings + ". This checks asset/build registration only; inspect visual seams in Scene view.";
+                errors + ". This checks asset/build registration only; inspect visual seams in Scene view.";
             if (errors == 0) Debug.Log(summary);
             else Debug.LogError(summary);
         }
