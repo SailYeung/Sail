@@ -38,7 +38,7 @@ namespace MetroPolice.Traffic
 
                 while (path.Count < targetLength)
                 {
-                    List<int> options = roadGraph.GetNodeConnections(current);
+                    List<int> options = roadGraph.GetNodeConnections(current, previous);
                     options.RemoveAll(index => index == previous || path.Contains(index));
                     if (options.Count == 0) break;
                     int next = options[Random.Range(0, options.Count)];
