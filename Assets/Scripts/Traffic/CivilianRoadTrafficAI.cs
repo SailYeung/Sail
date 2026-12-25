@@ -70,7 +70,7 @@ namespace MetroPolice.Traffic
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
         public bool IsPulledOverForPolice => stoppedForPolice;
-        public bool IsRouteFinished => routeFinished && !stoppedForPolice && !beingRecovered;
+        public bool IsRouteFinished => routeFinished && !stoppedForPolice && !beingRecovered && !recoveryEligible;
         public bool IsBeingRecovered => beingRecovered;
         public bool CanBeRecovered => recoveryEligible || stoppedForPolice;
         public bool HasRefusedPoliceStop => refusedPoliceStop;
@@ -200,6 +200,8 @@ namespace MetroPolice.Traffic
             beingRecovered = false;
             routeFinished = true;
             stoppedForPolice = false;
+            recoveryEligible = false;
+            disabledForRecovery = false;
             if (body != null) body.isKinematic = true;
         }
 
