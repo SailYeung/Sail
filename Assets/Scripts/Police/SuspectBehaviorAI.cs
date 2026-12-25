@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace MetroPolice.Police
 {
@@ -14,11 +15,53 @@ namespace MetroPolice.Police
         [SerializeField] private SuspectState state = SuspectState.Calm;
         [SerializeField, Range(0f, 1f)] private float cooperativeResponse = 0.9f;
         [SerializeField, Range(0f, 1f)] private float fleeResponse = 0.05f;
+        [SerializeField] private Transform officerTransform;
+        [SerializeField, Min(5f)] private float fleeDistance = 24f;
+        [SerializeField, Min(0.2f)] private float fleeRepathInterval = 1f;
+
+        private NavMeshAgent agent;
+        private float nextFleeRepath;
+        private float originalAgentSpeed;
 
         public SuspectState State => state;
         public SuspectDisposition Disposition => disposition;
         public event Action<SuspectState> StateChanged;
         public event Action<string> Response;
+
+        private void Awake()
+        {
+            agent = GetComponent<NavMeshAgent>();
+            if (agent != null) originalAgentSpeed = agent.speed;
+        }
+
+        private void Update()
+        {
+            if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
+            if (state != SuspectState.Fleeing)
+            {
+                if (agent.speed != originalAgentSpeed) agent.speed = originalAgentSpeed;
+                return;
+            }
+            if (officerTransform == null || Time.time < nextFleeRepath) return;
+            nextFleeRepath = Time.time + fleeRepathInterval;
+            agent.speed = Mathf.Max(originalAgentSpeed, 5.5f);
+            Vector3 away = transform.position - officerTransform.position;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = transform.forward;
+            Vector3 candidate = transform.position + away.normalized * fleeDistance +
+                Random.insideUnitSphere * 7f;
+            if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, fleeDistance, NavMesh.AllAreas))
+            {
+                agent.isStopped = false;
+                agent.SetDestination(hit.position);
+            }
+        }
+
+        public void SetOfficerTransform(Transform officer)
+        {
+            officerTransform = officer;
+            if (state == SuspectState.Fleeing) nextFleeRepath = 0f;
+        }
 
         public void IssueCommand(SuspectCommand command)
         {
