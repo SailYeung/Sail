@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Python syntax
-        run: python3 -m py_compile Tools/Blender/generate_metro_blockout.py
+        run: python3 -m py_compile Tools/Blender/generate_metro_blockout.py Tools/Blender/validate_road_network.py Tools/Blender/validate_generated_assets.py
 
       - name: Install Blender
         run: |
