@@ -681,6 +681,7 @@ namespace MetroPolice.Traffic
                 int hitCount = Physics.OverlapBoxNonAlloc(clearanceCenter,
                     laneChangeClearanceHalfExtents, LaneChangeHits, body.rotation,
                     ~0, QueryTriggerInteraction.Ignore);
+                if (hitCount >= LaneChangeHits.Length) return false;
                 for (int i = 0; i < hitCount; i++)
                 {
                     Collider hit = LaneChangeHits[i];
