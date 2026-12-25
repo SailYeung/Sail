@@ -121,7 +121,6 @@ namespace MetroPolice.HUD
             station = marker.transform;
             station.gameObject.SetActive(false);
             CreateStationExterior(stationPosition);
-            station.gameObject.SetActive(false);
         }
 
         private void CreateStationExterior(Vector3 roadPosition)
@@ -154,7 +153,7 @@ namespace MetroPolice.HUD
                 Quaternion.LookRotation(-side, Vector3.up), ~0, QueryTriggerInteraction.Ignore))
             {
                 buildingBase = roadPosition - side * 17f;
-                if (Physics.CheckBox(buildingBase + Vector3.up * 2.6f, halfExtents,
+                if (Physics.CheckBox(buildingBase + Vector3.up * 3f, halfExtents,
                     Quaternion.LookRotation(side, Vector3.up), ~0, QueryTriggerInteraction.Ignore))
                     return;
                 side = -side;
