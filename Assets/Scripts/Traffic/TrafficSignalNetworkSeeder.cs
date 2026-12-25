@@ -167,10 +167,6 @@ namespace MetroPolice.Traffic
                     linePosition, approachRotation, left, RoadTurnDirection.Left);
             }
 
-            SetSignalArray(controller, "northSouthSignals", axisAThrough);
-            SetSignalArray(controller, "eastWestSignals", axisBThrough);
-            SetSignalArray(controller, "northSouthLeftSignals", axisALeft);
-            SetSignalArray(controller, "eastWestLeftSignals", axisBLeft);
             controller.ConfigureSignalGroups(axisAThrough.ToArray(), axisBThrough.ToArray(),
                 axisALeft.ToArray(), axisBLeft.ToArray(), axisA, axisB,
                 leftArrowDuration, throughGreenDuration);
