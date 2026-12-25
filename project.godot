@@ -14,6 +14,7 @@ PursuitManager="*res://Scripts/Police/PursuitManager.gd"
 BackupManager="*res://Scripts/Police/BackupManager.gd"
 TowManager="*res://Scripts/Police/TowManager.gd"
 MDTDatabase="*res://Scripts/Police/MDTDatabase.gd"
+TrafficStopSession="*res://Scripts/Traffic/TrafficStopSession.gd"
 
 [display]
 window/size/viewport_width=2400
