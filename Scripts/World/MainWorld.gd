@@ -11,6 +11,7 @@ const TRAFFIC_SCRIPT = preload("res://Scripts/Traffic/CivilianTrafficAI.gd")
 const TRUNK_SCRIPT = preload("res://Scripts/Police/PoliceTrunk.gd")
 const AIR_SUPPORT_SCRIPT = preload("res://Scripts/Police/PoliceAirSupport.gd")
 const MINIMAP_SCRIPT = preload("res://Scripts/UI/Minimap.gd")
+const STREAMER_SCRIPT = preload("res://Scripts/World/WorldChunkStreamer.gd")
 const SIGNAL_SCRIPT = preload("res://Scripts/Traffic/TrafficLightController.gd")
 var _callout_label: Label
 var _active_callout_label: Label
@@ -30,6 +31,7 @@ var _traffic_units: Array[CharacterBody3D] = []
 var _mdt_input: LineEdit
 var _mdt_result: Label
 var _signal_controller: Node3D
+var _city_streamer: Node3D
 
 func _ready() -> void:
 	_build_environment()
@@ -58,6 +60,14 @@ func _build_environment() -> void:
 	environment.ambient_light_energy = 0.65
 	world_env.environment = environment
 	add_child(world_env)
+	var district_path := "res://Assets/Generated/Districts/District_1_1.glb"
+	if ResourceLoader.exists(district_path):
+		_city_streamer = Node3D.new()
+		_city_streamer.name = "CityDistrictStreamer"
+		_city_streamer.set_script(STREAMER_SCRIPT)
+		add_child(_city_streamer)
+		_city_streamer.call("update_focus", Vector3.ZERO)
+		return
 	var city_path := "res://Assets/Generated/MetroCity_Blockout.glb"
 	if ResourceLoader.exists(city_path):
 		var city_scene: PackedScene = load(city_path)
@@ -132,7 +142,7 @@ func _build_player() -> void:
 	add_child(_player)
 	var camera := Camera3D.new()
 	camera.position = Vector3(0, 4.2, 7.5)
-	camera.rotation_degrees = Vector3(-18, 180, 0)
+	camera.rotation_degrees = Vector3(-18, 0, 0)
 	_player.add_child(camera)
 	camera.current = true
 
@@ -340,6 +350,8 @@ func _issue_citation() -> void:
 		_mdt_result.text = "OUTCOME: citation issued"
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(_city_streamer):
+		_city_streamer.call("update_focus", _player.global_position)
 	if PursuitManager.active:
 		PursuitManager.update_visual_contact(_player)
 		if not PursuitManager.active and is_instance_valid(_air_support):
@@ -401,6 +413,13 @@ func _build_hud() -> void:
 	_mdt_result.position = Vector2(24, 218)
 	_mdt_result.size = Vector2(600, 90)
 	layer.add_child(_mdt_result)
+	var sprint_button := Button.new()
+	sprint_button.text = "SPRINT"
+	sprint_button.position = Vector2(285, 870)
+	sprint_button.size = Vector2(170, 90)
+	sprint_button.button_down.connect(func(): Input.action_press("sprint"))
+	sprint_button.button_up.connect(func(): Input.action_release("sprint"))
+	layer.add_child(sprint_button)
 	var joystick := Control.new()
 	joystick.set_script(JOYSTICK_SCRIPT)
 	joystick.position = Vector2(55, 720)
