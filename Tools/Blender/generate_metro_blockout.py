@@ -617,6 +617,43 @@ def build_civilian_proxy(source_armature):
     return civilian,arm
 
 
+def duplicate_character_variant(source_mesh, source_armature, asset_name, palette):
+    """Duplicate a skinned civilian with an independent rig and outfit palette."""
+    arm = source_armature.copy()
+    arm.data = source_armature.data.copy()
+    arm.name = "MP_Officer_HumanoidRig"
+    arm.data.name = asset_name + "_HumanoidRig"
+    bpy.context.collection.objects.link(arm)
+    arm.matrix_world = source_armature.matrix_world.copy()
+
+    mesh = source_mesh.copy()
+    mesh.data = source_mesh.data.copy()
+    mesh.name = "MP_" + asset_name + "_SkinnedMesh"
+    bpy.context.collection.objects.link(mesh)
+    mesh.matrix_world = source_mesh.matrix_world.copy()
+    mesh.parent = arm
+    for modifier in mesh.modifiers:
+        if modifier.type == 'ARMATURE':
+            modifier.object = arm
+
+    for slot in mesh.material_slots:
+        source_name = slot.material.name if slot.material else ""
+        if source_name in palette:
+            variant = slot.material.copy()
+            variant.name = asset_name + " | " + source_name.split("|")[-1].strip()
+            color = palette[source_name]
+            variant.diffuse_color = (*color, 1.0)
+            shader = variant.node_tree.nodes.get("Principled BSDF") if variant.use_nodes else None
+            if shader:
+                shader.inputs["Base Color"].default_value = (*color, 1.0)
+                shader.inputs["Roughness"].default_value = 0.78
+            slot.material = variant
+
+    mesh["asset_status"] = "Rigged civilian outfit variant; shared Humanoid hierarchy; prototype art"
+    mesh["variant"] = asset_name
+    return mesh, arm
+
+
 def export_selected(path, objects):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects: o.select_set(True)
@@ -636,5 +673,30 @@ export_fbx(os.path.join(OUT,"Officer_Proxy.fbx"),[officer,officer.parent],includ
 civilian,civilian_armature=build_civilian_proxy(officer.parent)
 export_selected(os.path.join(OUT,"Civilian_Proxy.glb"),[civilian,civilian_armature])
 export_fbx(os.path.join(OUT,"Civilian_Proxy.fbx"),[civilian,civilian_armature],include_armature=True)
+
+# Outfit variants use independent skinned meshes/rigs and distinct PBR colors.
+variant_palettes = {
+    "Civilian_Alt_Proxy": {
+        "Civilian | muted blue shirt": (0.34,0.22,0.17),
+        "Civilian | charcoal trousers": (0.18,0.20,0.22),
+        "Civilian | shoes": (0.045,0.04,0.035),
+    },
+    "Driver_Proxy": {
+        "Civilian | muted blue shirt": (0.12,0.20,0.16),
+        "Civilian | charcoal trousers": (0.10,0.12,0.11),
+        "Civilian | shoes": (0.025,0.03,0.025),
+    },
+    "Suspect_Proxy": {
+        "Civilian | muted blue shirt": (0.30,0.075,0.055),
+        "Civilian | charcoal trousers": (0.075,0.10,0.19),
+        "Civilian | shoes": (0.025,0.025,0.03),
+    },
+}
+for variant_name, palette in variant_palettes.items():
+    variant_mesh, variant_arm = duplicate_character_variant(
+        civilian, civilian_armature, variant_name, palette)
+    export_selected(os.path.join(OUT, variant_name + ".glb"), [variant_mesh, variant_arm])
+    export_fbx(os.path.join(OUT, variant_name + ".fbx"), [variant_mesh, variant_arm], include_armature=True)
+
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"MetroCity_Blockout.blend"))
 print("METRO POLICE blockout generated in: "+OUT)
