@@ -17,6 +17,10 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(1f)] private float leftArrowDuration = 5f;
         [SerializeField, Min(1f)] private float throughGreenDuration = 18f;
         private Transform generatedRoot;
+        public int GeneratedIntersectionCount { get; private set; }
+        public int GeneratedSignalCount { get; private set; }
+        public int GeneratedStopLineCount { get; private set; }
+        public bool LastBuildValidationPassed { get; private set; }
         private static Material redMaterial;
         private static Material yellowMaterial;
         private static Material greenMaterial;
@@ -54,18 +58,45 @@ namespace MetroPolice.Traffic
             EnsureMaterials();
 
             int built = 0;
+            GeneratedIntersectionCount = 0;
+            GeneratedSignalCount = 0;
+            GeneratedStopLineCount = 0;
+            LastBuildValidationPassed = false;
             for (int node = 0; node < roadGraph.NodeCount; node++)
             {
                 if (!roadGraph.IsIntersectionNode(node)) continue;
                 if (BuildIntersection(node)) built++;
             }
+            TrafficIntersectionController[] controllers =
+                generatedRoot.GetComponentsInChildren<TrafficIntersectionController>(true);
+            TrafficSignalController[] signals =
+                generatedRoot.GetComponentsInChildren<TrafficSignalController>(true);
+            TrafficStopLine[] stopLines =
+                generatedRoot.GetComponentsInChildren<TrafficStopLine>(true);
+            GeneratedIntersectionCount = controllers.Length;
+            GeneratedSignalCount = signals.Length;
+            GeneratedStopLineCount = stopLines.Length;
+
+            bool valid = built > 0 && controllers.Length == built &&
+                signals.Length > 0 && stopLines.Length >= signals.Length;
+            for (int i = 0; i < signals.Length; i++)
+                valid &= signals[i] != null && signals[i].HasValidLampConfiguration;
+            for (int i = 0; i < controllers.Length; i++)
+                valid &= controllers[i] != null && controllers[i].HasValidSignalGroups &&
+                    !controllers[i].HasConflictingGreenMovements;
+            LastBuildValidationPassed = valid;
+
             CivilianRoadTrafficAI[] traffic = FindObjectsOfType<CivilianRoadTrafficAI>();
             for (int i = 0; i < traffic.Length; i++)
                 if (traffic[i] != null) traffic[i].RefreshStopLines();
 
-            Debug.Log("[METRO POLICE] Generated signal controls for " + built +
-                " road intersections and refreshed " + traffic.Length +
-                " traffic AI stop-line caches. Verify approach orientation and placement in Play Mode.", this);
+            string summary = "[METRO POLICE] Generated " + GeneratedIntersectionCount +
+                " signalized intersections, " + GeneratedSignalCount + " signal heads, and " +
+                GeneratedStopLineCount + " stop lines. Runtime structure validation: " +
+                (LastBuildValidationPassed ? "PASS" : "FAIL") + ". Refreshed " +
+                traffic.Length + " traffic AI stop-line caches.";
+            if (LastBuildValidationPassed) Debug.Log(summary, this);
+            else Debug.LogError(summary + " Inspect generated approach groups and lamp references.", this);
         }
 
         private bool BuildIntersection(int nodeIndex)
