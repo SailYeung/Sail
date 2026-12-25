@@ -37,6 +37,8 @@ namespace MetroPolice.Traffic
         private bool disabledForRecovery;
         private TrafficStopLine[] cachedStopLines;
         private static readonly List<CivilianRoadTrafficAI> ActiveVehicles = new List<CivilianRoadTrafficAI>(64);
+        private static readonly RaycastHit[] ObstacleHits = new RaycastHit[16];
+        private float nextObstacleRerouteTime;
         [Header("Road closure detours")]
         [SerializeField] private RoadNavigationGraph roadGraph;
         [SerializeField, Range(0f, 3f)] private float detourLaneOffset = 1.5f;
@@ -246,7 +248,13 @@ namespace MetroPolice.Traffic
             AdvanceWaypointIfReached();
             if (routeFinished) return;
 
-            bool mustStop = ShouldStopAtSignal() || IsBlockedByStaticObstacle();
+            bool blockedByObstacle = !detouringAroundClosure && IsBlockedByStaticObstacle();
+            if (blockedByObstacle && roadGraph != null && Time.time >= nextObstacleRerouteTime)
+            {
+                nextObstacleRerouteTime = Time.time + 1.25f;
+                if (TryRerouteAroundClosure()) return;
+            }
+            bool mustStop = ShouldStopAtSignal() || (!detouringAroundClosure && blockedByObstacle);
             // Finish the active detour before restoring the original route. A
             // barrier revision change must not strand the vehicle on detour points.
             bool blockedByClosure = !detouringAroundClosure && IsBlockedByRoadClosure();
