@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "Tools/Blender/generate_metro_blockout.py"
+      - "Tools/Blender/validate_road_network.py"
       - "Tools/Blender/validate_generated_assets.py"
       - ".github/workflows/generate-blender-blockout.yml"
 
