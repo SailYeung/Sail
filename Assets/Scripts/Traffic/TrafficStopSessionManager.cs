@@ -20,6 +20,9 @@ namespace MetroPolice.Traffic
         [SerializeField] private Text details;
         [SerializeField] private Text status;
         [SerializeField] private MobileActionButton actionButton;
+        [SerializeField] private MobileActionButton citationButton;
+        [SerializeField] private MobileActionButton investigationButton;
+        [SerializeField] private MobileActionButton noActionButton;
 
         private TrafficStopInteractionController activeController;
         private CivilianRoadTrafficAI activeVehicle;
@@ -47,8 +50,10 @@ namespace MetroPolice.Traffic
             }
 
             if (activeController == null) return;
-            if (actionButton != null && actionButton.WasPressedThisFrame)
-                AdvanceProcedure();
+            if (citationButton != null && citationButton.WasPressedThisFrame) SelectOutcome(StopOutcome.Citation, "Citation issued based on the recorded violation.");
+            if (investigationButton != null && investigationButton.WasPressedThisFrame) SelectOutcome(StopOutcome.FurtherInvestigation, "Further investigation required based on the record check.");
+            if (noActionButton != null && noActionButton.WasPressedThisFrame) SelectOutcome(StopOutcome.NoAction, "No further action was warranted.");
+            if (actionButton != null && actionButton.WasPressedThisFrame) AdvanceProcedure();
             RefreshPanel();
         }
 
@@ -118,14 +123,22 @@ namespace MetroPolice.Traffic
                     activeController.CheckDocuments();
                     break;
                 case StopStage.DocumentsChecked:
-                    activeController.SelectPlayerOutcome(StopOutcome.VerbalWarning,
-                        "No further enforcement action selected in this prototype stop.");
+                    SelectOutcome(StopOutcome.VerbalWarning,
+                        "Verbal warning issued based on the recorded stop.");
                     break;
                 case StopStage.OutcomeSelected:
                     activeController.SubmitReport("Traffic stop completed. Driver and vehicle records reviewed; verbal warning issued.");
                     if (activeProcedure.Stage == StopStage.Closed) ClearSession();
                     break;
             }
+        }
+
+        private void SelectOutcome(StopOutcome outcome, string explanation)
+        {
+            if (activeController == null || activeProcedure == null ||
+                activeProcedure.Stage != StopStage.DocumentsChecked) return;
+            activeController.SelectPlayerOutcome(outcome, explanation);
+            RefreshPanel();
         }
 
         private void RefreshPanel()
@@ -143,8 +156,13 @@ namespace MetroPolice.Traffic
             if (status != null) status.text = string.IsNullOrEmpty(feedbackMessage)
                 ? activeProcedure.Stage.ToString().ToUpperInvariant() : feedbackMessage.ToUpperInvariant();
 
+            bool choosingOutcome = activeProcedure.Stage == StopStage.DocumentsChecked;
+            if (citationButton != null) citationButton.gameObject.SetActive(choosingOutcome);
+            if (investigationButton != null) investigationButton.gameObject.SetActive(choosingOutcome);
+            if (noActionButton != null) noActionButton.gameObject.SetActive(choosingOutcome);
             if (actionButton != null)
             {
+                actionButton.gameObject.SetActive(!choosingOutcome);
                 Text buttonText = actionButton.GetComponentInChildren<Text>();
                 if (buttonText == null) return;
                 switch (activeProcedure.Stage)
@@ -153,7 +171,6 @@ namespace MetroPolice.Traffic
                     case StopStage.DispatchNotified: buttonText.text = "MAKE CONTACT"; break;
                     case StopStage.ContactMade: buttonText.text = "REQUEST DOCUMENTS"; break;
                     case StopStage.DocumentsRequested: buttonText.text = "CHECK DOCUMENTS"; break;
-                    case StopStage.DocumentsChecked: buttonText.text = "ISSUE WARNING"; break;
                     case StopStage.OutcomeSelected: buttonText.text = "FILE REPORT"; break;
                     default: buttonText.text = "COMPLETE"; break;
                 }
