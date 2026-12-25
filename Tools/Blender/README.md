@@ -75,3 +75,6 @@ The road graph validator is `Tools/Blender/validate_road_network.py`. It checks 
 
 ### One-way road metadata
 The generator now supports an optional fourth boolean in each road tuple. When true, graph edges are emitted only in the authored point order and road markings avoid the two-way double-yellow centreline. The first blockout includes one one-way civic access connector. The JSON also contains `turnRestrictions`, initially empty; authored restrictions use `{fromNode, viaNode, toNode}` triples.
+
+
+District chunk export excludes objects that only touch a sector boundary, preventing adjacent ground tiles from being duplicated solely because their bounds share an edge. Objects that genuinely cross a sector boundary are still exported whole into each intersected sector; inspect those road/building seams in Unity before enabling streaming in a larger world.
