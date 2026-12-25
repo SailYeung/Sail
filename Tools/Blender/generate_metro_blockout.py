@@ -565,7 +565,7 @@ def build_civilian_proxy(source_armature):
     civilian.name="MP_Civilian_Proportion_Proxy"
     arm_data=source_armature.data.copy()
     arm_data.name="MP_Civilian_HumanoidRig"
-    arm=bpy.data.objects.new("MP_Civilian_HumanoidRig",arm_data)
+    # Keep the armature object name identical so generated animation binding paths match.\n    arm=bpy.data.objects.new("MP_Officer_HumanoidRig",arm_data)
     bpy.context.collection.objects.link(arm)
     deform_bones=["Hips","Spine","Chest","Neck","Head",
         "UpperArm.L","LowerArm.L","Hand.L","UpperArm.R","LowerArm.R","Hand.R",
