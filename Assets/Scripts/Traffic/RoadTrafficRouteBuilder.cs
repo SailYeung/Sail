@@ -74,7 +74,28 @@ namespace MetroPolice.Traffic
                     laneCount = 1;
                     oneWay = false;
                 }
+                RoadTurnDirection turnDirection = RoadTurnDirection.Straight;
+                if (i > 0 && i < path.Count - 1 &&
+                    roadGraph.TryGetNodePosition(path[i - 1], out Vector3 turnPrevious) &&
+                    roadGraph.TryGetNodePosition(path[i + 1], out Vector3 turnNext))
+                {
+                    Vector3 incoming = position - turnPrevious;
+                    Vector3 outgoing = turnNext - position;
+                    incoming.y = 0f;
+                    outgoing.y = 0f;
+                    if (incoming.sqrMagnitude > 0.001f && outgoing.sqrMagnitude > 0.001f)
+                    {
+                        float signedTurn = Vector3.SignedAngle(incoming, outgoing, Vector3.up);
+                        if (signedTurn < -30f) turnDirection = RoadTurnDirection.Left;
+                        else if (signedTurn > 30f) turnDirection = RoadTurnDirection.Right;
+                    }
+                }
+
                 int laneIndex = Mathf.Clamp(preferredLaneIndex, 0, laneCount - 1);
+                if (laneCount > 1 && turnDirection == RoadTurnDirection.Left)
+                    laneIndex = oneWay ? laneCount - 1 : 0;
+                else if (laneCount > 1 && turnDirection == RoadTurnDirection.Right)
+                    laneIndex = oneWay ? 0 : laneCount - 1;
                 RoadLaneWaypointData laneData;
 
                 Vector3 tangent;
@@ -108,7 +129,7 @@ namespace MetroPolice.Traffic
 
                 laneData = point.AddComponent<RoadLaneWaypointData>();
                 laneData.Configure(roadWidth, laneCount, laneIndex, oneWay,
-                    isIntersection, isMerge);
+                    isIntersection, isMerge, turnDirection);
                 float offset = isIntersection ? 0f : laneData.GetLaneOffset(laneIndex);
                 point.transform.position = position + right * offset + Vector3.up * roadHeightOffset;
                 output.Add(point.transform);
