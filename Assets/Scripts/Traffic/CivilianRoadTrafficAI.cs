@@ -223,6 +223,7 @@ namespace MetroPolice.Traffic
                     nearestIndex = i;
                 }
             }
+            if (waypoints[nearestIndex] == null) return;
             Vector3 rejoinPosition = waypoints[nearestIndex].position;
             int rejoinHits = Physics.OverlapBoxNonAlloc(
                 rejoinPosition + Vector3.up * 0.8f, laneChangeClearanceHalfExtents,
