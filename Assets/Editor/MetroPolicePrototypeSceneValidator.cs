@@ -35,6 +35,7 @@ namespace MetroPolice.EditorTools
             var trafficStopHud = Object.FindFirstObjectByType<MetroPolice.Traffic.TrafficStopSessionManager>();
             var trafficSpawner = Object.FindFirstObjectByType<MetroPolice.Traffic.RoadTrafficSpawner>();
             var pursuitHud = Object.FindFirstObjectByType<MetroPolice.HUD.PursuitMobileHudController>();
+            var towHud = Object.FindFirstObjectByType<MetroPolice.Towing.TowServiceManager>();
             var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
             var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
@@ -49,6 +50,7 @@ namespace MetroPolice.EditorTools
             Check(trafficStopHud != null, "TrafficStopSessionManager exists", ref errors);
             Check(trafficSpawner != null, "RoadTrafficSpawner exists", ref errors);
             Check(pursuitHud != null, "PursuitMobileHudController exists", ref errors);
+            Check(towHud != null, "TowServiceManager exists", ref errors);
             Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
             Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
@@ -119,6 +121,15 @@ namespace MetroPolice.EditorTools
                 CheckReference(trafficStopHud, "details", ref errors);
                 CheckReference(trafficStopHud, "status", ref errors);
                 CheckReference(trafficStopHud, "actionButton", ref errors);
+            }
+            if (towHud != null)
+            {
+                CheckReference(towHud, "player", ref errors);
+                CheckReference(towHud, "panel", ref errors);
+                CheckReference(towHud, "heading", ref errors);
+                CheckReference(towHud, "details", ref errors);
+                CheckReference(towHud, "status", ref errors);
+                CheckReference(towHud, "requestButton", ref errors);
             }
             if (pursuitHud != null)
             {
