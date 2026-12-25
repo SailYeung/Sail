@@ -562,6 +562,8 @@ namespace MetroPolice.EditorTools
                 new Vector2(0.5f, 0.53f), new Vector2(570f, 26f), 15, TextAnchor.MiddleLeft);
             var details = CreateTextLabel(panel.transform, "PursuitDetails", "ELAPSED 0 SEC",
                 new Vector2(0.38f, 0.23f), new Vector2(390f, 28f), 14, TextAnchor.MiddleLeft);
+            var airStatus = CreateTextLabel(panel.transform, "PoliceAirStatus", "AIR UNIT NOT REQUESTED",
+                new Vector2(0.5f, 0.04f), new Vector2(570f, 20f), 11, TextAnchor.MiddleLeft);
             var airSupport = CreateVehicleButton("RequestPoliceAirSupportButton", panel.transform,
                 new Vector2(0.61f, 0.20f), new Vector2(190f, 44f), "REQUEST AIR");
             var terminate = CreateVehicleButton("TerminatePursuitButton", panel.transform,
@@ -570,7 +572,7 @@ namespace MetroPolice.EditorTools
             var airSerialized = new SerializedObject(airManager);
             airSerialized.FindProperty("requestButton").objectReferenceValue =
                 airSupport.GetComponent<MobileActionButton>();
-            airSerialized.FindProperty("statusText").objectReferenceValue = status;
+            airSerialized.FindProperty("statusText").objectReferenceValue = airStatus;
             airSerialized.ApplyModifiedPropertiesWithoutUndo();
             var hud = canvas.gameObject.AddComponent<MetroPolice.HUD.PursuitMobileHudController>();
             var serialized = new SerializedObject(hud);
