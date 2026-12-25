@@ -31,6 +31,11 @@ namespace MetroPolice.EditorTools
         [MenuItem("METRO POLICE/Characters/Build All Character Assets")]
         public static void BuildAll()
         {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            foreach (string modelPath in CharacterModels)
+            {
+                AssetDatabase.ImportAsset(modelPath, ImportAssetOptions.ForceSynchronousImport);
+            }
             foreach (string modelPath in CharacterModels)
             {
                 if (AssetDatabase.LoadAssetAtPath<GameObject>(modelPath) == null)
@@ -47,6 +52,7 @@ namespace MetroPolice.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             ValidateCharacters();
+            ValidateAnimationClips();
         }
 
         [MenuItem("METRO POLICE/Characters/Validate Character Assets")]
@@ -116,6 +122,85 @@ namespace MetroPolice.EditorTools
 
             if (passed)
                 Debug.Log("[METRO POLICE] Character asset validation passed: officer and civilian prefabs have Humanoid Avatars, required bone mappings, Animator Controllers and animation drivers. Review actual deformation and motion in Unity before gameplay approval.");
+        }
+
+        [MenuItem("METRO POLICE/Characters/Validate and Preview Animation Clips")]
+        public static void ValidateAnimationClips()
+        {
+            string[] clipNames =
+            {
+                "Officer_Idle", "Officer_Walk", "Officer_Run", "Officer_HandsUp",
+                "Officer_Kneel", "Officer_Detained", "Officer_Escorted",
+                "Officer_Fleeing", "Officer_Seated", "Officer_Turn"
+            };
+            int errors = 0;
+            foreach (string prefabPath in CharacterPrefabs)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab == null) { errors++; continue; }
+                GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+                try
+                {
+                    Animator animator = root.GetComponentInChildren<Animator>(true);
+                    if (animator == null || animator.avatar == null || !animator.avatar.isHuman)
+                    {
+                        Debug.LogError("[METRO POLICE] Cannot preview clips; Humanoid Animator is invalid: " + prefabPath);
+                        errors++;
+                        continue;
+                    }
+
+                    AnimationMode.StartAnimationMode();
+                    try
+                    {
+                        foreach (string clipName in clipNames)
+                        {
+                            string clipPath = "Assets/Generated/Animation/" + clipName + ".anim";
+                            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+                            if (clip == null)
+                            {
+                                Debug.LogError("[METRO POLICE] Missing animation clip: " + clipPath);
+                                errors++;
+                                continue;
+                            }
+
+                            var bindings = AnimationUtility.GetCurveBindings(clip);
+                            if (bindings.Length == 0)
+                            {
+                                Debug.LogError("[METRO POLICE] Animation has no transform curves: " + clipName);
+                                errors++;
+                                continue;
+                            }
+
+                            foreach (var binding in bindings)
+                            {
+                                Transform target = string.IsNullOrEmpty(binding.path)
+                                    ? root.transform : root.transform.Find(binding.path);
+                                if (target == null)
+                                {
+                                    Debug.LogError("[METRO POLICE] " + clipName +
+                                        " references missing rig path: " + binding.path);
+                                    errors++;
+                                }
+                            }
+
+                            AnimationMode.SampleAnimationClip(root, clip, Mathf.Min(clip.length * 0.5f, clip.length));
+                        }
+                    }
+                    finally
+                    {
+                        AnimationMode.StopAnimationMode();
+                    }
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            if (errors == 0)
+                Debug.Log("[METRO POLICE] Animation preview validation passed for all character prefabs and ten clips. This verifies rig bindings and Editor sampling; Play Mode locomotion/state-transition tests are still required.");
+            else
+                Debug.LogError("[METRO POLICE] Animation preview validation found " + errors + " issue(s).");
         }
     }
 }
