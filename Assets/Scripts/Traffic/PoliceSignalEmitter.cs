@@ -38,6 +38,9 @@ namespace MetroPolice.Traffic
             Collider[] nearby = Physics.OverlapSphere(
                 transform.position, signalRadius, trafficLayers,
                 QueryTriggerInteraction.Ignore);
+            CivilianRoadTrafficAI targetedRoadVehicle = null;
+            float nearestTargetDistance = float.PositiveInfinity;
+            Vector3 patrolForward = transform.forward;
 
             foreach (Collider hit in nearby)
             {
@@ -52,21 +55,37 @@ namespace MetroPolice.Traffic
                 // must not receive a NavMeshAgent-based traffic-stop command.
                 CivilianRoadTrafficAI roadVehicle =
                     hit.GetComponentInParent<CivilianRoadTrafficAI>();
-                if (roadVehicle != null)
+                if (roadVehicle == null) continue;
+
+                // All nearby traffic yields to an approaching emergency vehicle.
+                roadVehicle.ReceiveEmergencyPassageSignal(transform.position, patrolForward);
+
+                // A traffic-stop command targets the nearest vehicle actually
+                // ahead of the patrol, rather than ordering every nearby car to stop.
+                Vector3 toVehicle = roadVehicle.transform.position - transform.position;
+                float distance = toVehicle.magnitude;
+                if (distance <= 1f || distance > signalRadius ||
+                    Vector3.Dot(patrolForward, toVehicle / distance) < 0.65f ||
+                    distance >= nearestTargetDistance)
+                    continue;
+                nearestTargetDistance = distance;
+                targetedRoadVehicle = roadVehicle;
+            }
+
+            if (targetedRoadVehicle != null)
+            {
+                targetedRoadVehicle.ReceivePoliceSignal(lights, siren);
+                if (targetedRoadVehicle.HasRefusedPoliceStop &&
+                    escalatedRefusals.Add(targetedRoadVehicle.GetInstanceID()))
                 {
-                    roadVehicle.ReceivePoliceSignal(lights, siren);
-                    if (roadVehicle.HasRefusedPoliceStop &&
-                        escalatedRefusals.Add(roadVehicle.GetInstanceID()))
+                    if (pursuitManager == null)
                     {
+                        pursuitManager = GetComponent<PursuitManager>();
                         if (pursuitManager == null)
-                        {
-                            pursuitManager = GetComponent<PursuitManager>();
-                            if (pursuitManager == null)
-                                pursuitManager = gameObject.AddComponent<PursuitManager>();
-                            pursuitManager.SetPlayerVehicle(transform);
-                        }
-                        pursuitManager.StartPursuit(roadVehicle.transform);
+                            pursuitManager = gameObject.AddComponent<PursuitManager>();
+                        pursuitManager.SetPlayerVehicle(transform);
                     }
+                    pursuitManager.StartPursuit(targetedRoadVehicle.transform);
                 }
             }
         }
