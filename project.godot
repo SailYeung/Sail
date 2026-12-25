@@ -10,6 +10,10 @@ config/description="Single-player mobile open-world police simulation."
 [autoload]
 GameState="*res://Scripts/Core/GameState.gd"
 DispatchManager="*res://Scripts/Dispatch/DispatchManager.gd"
+PursuitManager="*res://Scripts/Police/PursuitManager.gd"
+BackupManager="*res://Scripts/Police/BackupManager.gd"
+TowManager="*res://Scripts/Police/TowManager.gd"
+MDTDatabase="*res://Scripts/Police/MDTDatabase.gd"
 
 [display]
 window/size/viewport_width=2400
@@ -28,6 +32,7 @@ sprint={"deadzone":0.2,"events":[{"type":"InputEventKey","physical_keycode":4194
 interact={"deadzone":0.2,"events":[{"type":"InputEventKey","physical_keycode":69}]}
 
 [rendering]
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.42, 0.58, 0.68, 1)
