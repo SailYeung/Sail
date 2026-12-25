@@ -14,14 +14,17 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch_index == -1:
 			_touch_index = event.index
-			_update_stick(event.position)
+			_update_stick(_to_local_touch(event.position))
 			accept_event()
 		elif not event.pressed and event.index == _touch_index:
 			_reset_stick()
 			accept_event()
 	elif event is InputEventScreenDrag and event.index == _touch_index:
-		_update_stick(event.position)
+		_update_stick(_to_local_touch(event.position))
 		accept_event()
+
+func _to_local_touch(screen_position: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * screen_position
 
 func _update_stick(local_position: Vector2) -> void:
 	var center := size * 0.5
