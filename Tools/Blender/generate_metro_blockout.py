@@ -297,23 +297,48 @@ def build_city():
             continue
         w=rng.uniform(18,38); d=rng.uniform(16,32)
         floors=rng.randint(1,8); h=floors*rng.uniform(3.0,3.5)
+        rotation=rng.uniform(-0.35,0.35)
         base=cube("Building mass %03d"%parcel_index,(x,y,h/2),(w,d,h),WALLS[parcel_index%len(WALLS)],0.35)
-        base.rotation_euler[2]=rng.uniform(-0.35,0.35)
+        base.rotation_euler[2]=rotation
         base["district_cell"]="irregular"
-        # Exterior-only architecture: no rooms, furniture, interior walls or walkable interiors.
-        # Facade glazing is placed on all four sides so the shell reads correctly from the street.
+        # Exterior-only facade glazing is batched into one mesh per building;
+        # no rooms, furniture, interior walls or walkable interiors are created.
+        window_verts=[]
+        window_faces=[]
+        floor_height=h/floors
+        def add_window_quad(points):
+            start=len(window_verts)
+            window_verts.extend(points)
+            window_faces.append((start,start+1,start+2,start+3))
         for floor in range(floors):
-            z=2.0+floor*3.3
+            z=(floor+0.55)*floor_height
+            window_height=min(1.35,floor_height*0.58)
             for wx in (-w*0.28,0,w*0.28):
                 window_width=max(1.2,w*0.12)
-                cube("Facade window | front",(x+wx,y-d/2-0.07,z),(window_width,0.12,1.35),GLASS)
-                cube("Facade window | rear",(x+wx,y+d/2+0.07,z),(window_width,0.12,1.35),GLASS)
+                x0,x1=wx-window_width*0.5,wx+window_width*0.5
+                z0,z1=z-window_height*0.5,z+window_height*0.5
+                for side_y in (-d*0.5-0.025,d*0.5+0.025):
+                    add_window_quad(((x0,side_y,z0),(x1,side_y,z0),
+                                     (x1,side_y,z1),(x0,side_y,z1)))
             for wy in (-d*0.28,0,d*0.28):
                 window_depth=max(1.2,d*0.12)
-                cube("Facade window | left",(x-w/2-0.07,y+wy,z),(0.12,window_depth,1.35),GLASS)
-                cube("Facade window | right",(x+w/2+0.07,y+wy,z),(0.12,window_depth,1.35),GLASS)
+                y0,y1=wy-window_depth*0.5,wy+window_depth*0.5
+                z0,z1=z-window_height*0.5,z+window_height*0.5
+                for side_x in (-w*0.5-0.025,w*0.5+0.025):
+                    add_window_quad(((side_x,y0,z0),(side_x,y1,z0),
+                                     (side_x,y1,z1),(side_x,y0,z1)))
+        if window_faces:
+            window_mesh=bpy.data.meshes.new("Facade glazing mesh %03d"%parcel_index)
+            window_mesh.from_pydata(window_verts,[],window_faces)
+            window_mesh.materials.append(GLASS)
+            window_mesh.update()
+            glazing=bpy.data.objects.new("Facade glazing %03d"%parcel_index,window_mesh)
+            bpy.context.collection.objects.link(glazing)
+            glazing.location=(x,y,0)
+            glazing.rotation_euler[2]=rotation
         # A simple roof cap gives the building a finished silhouette without an interior.
-        cube("Building roof cap",(x,y,h+0.12),(w+0.45,d+0.45,0.24),WALLS[parcel_index%len(WALLS)])
+        roof=cube("Building roof cap",(x,y,h+0.12),(w+0.45,d+0.45,0.24),WALLS[parcel_index%len(WALLS)])
+        roof.rotation_euler[2]=rotation
         parcel_index+=1
 
     # Sidewalk-like pedestrian strips and street furniture are sampled along
