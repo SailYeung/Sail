@@ -53,8 +53,36 @@ namespace MetroPolice.EditorTools
             var trunk = Object.FindFirstObjectByType<MetroPolice.Vehicles.PoliceVehicleTrunkController>();
             var trunkHud = Object.FindFirstObjectByType<MetroPolice.HUD.PoliceTrunkMobileHudController>();
             var navMeshSurface = Object.FindFirstObjectByType<Unity.AI.Navigation.NavMeshSurface>();
+            var worldStreamer = Object.FindFirstObjectByType<MetroPolice.World.WorldChunkStreamer>();
 
             Check(player != null, "ThirdPersonMobileController exists", ref errors);
+            Check(worldStreamer != null, "WorldChunkStreamer exists in prototype scene", ref errors);
+            if (worldStreamer != null)
+            {
+                var streamerSerialized = new SerializedObject(worldStreamer);
+                var chunkList = streamerSerialized.FindProperty("chunks");
+                Check(chunkList != null && chunkList.isArray && chunkList.arraySize == 9,
+                    "WorldChunkStreamer has all nine district chunks", ref errors);
+                CheckReference(worldStreamer, "player", ref errors);
+                if (chunkList != null && chunkList.isArray)
+                {
+                    var expected = new System.Collections.Generic.HashSet<string>();
+                    for (int x = 0; x < 3; x++)
+                    for (int z = 0; z < 3; z++)
+                        expected.Add("District_" + x + "_" + z);
+                    for (int i = 0; i < chunkList.arraySize; i++)
+                    {
+                        string sceneName = chunkList.GetArrayElementAtIndex(i)
+                            .FindPropertyRelative("sceneName").stringValue;
+                        if (!expected.Remove(sceneName))
+                        {
+                            errors++;
+                            Debug.LogError("[METRO POLICE] WorldChunkStreamer has an unknown or duplicate district: " + sceneName);
+                        }
+                    }
+                    Check(expected.Count == 0, "WorldChunkStreamer district names cover the 3x3 grid", ref errors);
+                }
+            }
             Check(camera != null, "ThirdPersonCameraRig exists", ref errors);
             Check(graph != null, "RoadNavigationGraph exists", ref errors);
             Check(minimap != null, "MobileMinimapController exists", ref errors);
