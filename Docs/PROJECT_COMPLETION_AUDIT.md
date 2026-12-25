@@ -15,7 +15,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | MDT | Fictional plate/license/name lookup | Populate game records and build MDT screen |
 | Suspects | Command/state machine, detention, escort and transport state | Animator clips, NavMesh, vehicle seat and station scene setup |
 | Dispatch | Random callout generation, touch accept/decline/on-scene/resolve HUD, road-graph spawn anchors, accepted-callout route and minimap integration | Physical incident prefabs, scenario-specific interactions and gameplay validation |
-| Pursuit | Refused civilian road stops trigger the patrol vehicle pursuit tracker; non-compliant drivers accelerate above cruise speed and no longer yield; a mobile HUD shows elapsed time, risk and target distance, with a terminate control | Full flee steering/route evasion, visual contact/lost-target logic, safe intervention and scene testing |
+| Pursuit | Refused civilian road stops trigger the patrol vehicle pursuit tracker; non-compliant drivers accelerate above cruise speed and no longer yield; a mobile HUD shows elapsed time, risk and target distance, with a terminate control | Full flee steering/route evasion, visual contact/lost-target logic, safe intervention and scene testing |\n| Tow / recovery | Tow dispatch HUD detects eligible police-stopped or explicitly disabled civilian vehicles; a flatbed proxy arrives, loads the target, departs and removes the recovered vehicle from the active traffic pool | Road-graph route planning for tow truck, winch/tilt-bed animation, persistent impound lot, ownership/fees, callout integration and physics/obstacle testing |
 | Backup | Up to three NavMesh backup units, follow/hold/return orders, spawn/NavMesh guards | Police NPC prefab, NavMesh and command UI |
 | Traffic AI | Road graph routes that respect directed links and authored turn restrictions, waypoint driving, signal compliance, following distance, closure detours with route recovery, bounded spawning and recycling of completed routes | Lane-aware lane changes, safe merges, pedestrian/obstacle avoidance, production vehicle assets and collision testing |
 | Roadblocks | Two-cone placement, solid closure volume, minimap markers and route detours | Prefab/collider layers, placement UI, road graph validation and gameplay testing |
@@ -23,7 +23,7 @@ This audit distinguishes committed source code from assets and runtime work that
 | World streaming | Additive district scene streamer; Editor builder now converts the nine imported district prefabs into additive Unity scenes and appends them to Build Settings | Run the district scene builder in Unity, inspect duplicated boundary geometry/seams, configure the streamer and profile memory/loading |
 | Animation bridge | Shared Mecanim parameter driver plus editor-generated placeholder idle/walk/run/hands-up/kneel/detained/escorted clips and Speed blend tree | Validate proxy deformation, replace placeholder clips with production animation and test transitions in Unity |
 | Pedestrians | Shared-rig civilian proxy, bounded pooled population spawner, NavMesh wandering and flee response to nearby emergency patrol vehicles | Bake NavMesh per district, validate prefab agent/Animator setup, tune density and test performance |
-| Mobile HUD | Joystick/look/action components, minimap, route/closure overlays, vehicle enter/exit visibility switching, dispatch panel, traffic-stop workflow and pursuit telemetry/termination panel | Run the Editor scene builder and verify touch targets, scaling and screen layouts on OnePlus 13 |
+| Mobile HUD | Joystick/look/action components, minimap, route/closure overlays, vehicle enter/exit visibility switching, dispatch panel, traffic-stop workflow, pursuit telemetry/termination panel and roadside tow request panel | Run the Editor scene builder and verify touch targets, scaling and screen layouts on OnePlus 13 |
 | Prototype scene | Editor menu builder can place imported city/officer prefabs and wires movement joystick, camera-look area, sprint button and upper-right live minimap | Run importer, animation builder and scene builder in Unity; resolve import/editor errors and verify vehicle/camera/animation interactions |
 
 ## Map and character production
@@ -115,3 +115,13 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 
 - Added a compact pursuit HUD to the prototype scene: active/terminated state, risk level, elapsed pursuit time, target distance and a player termination action. Pursuit target speed is estimated from transform displacement as well as Rigidbody velocity so kinematic civilian traffic can contribute to risk assessment.
 - Fixed the bounded traffic pool lifecycle: civilian sedans that finish their generated route are now removed and replenished, while vehicles pulled over for a traffic stop remain parked and reserved until their report is filed. Random traffic route generation now filters authored turn restrictions as well as respecting directed road links.
+
+
+## 2026-12-25 — Roadside towing and recovery
+
+- Added `TowServiceManager` and a roadside recovery panel to the generated prototype HUD.
+- Tow eligibility is limited to vehicles that have pulled over for a police stop or have explicitly been marked disabled through `MarkDisabledForRecovery()`; vehicles waiting at traffic signals are not tow targets.
+- A tow request creates a procedural flatbed truck proxy, dispatches it to the target, positions it, loads the civilian vehicle onto the deck, and drives away before the recovered vehicle is removed from the traffic pool.
+- The target vehicle is reserved while loaded so the traffic spawner cannot delete it before the flatbed finishes its departure. A cancelled dispatch restores its traffic Rigidbody state.
+- This is a first-pass gameplay prototype, not a production LSPDFR-equivalent tow implementation. The tow truck uses direct transform movement rather than road-graph navigation, and has no winch/bed tilt, animated operator, collision-aware maneuvering, persistent impound storage or evidence/fee flow.
+- Validation status: source committed only. Unity compilation, generated scene construction, runtime tow sequence, touch layout, vehicle attachment physics and Android build remain unverified.
