@@ -180,9 +180,9 @@ contracts = {
         "Officer_Proxy" in model_importer and "Civilian_Proxy" in model_importer,
     "prototype scene builds character assets before creating player":
         "MetroPoliceCharacterAssetPipeline.BuildAll();" in character_scene_builder,
-    "scene validator checks officer and civilian character prefabs":
-        "ValidateCharacterPrefab(\"Assets/Generated/Prefabs/Officer_Proxy.prefab\"" in character_scene_validator and
-        "ValidateCharacterPrefab(\"Assets/Generated/Prefabs/Civilian_Proxy.prefab\"" in character_scene_validator and
+    "scene validator checks all five humanoid character prefabs":
+        all(("ValidateCharacterPrefab(\"Assets/Generated/Prefabs/" + name + ".prefab\"") in character_scene_validator
+            for name in ("Officer_Proxy", "Civilian_Proxy", "Civilian_Alt_Proxy", "Driver_Proxy", "Suspect_Proxy")) and
         "ValidateHumanoidAnimator" in character_scene_validator,
     "Blender generator exports civilian, driver and suspect skinned variants":
         all(name in read("Tools/Blender/generate_metro_blockout.py") for name in (
@@ -199,6 +199,14 @@ contracts = {
     "prototype scene bakes navigation before spawning dynamic actors":
         character_scene_builder.index("MetroPoliceNavigationMeshBuilder.BuildForScene(scene)") <
         character_scene_builder.index("var player = CreatePlayer(importedCity)"),
+    "first playable build pipeline requires city, road graph and five character models":
+        all(name in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") for name in (
+            "MetroCity_Blockout.fbx", "RoadNetwork.json", "Officer_Proxy.fbx",
+            "Civilian_Alt_Proxy.fbx", "Driver_Proxy.fbx", "Suspect_Proxy.fbx")),
+    "first playable build pipeline creates districts, scene and validates them":
+        "MetroPoliceDistrictSceneBuilder.BuildDistrictScenes();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "MetroPolicePrototypeSceneBuilder.BuildScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "MetroPolicePrototypeSceneValidator.ValidateActiveScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs"),
     "NavMesh builder uses static collider geometry and validates triangles":
         "NavMeshCollectGeometry.PhysicsColliders" in navigation_builder and
         "surface.BuildNavMesh();" in navigation_builder and
