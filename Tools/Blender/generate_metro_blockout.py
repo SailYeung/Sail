@@ -387,8 +387,62 @@ def export_fbx(path, objects, include_armature=False):
         mesh_smooth_type='FACE', use_mesh_modifiers=True,
         path_mode='COPY', embed_textures=True)
 
+def create_merged_static_export_object(objects, name):
+    """Copy static world geometry into one world-space mesh for fast chunk export."""
+    collection = bpy.data.collections.new(name + "_ExportTemp")
+    bpy.context.scene.collection.children.link(collection)
+    copies = []
+    for original in objects:
+        if original.type not in {'MESH', 'CURVE'} or original.hide_render:
+            continue
+        duplicate = original.copy()
+        if original.data is not None:
+            duplicate.data = original.data.copy()
+        collection.objects.link(duplicate)
+        duplicate.matrix_world = original.matrix_world.copy()
+        bpy.ops.object.select_all(action='DESELECT')
+        duplicate.select_set(True)
+        bpy.context.view_layer.objects.active = duplicate
+        if duplicate.type == 'CURVE':
+            bpy.ops.object.convert(target='MESH')
+            duplicate = bpy.context.view_layer.objects.active
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        copies.append(duplicate)
+
+    if not copies:
+        bpy.data.collections.remove(collection)
+        return None, None
+
+    bpy.ops.object.select_all(action='DESELECT')
+    for duplicate in copies:
+        duplicate.select_set(True)
+    bpy.context.view_layer.objects.active = copies[0]
+    bpy.ops.object.join()
+    merged = bpy.context.view_layer.objects.active
+    merged.name = name
+    return merged, collection
+
+
+def export_merged_static(path, objects, name, file_format):
+    merged, collection = create_merged_static_export_object(objects, name)
+    if merged is None:
+        raise RuntimeError("No static geometry to export for " + name)
+    bpy.ops.object.select_all(action='DESELECT')
+    merged.select_set(True)
+    bpy.context.view_layer.objects.active = merged
+    if file_format == 'GLB':
+        bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True)
+    elif file_format == 'FBX':
+        export_fbx(path, [merged])
+    else:
+        raise ValueError("Unsupported merged export format: " + file_format)
+    bpy.data.objects.remove(merged, do_unlink=True)
+    bpy.data.collections.remove(collection)
+
+
 def export_district_chunks():
-    # First-pass export. Long roads can be duplicated across adjacent chunks.
+    # Merge each sector's static geometry once; this keeps the nine FBX/GLB
+    # exports compact while preserving world-space alignment and materials.
     chunk_dir = os.path.join(OUT, 'Districts')
     os.makedirs(chunk_dir, exist_ok=True)
     scene_objects = list(bpy.context.scene.objects)
@@ -398,16 +452,12 @@ def export_district_chunks():
             cy = (iy - 1) * 260
             bounds = (cx - 160, cx + 160, cy - 130, cy + 130)
             selected = [o for o in scene_objects if object_intersects_district(o, *bounds)]
-            bpy.ops.object.select_all(action='DESELECT')
-            for obj in selected:
-                obj.select_set(True)
-            if selected:
-                bpy.context.view_layer.objects.active = selected[0]
-                path = os.path.join(chunk_dir, 'District_%d_%d.glb' % (ix, iy))
-                bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True)
-                fbx_path = os.path.join(chunk_dir, 'District_%d_%d.fbx' % (ix, iy))
-                export_fbx(fbx_path, selected)
-                print('Exported district %d_%d (%d objects)' % (ix, iy, len(selected)))
+            name = 'District_%d_%d' % (ix, iy)
+            glb_path = os.path.join(chunk_dir, name + '.glb')
+            fbx_path = os.path.join(chunk_dir, name + '.fbx')
+            export_merged_static(glb_path, selected, name, 'GLB')
+            export_merged_static(fbx_path, selected, name, 'FBX')
+            print('Exported %s (%d source objects)' % (name, len(selected)))
 
 def ellipsoid(name, loc, scale, material):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=loc)
@@ -715,8 +765,10 @@ def export_selected(path, objects):
 clear_scene()
 build_city()
 city_objects=list(bpy.context.scene.objects)
-export_selected(os.path.join(OUT,"MetroCity_Blockout.glb"),city_objects)
-export_fbx(os.path.join(OUT,"MetroCity_Blockout.fbx"),city_objects)
+export_merged_static(os.path.join(OUT,"MetroCity_Blockout.glb"),
+    city_objects, "MetroCity_Blockout", "GLB")
+export_merged_static(os.path.join(OUT,"MetroCity_Blockout.fbx"),
+    city_objects, "MetroCity_Blockout", "FBX")
 export_district_chunks()
 # Keep city in blend, create and export separate officer proxy.
 officer=build_officer_proxy()
