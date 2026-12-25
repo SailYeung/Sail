@@ -13,6 +13,8 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(1)] private int maximumActiveVehicles = 20;
         [SerializeField, Min(0.5f)] private float spawnInterval = 4f;
         [SerializeField, Min(1f)] private float minimumSpawnSeparation = 24f;
+        [SerializeField, Min(2f)] private float minimumCruiseSpeed = 8.5f;
+        [SerializeField, Min(2f)] private float maximumCruiseSpeed = 13f;
         [SerializeField] private bool spawnContinuously = true;
 
         private sealed class SpawnedVehicle
@@ -85,6 +87,8 @@ namespace MetroPolice.Traffic
             CivilianDriverProfile profile = vehicle.GetComponent<CivilianDriverProfile>();
             if (profile != null) profile.GenerateRandomRecord();
             vehicle.SetRoadGraph(roadGraph);
+            vehicle.SetCruiseSpeed(Random.Range(Mathf.Min(minimumCruiseSpeed, maximumCruiseSpeed),
+                Mathf.Max(minimumCruiseSpeed, maximumCruiseSpeed)));
             vehicle.SetRoute(routePoints, false);
             active.Add(new SpawnedVehicle { vehicle = vehicle, routeRoot = routeObject.transform });
             return true;
