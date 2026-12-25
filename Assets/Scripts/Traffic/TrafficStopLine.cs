@@ -7,10 +7,17 @@ namespace MetroPolice.Traffic
     {
         [SerializeField] private TrafficSignalController signal;
         [SerializeField, Min(1f)] private float detectionRadius = 18f;
+        [Header("Optional lane-specific control")]
+        [SerializeField] private bool restrictToTurn;
+        [SerializeField] private RoadTurnDirection controlledTurn = RoadTurnDirection.Straight;
 
         public TrafficSignalController Signal => signal;
         public float DetectionRadius => detectionRadius;
         public Vector3 ApproachDirection => transform.forward;
+        public bool MatchesTurn(RoadTurnDirection turn)
+        {
+            return !restrictToTurn || controlledTurn == turn;
+        }
 
         private void OnDrawGizmosSelected()
         {
