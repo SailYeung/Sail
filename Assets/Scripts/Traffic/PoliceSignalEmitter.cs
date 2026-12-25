@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 using MetroPolice.Vehicles;
+using MetroPolice.Pursuit;
 
 namespace MetroPolice.Traffic
 {
@@ -16,6 +18,8 @@ namespace MetroPolice.Traffic
 
         private PoliceVehicleController policeVehicle;
         private float nextScanTime;
+        private PursuitManager pursuitManager;
+        private readonly HashSet<int> escalatedRefusals = new HashSet<int>();
 
         private void Awake()
         {
@@ -49,7 +53,21 @@ namespace MetroPolice.Traffic
                 CivilianRoadTrafficAI roadVehicle =
                     hit.GetComponentInParent<CivilianRoadTrafficAI>();
                 if (roadVehicle != null)
+                {
                     roadVehicle.ReceivePoliceSignal(lights, siren);
+                    if (roadVehicle.HasRefusedPoliceStop &&
+                        escalatedRefusals.Add(roadVehicle.GetInstanceID()))
+                    {
+                        if (pursuitManager == null)
+                        {
+                            pursuitManager = GetComponent<PursuitManager>();
+                            if (pursuitManager == null)
+                                pursuitManager = gameObject.AddComponent<PursuitManager>();
+                            pursuitManager.SetPlayerVehicle(transform);
+                        }
+                        pursuitManager.StartPursuit(roadVehicle.transform);
+                    }
+                }
             }
         }
 
