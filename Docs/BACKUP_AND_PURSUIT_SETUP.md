@@ -23,7 +23,7 @@ The graybox scene builder creates a basic backup-officer proxy, four candidate s
 - `PursuitMobileHudController.cs` displays visual-contact state, last-known distance, and time since contact was lost.
 - `MobileMinimapController.cs` adds a red last-known-position marker while visual contact is lost. The marker is clamped to the minimap edge and points toward the off-screen position.
 - Visual-contact speed estimation uses Rigidbody linear velocity when available and a smoothed positional fallback. A saturated raycast hit buffer is treated as blocked to avoid false-positive visibility.
-- Refusing a traffic stop in `CivilianRoadTrafficAI.cs` attempts to select a reachable road-graph destination at least 100 metres away and builds an escape route using closure-aware graph routing. If no valid route can be found, the vehicle keeps its existing authored lane route; it does not receive a straight-line escape path.
+- Refusing a traffic stop in `CivilianRoadTrafficAI.cs` attempts to select a reachable road-graph destination at least 100 metres away and builds an escape route using closure-aware graph routing. When one escape leg ends, it attempts to select another connected road segment so the suspect does not immediately despawn. If no valid route can be found, the vehicle finishes its current route; it does not receive a straight-line escape path.
 - Connect a vehicle AI's refusal-to-yield event to `StartPursuit(suspectVehicle)`.
 - Connect the player's confirmed stop interaction to `ConfirmTargetStopped()`.
 - The player or scenario logic explicitly calls `TerminatePursuit(reason)` or `ClearPursuit()`.
