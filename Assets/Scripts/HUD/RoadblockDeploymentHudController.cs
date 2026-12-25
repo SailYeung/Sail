@@ -12,12 +12,13 @@ namespace MetroPolice.HUD
         [SerializeField] private Transform player;
         [SerializeField, Min(3f)] private float vehicleAccessDistance = 8f;
         private GameObject deployed;
+        private GameObject panel;
         private Button button;
         private Text label;
 
         private void Start()
         {
-            var panel = new GameObject("RoadblockControl", typeof(RectTransform), typeof(Image));
+            panel = new GameObject("RoadblockControl", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(transform, false);
             var rect = panel.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.84f, 0.42f);
