@@ -157,6 +157,7 @@ namespace MetroPolice.Dispatch
                     point.transform.position = route[i];
                     points.Add(point.transform);
                 }
+                traffic.SetRoadGraph(graph);
                 traffic.SetRoute(points, false);
             }
             else
@@ -192,6 +193,16 @@ namespace MetroPolice.Dispatch
             resident.transform.localScale = new Vector3(0.45f, 0.95f, 0.45f);
             resident.AddComponent<MetroPolice.Police.SuspectBehaviorAI>()
                 .ConfigureDisposition(MetroPolice.Police.SuspectDisposition.Cooperative, 0.95f, 0.01f);
+            AudioSource noise = speaker.AddComponent<AudioSource>();
+            noise.clip = CreateNoiseComplaintTone();
+            noise.loop = true;
+            noise.playOnAwake = true;
+            noise.spatialBlend = 1f;
+            noise.volume = 0.3f;
+            noise.minDistance = 3f;
+            noise.maxDistance = 24f;
+            noise.rolloffMode = AudioRolloffMode.Linear;
+            noise.Play();
             return scene;
         }
 
