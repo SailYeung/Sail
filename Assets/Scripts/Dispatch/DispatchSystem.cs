@@ -157,7 +157,7 @@ namespace MetroPolice.Dispatch
                     point.transform.position = route[i];
                     points.Add(point.transform);
                 }
-                traffic.SetRoute(points, true);
+                traffic.SetRoute(points, false);
             }
             else
             {
