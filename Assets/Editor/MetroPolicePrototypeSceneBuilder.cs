@@ -611,19 +611,19 @@ namespace MetroPolice.EditorTools
             var status = CreateTextLabel(panel.transform, "SuspectStatus", "NO SUBJECT IN RANGE",
                 new Vector2(0.5f, 0.67f), new Vector2(480f, 24f), 12, TextAnchor.MiddleLeft);
             var hands = CreateVehicleButton("SuspectShowHandsButton", panel.transform,
-                new Vector2(0.25f, 0.43f), new Vector2(205f, 42f), "SHOW HANDS");
+                new Vector2(0.18f, 0.48f), new Vector2(145f, 40f), "SHOW HANDS");
             var turn = CreateVehicleButton("SuspectTurnAroundButton", panel.transform,
-                new Vector2(0.75f, 0.43f), new Vector2(205f, 42f), "TURN AROUND");
+                new Vector2(0.50f, 0.48f), new Vector2(145f, 40f), "TURN");
             var kneel = CreateVehicleButton("SuspectKneelButton", panel.transform,
-                new Vector2(0.25f, 0.23f), new Vector2(205f, 42f), "KNEEL");
+                new Vector2(0.82f, 0.48f), new Vector2(145f, 40f), "KNEEL");
             var detain = CreateVehicleButton("SuspectDetainButton", panel.transform,
-                new Vector2(0.75f, 0.23f), new Vector2(205f, 42f), "DETAIN");
+                new Vector2(0.18f, 0.25f), new Vector2(145f, 40f), "DETAIN");
             var follow = CreateVehicleButton("SuspectFollowButton", panel.transform,
-                new Vector2(0.25f, 0.04f), new Vector2(205f, 42f), "FOLLOW");
+                new Vector2(0.50f, 0.25f), new Vector2(145f, 40f), "FOLLOW");
             var stay = CreateVehicleButton("SuspectStayButton", panel.transform,
-                new Vector2(0.75f, 0.04f), new Vector2(205f, 42f), "STAY");
+                new Vector2(0.82f, 0.25f), new Vector2(145f, 40f), "STAY");
             var release = CreateVehicleButton("SuspectReleaseButton", panel.transform,
-                new Vector2(0.5f, -0.15f), new Vector2(205f, 42f), "RELEASE");
+                new Vector2(0.50f, 0.06f), new Vector2(180f, 36f), "RELEASE");
             var hud = canvas.gameObject.AddComponent<MetroPolice.HUD.SuspectInteractionHudController>();
             var serialized = new SerializedObject(hud);
             serialized.FindProperty("player").objectReferenceValue = player;
