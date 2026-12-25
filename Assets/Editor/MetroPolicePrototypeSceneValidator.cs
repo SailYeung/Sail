@@ -32,6 +32,8 @@ namespace MetroPolice.EditorTools
             var vehicle = Object.FindFirstObjectByType<VehicleInteractionManager>();
             var dispatch = Object.FindFirstObjectByType<DispatchSystem>();
             var dispatchHud = Object.FindFirstObjectByType<DispatchMobileHudController>();
+            var trafficStopHud = Object.FindFirstObjectByType<MetroPolice.Traffic.TrafficStopSessionManager>();
+            var trafficSpawner = Object.FindFirstObjectByType<MetroPolice.Traffic.RoadTrafficSpawner>();
             var dispatchNavigation = Object.FindFirstObjectByType<DispatchNavigationBridge>();
             var spawnSeeder = Object.FindFirstObjectByType<MetroPolice.World.DispatchSpawnPointSeeder>();
             var vehicleInput = Object.FindFirstObjectByType<MetroPolice.Vehicles.VehicleMobileInputBridge>();
@@ -43,6 +45,8 @@ namespace MetroPolice.EditorTools
             Check(vehicle != null, "VehicleInteractionManager exists", ref errors);
             Check(dispatch != null, "DispatchSystem exists", ref errors);
             Check(dispatchHud != null, "DispatchMobileHudController exists", ref errors);
+            Check(trafficStopHud != null, "TrafficStopSessionManager exists", ref errors);
+            Check(trafficSpawner != null, "RoadTrafficSpawner exists", ref errors);
             Check(dispatchNavigation != null, "DispatchNavigationBridge exists", ref errors);
             Check(spawnSeeder != null, "DispatchSpawnPointSeeder exists", ref errors);
             Check(vehicleInput != null, "VehicleMobileInputBridge exists", ref errors);
@@ -105,6 +109,22 @@ namespace MetroPolice.EditorTools
                 CheckReference(vehicleInput, "cameraModeButton", ref errors);
                 CheckReference(vehicleInput, "cameraRig", ref errors);
             }
+            if (trafficStopHud != null)
+            {
+                CheckReference(trafficStopHud, "player", ref errors);
+                CheckReference(trafficStopHud, "panel", ref errors);
+                CheckReference(trafficStopHud, "heading", ref errors);
+                CheckReference(trafficStopHud, "details", ref errors);
+                CheckReference(trafficStopHud, "status", ref errors);
+                CheckReference(trafficStopHud, "actionButton", ref errors);
+            }
+            if (trafficSpawner != null)
+            {
+                CheckReference(trafficSpawner, "routeBuilder", ref errors);
+                CheckReference(trafficSpawner, "vehiclePrefab", ref errors);
+                CheckReference(trafficSpawner, "roadGraph", ref errors);
+            }
+
             if (dispatchHud != null)
             {
                 CheckReference(dispatchHud, "dispatch", ref errors);
