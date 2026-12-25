@@ -6,6 +6,7 @@ namespace MetroPolice.Traffic
     public enum TrafficSignalPhase
     {
         Green,
+        LeftArrowGreen,
         Yellow,
         AllRed
     }
@@ -26,7 +27,16 @@ namespace MetroPolice.Traffic
         [SerializeField] private bool externallyControlled = false;
 
         public TrafficSignalPhase Phase { get; private set; }
-        public bool MayProceed => Phase == TrafficSignalPhase.Green;
+        public bool MayProceed => Phase == TrafficSignalPhase.Green ||
+            Phase == TrafficSignalPhase.LeftArrowGreen;
+        public bool MayProceedForTurn(RoadTurnDirection turn)
+        {
+            if (Phase == TrafficSignalPhase.AllRed || Phase == TrafficSignalPhase.Yellow)
+                return false;
+            if (Phase == TrafficSignalPhase.LeftArrowGreen)
+                return turn == RoadTurnDirection.Left;
+            return turn != RoadTurnDirection.UTurn;
+        }
         public event Action<TrafficSignalPhase> PhaseChanged;
 
         private float phaseTimer;
@@ -68,7 +78,8 @@ namespace MetroPolice.Traffic
             phaseTimer = 0f;
             SetLamp(redLamp, phase == TrafficSignalPhase.AllRed);
             SetLamp(yellowLamp, phase == TrafficSignalPhase.Yellow);
-            SetLamp(greenLamp, phase == TrafficSignalPhase.Green);
+            SetLamp(greenLamp, phase == TrafficSignalPhase.Green ||
+                phase == TrafficSignalPhase.LeftArrowGreen);
             PhaseChanged?.Invoke(phase);
         }
 
