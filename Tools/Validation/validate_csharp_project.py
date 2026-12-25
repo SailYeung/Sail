@@ -234,6 +234,10 @@ contracts = {
         "civilianVariants" in pedestrian_spawner and "SelectCivilianPrefab()" in pedestrian_spawner,
     "suspect callouts instantiate the rigged suspect prefab":
         "suspectVisualPrefab" in dispatch_system and "Suspect Humanoid Visual" in dispatch_system,
+    "district streamer delays unload and rechecks player position":
+        "unloadGracePeriod" in read("Assets/Scripts/World/WorldChunkStreamer.cs") and
+        "WaitForSecondsRealtime(unloadGracePeriod)" in read("Assets/Scripts/World/WorldChunkStreamer.cs") and
+        "if (IsChunkWanted(sceneName))" in read("Assets/Scripts/World/WorldChunkStreamer.cs"),
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
