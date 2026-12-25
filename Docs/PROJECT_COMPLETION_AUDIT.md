@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-25
 
+Scope rule: continue only LSPDFR-equivalent police gameplay. Non-core medical-response prototypes are frozen: they are not added to the prototype scene or random callout rotation.
+
 This audit distinguishes committed source code from assets and runtime work that has not been executed or validated. A script existing in GitHub does not mean the corresponding Unity feature is playable.
 
 ## Source modules implemented
@@ -11,19 +13,19 @@ This audit distinguishes committed source code from assets and runtime work that
 | Player movement | 360-degree mobile joystick, sprint hook, CharacterController movement | Bind in a Unity scene; tune on touch hardware |
 | Camera | Third-person follow, first-person target mode, look input, camera obstruction SphereCast | Assign camera targets and collision layers; test vehicle/door transitions |
 | Patrol vehicle | Rigidbody sedan proxy, steering/throttle/brake/handbrake touch controls, alternating emergency lights, synthesized siren, enter/exit and camera target switching | Replace proxy with production vehicle, wheel/suspension physics, audio, handling tests and target-device tuning |
-| Traffic stop | Runtime session manager discovers nearby pulled-over sedans, binds the driver profile/procedure/controller, and exposes a mobile step-by-step contact → documents → warning → report workflow; interaction feedback is surfaced in the HUD | Player must approach within interaction range; roadside safety/path validation, multiple simultaneous stops, richer outcomes, Unity physics and end-to-end play test |
-| MDT | Fictional plate/license/name lookup | Populate game records and build MDT screen |
-| Suspects | Command/state machine, detention, escort and transport state | Animator clips, NavMesh, vehicle seat and station scene setup |
-| Dispatch | Random callout generation, touch accept/decline/on-scene/resolve HUD, road-graph spawn anchors, accepted-callout route and minimap integration | Physical incident prefabs, scenario-specific interactions and gameplay validation |
-| Pursuit | Refused civilian road stops trigger the patrol vehicle pursuit tracker; non-compliant drivers accelerate above cruise speed and no longer yield; a mobile HUD shows elapsed time, risk and target distance, with a terminate control | Full flee steering/route evasion, visual contact/lost-target logic, safe intervention and scene testing |\n| Tow / recovery | Tow dispatch HUD detects eligible police-stopped or explicitly disabled civilian vehicles; a flatbed proxy arrives, loads the target, departs and removes the recovered vehicle from the active traffic pool | Road-graph route planning for tow truck, winch/tilt-bed animation, persistent impound lot, ownership/fees, callout integration and physics/obstacle testing |
-| Backup | Up to three NavMesh backup units, follow/hold/return orders, spawn/NavMesh guards | Police NPC prefab, NavMesh and command UI |
+| Traffic stop | Runtime session manager discovers nearby pulled-over sedans, binds driver profile/procedure/controller, exposes contact → documents → selectable warning/citation/further-investigation/no-action → report flow | Player must approach within interaction range; roadside safety/path validation, multiple simultaneous stops, outcome-specific consequences, Unity physics and end-to-end play test |
+| MDT | Mobile MDT panel with plate/license/name search; active traffic vehicles receive distinct fictional driver, license and vehicle records; database refreshes from active scene profiles | Add persistent world records and verify touch keyboard/search layout and query behavior in Unity |
+| Suspects | Nearby-suspect detection and mobile show-hands/turn/kneel/detain/follow/stay/release controls; theft and suspicious-activity callouts spawn suspect actors with varied compliance and basic NavMesh flee behavior | Real humanoid suspect models/animations, baked NavMesh, escort/vehicle-seat/station integration and full scenario testing |
+| Dispatch | Core six callout types only; touch accept/decline/on-scene/resolve HUD, road-graph spawn anchors, route/minimap integration; theft/suspicious-activity callouts spawn physical suspect proxies and clean them up on decline/resolve | Physical collision/disabled-vehicle scenes, witness/evidence interactions, scenario-specific objectives and gameplay validation |
+| Pursuit | Refused civilian road stops trigger pursuit tracking; fleeing traffic accelerates and does not yield; HUD shows elapsed time/risk/distance; police air support can be requested during an active pursuit and tracks the suspect/last known position with searchlight | Advanced flee route selection, target reacquisition, safe intervention, air-ground coordination and scene testing |\n| Tow / recovery | Tow dispatch HUD detects eligible police-stopped or explicitly disabled civilian vehicles; a flatbed proxy arrives, loads the target, departs and removes the recovered vehicle from the active traffic pool | Road-graph route planning for tow truck, winch/tilt-bed animation, persistent impound lot, ownership/fees, callout integration and physics/obstacle testing |
+| Backup | Up to three NavMesh backup units, procedural officer proxy, scene-built mobile request/follow/hold/stand-down controls, spawn/NavMesh guards | Production officer model/animations, baked NavMesh, patrol-car arrival/parking and scene testing |
 | Traffic AI | Road graph routes that respect directed links and authored turn restrictions, waypoint driving, signal compliance, following distance, closure detours with route recovery, bounded spawning and recycling of completed routes | Lane-aware lane changes, safe merges, pedestrian/obstacle avoidance, production vehicle assets and collision testing |
 | Roadblocks | Two-cone placement, solid closure volume, minimap markers and route detours | Prefab/collider layers, placement UI, road graph validation and gameplay testing |
 | Signals | Two-axis signal phases and emergency pre-emption with yellow/all-red clearance | Assign signal heads and test curved approaches, multiple intersections and emergency routes |
 | World streaming | Additive district scene streamer; Editor builder now converts the nine imported district prefabs into additive Unity scenes and appends them to Build Settings | Run the district scene builder in Unity, inspect duplicated boundary geometry/seams, configure the streamer and profile memory/loading |
 | Animation bridge | Shared Mecanim parameter driver plus editor-generated placeholder idle/walk/run/hands-up/kneel/detained/escorted clips and Speed blend tree | Validate proxy deformation, replace placeholder clips with production animation and test transitions in Unity |
 | Pedestrians | Shared-rig civilian proxy, bounded pooled population spawner, NavMesh wandering and flee response to nearby emergency patrol vehicles | Bake NavMesh per district, validate prefab agent/Animator setup, tune density and test performance |
-| Mobile HUD | Joystick/look/action components, minimap, route/closure overlays, vehicle enter/exit visibility switching, dispatch panel, traffic-stop workflow, pursuit telemetry/termination panel and roadside tow request panel | Run the Editor scene builder and verify touch targets, scaling and screen layouts on OnePlus 13 |
+| Mobile HUD | Joystick/look/action controls, minimap/routes, dispatch, traffic-stop outcome selection, pursuit/air-support panel, backup commands, suspect commands, MDT search and tow request | Run the Editor scene builder and verify touch targets, scaling and screen layouts on OnePlus 13 |
 | Prototype scene | Editor menu builder can place imported city/officer prefabs and wires movement joystick, camera-look area, sprint button and upper-right live minimap | Run importer, animation builder and scene builder in Unity; resolve import/editor errors and verify vehicle/camera/animation interactions |
 
 ## Map and character production
@@ -150,3 +152,14 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 - Medical dispatch UI now contains ambulance, doctor and coroner only; it no longer presents the helicopter as a medical service.
 - This is a gameplay prototype: helicopter is a procedural proxy with transform-follow flight, not a final aircraft asset or flight model. No AI pilot, radio chatter, thermal camera, spotlight target identification, ground-unit coordination, or tested pursuit handoff exists yet.
 - Validation status: source committed only. Unity compilation, scene validation, pursuit integration and Android device testing remain unverified.
+
+
+## 2026-12-25 — Core gameplay integration pass
+
+- Restricted random dispatch generation to the six original core callout types. Medical emergency and fatal-collision prototype enum values remain in source but are not generated; the separate medical response HUD is not added to the active prototype scene.
+- Added a scene-built backup officer proxy, NavMesh spawn points, and mobile request/follow/hold/stand-down controls. The UI reports when no unit can be dispatched because the prefab or NavMesh setup is unavailable.
+- Added nearby suspect discovery and mobile verbal-command/detention controls. Theft and suspicious-activity callouts now spawn suspect actors with cooperative, nervous or defiant response profiles; fleeing suspects attempt NavMesh movement away from the officer. Scenario actors are cleaned up when the call is declined or resolved.
+- Added selectable traffic-stop outcomes: verbal warning, citation, further investigation and no action. The player can then file the stop report.
+- Added a mobile MDT screen with plate, driver-license and driver-name queries. Civilian traffic vehicles receive distinct fictional identity/vehicle records; the MDT refreshes from active scene profiles before each query.
+- Added Editor validator checks for backup, suspect, MDT and traffic-stop outcome UI references.
+- These are source-level integrations and graybox UI/proxy assets only. Unity compilation, scene generation, NavMesh baking, runtime flows, Android touch layout and target-device performance remain unverified.
