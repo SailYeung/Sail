@@ -59,6 +59,25 @@ namespace MetroPolice.Traffic
             if (secondAxis.sqrMagnitude > 0.001f) eastWestAxis = secondAxis.normalized;
         }
 
+        public void ConfigureSignalGroups(TrafficSignalController[] firstThrough,
+            TrafficSignalController[] secondThrough, TrafficSignalController[] firstLeft,
+            TrafficSignalController[] secondLeft, Vector3 firstAxis, Vector3 secondAxis,
+            float arrowSeconds, float greenSeconds)
+        {
+            northSouthSignals = firstThrough ?? new TrafficSignalController[0];
+            eastWestSignals = secondThrough ?? new TrafficSignalController[0];
+            northSouthLeftSignals = firstLeft ?? new TrafficSignalController[0];
+            eastWestLeftSignals = secondLeft ?? new TrafficSignalController[0];
+            leftArrowDuration = Mathf.Max(1f, arrowSeconds);
+            greenDuration = Mathf.Max(1f, greenSeconds);
+            SetRoadAxes(firstAxis, secondAxis);
+            SetGroupExternalControl(northSouthSignals);
+            SetGroupExternalControl(eastWestSignals);
+            SetGroupExternalControl(northSouthLeftSignals);
+            SetGroupExternalControl(eastWestLeftSignals);
+            SetStage(Stage.NorthSouthLeftArrow);
+        }
+
         private static void SetGroupExternalControl(TrafficSignalController[] group)
         {
             if (group == null) return;
