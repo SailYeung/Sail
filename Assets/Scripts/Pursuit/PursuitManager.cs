@@ -40,6 +40,11 @@ namespace MetroPolice.Pursuit
         public float ElapsedSeconds => State == PursuitState.Inactive ? 0f : Time.time - pursuitStartTime;
         public Transform TargetVehicle => targetVehicle;
 
+        public void SetPlayerVehicle(Transform vehicle)
+        {
+            playerVehicle = vehicle;
+        }
+
         public event Action<PursuitState> StateChanged;
         public event Action<PursuitRisk> RiskChanged;
         public event Action<string> PursuitMessage;
