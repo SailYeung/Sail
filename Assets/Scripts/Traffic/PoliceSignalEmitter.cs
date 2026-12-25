@@ -19,7 +19,8 @@ namespace MetroPolice.Traffic
         private PoliceVehicleController policeVehicle;
         private float nextScanTime;
         private PursuitManager pursuitManager;
-        private readonly HashSet<int> escalatedRefusals = new HashSet<int>();
+        private readonly HashSet<CivilianRoadTrafficAI> escalatedRefusals =
+            new HashSet<CivilianRoadTrafficAI>();
 
         private void Awake()
         {
@@ -35,6 +36,8 @@ namespace MetroPolice.Traffic
             bool siren = policeVehicle.IsSirenOn;
             if (!lights && !siren) return;
 
+            // Keep destroyed traffic actors from accumulating in the escalation set.
+            escalatedRefusals.RemoveWhere(vehicle => vehicle == null);
             Collider[] nearby = Physics.OverlapSphere(
                 transform.position, signalRadius, trafficLayers,
                 QueryTriggerInteraction.Ignore);
@@ -98,7 +101,7 @@ namespace MetroPolice.Traffic
             {
                 targetedRoadVehicle.ReceivePoliceSignal(lights, siren);
                 if (targetedRoadVehicle.HasRefusedPoliceStop &&
-                    escalatedRefusals.Add(targetedRoadVehicle.GetInstanceID()))
+                    escalatedRefusals.Add(targetedRoadVehicle))
                 {
                     if (pursuitManager == null)
                     {
