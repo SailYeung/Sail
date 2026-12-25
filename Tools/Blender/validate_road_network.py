@@ -44,6 +44,25 @@ def main():
             if target == index:
                 fail("node %d contains a self connection" % index)
 
+        # Lane metadata arrays are parallel to the sorted connections array.
+        widths = node.get("connectionRoadWidths")
+        lane_counts = node.get("connectionLaneCounts")
+        one_way = node.get("connectionOneWay")
+        metadata = (widths, lane_counts, one_way)
+        if any(value is not None for value in metadata):
+            if not all(isinstance(value, list) and len(value) == len(links)
+                       for value in metadata):
+                fail("node %d lane metadata arrays must match connections length" % index)
+            for edge_index, (width, lanes, directed) in enumerate(
+                    zip(widths, lane_counts, one_way)):
+                if (not isinstance(width, (int, float)) or
+                        not math.isfinite(width) or width < 4.0):
+                    fail("node %d edge %d has invalid road width" % (index, edge_index))
+                if not isinstance(lanes, int) or lanes < 1 or lanes > 4:
+                    fail("node %d edge %d has invalid lane count" % (index, edge_index))
+                if not isinstance(directed, bool):
+                    fail("node %d edge %d has invalid one-way flag" % (index, edge_index))
+
     restrictions = data.get("turnRestrictions", [])
     if not isinstance(restrictions, list):
         fail("turnRestrictions must be an array")
@@ -62,8 +81,9 @@ def main():
             fail("turn restriction %d outgoing edge does not exist" % index)
 
     edge_count = sum(len(node.get("connections", [])) for node in nodes)
-    print("ROAD GRAPH OK: %d nodes, %d directed edges, %d turn restrictions" %
-          (len(nodes), edge_count, len(restrictions)))
+    metadata_edges = sum(len(node.get("connectionRoadWidths", [])) for node in nodes)
+    print("ROAD GRAPH OK: %d nodes, %d directed edges, %d turn restrictions, %d lane metadata edges" %
+          (len(nodes), edge_count, len(restrictions), metadata_edges))
 
 
 if __name__ == "__main__":
