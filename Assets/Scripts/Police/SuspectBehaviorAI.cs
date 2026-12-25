@@ -5,7 +5,7 @@ using UnityEngine.AI;
 namespace MetroPolice.Police
 {
     public enum SuspectDisposition { Cooperative, Nervous, Defiant }
-    public enum SuspectState { Calm, HandsVisible, FacingAway, Kneeling, Refusing, Fleeing, Detained, Escorted, Released, Transported, AtStation }
+    public enum SuspectState { Calm, HandsVisible, FacingAway, Kneeling, Refusing, Fleeing, Detained, Escorted, Released, Transported, AtStation, Booked }
     public enum SuspectCommand { Stop, ShowHands, TurnAround, Kneel, Stand, Stay, FollowOfficer }
 
     /// <summary>Lightweight, configurable civilian response state machine.</summary>
@@ -228,6 +228,7 @@ namespace MetroPolice.Police
                 Notify("The subject must arrive at the station before booking.");
                 return;
             }
+            SetState(SuspectState.Booked);
             Notify("Booking completed.");
         }
 
