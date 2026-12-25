@@ -244,6 +244,10 @@ contracts = {
         "unloadGracePeriod" in read("Assets/Scripts/World/WorldChunkStreamer.cs") and
         "WaitForSecondsRealtime(unloadGracePeriod)" in read("Assets/Scripts/World/WorldChunkStreamer.cs") and
         "if (IsChunkWanted(sceneName))" in read("Assets/Scripts/World/WorldChunkStreamer.cs"),
+    "district streamer reconciles loaded scenes after reactivation":
+        "ReconcileLoadedChunks();" in read("Assets/Scripts/World/WorldChunkStreamer.cs") and
+        "SceneManager.GetSceneByName(chunk.sceneName)" in read("Assets/Scripts/World/WorldChunkStreamer.cs") and
+        "loaded.RemoveWhere(sceneName => !configured.Contains(sceneName))" in read("Assets/Scripts/World/WorldChunkStreamer.cs"),
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
