@@ -163,11 +163,8 @@ namespace MetroPolice.Towing
 
         private void BeginDeparture()
         {
-            if (selectedVehicle != null)
-            {
-                selectedVehicle.CancelRecoveryTransport();
-                Destroy(selectedVehicle.gameObject, 0.1f);
-            }
+            // Keep the recovered vehicle reserved in the traffic pool until the
+            // truck has completed its departure animation.
             state = TowServiceState.Departing;
             SetStatus("Vehicle loaded. Tow unit departing.");
         }
