@@ -40,6 +40,8 @@ namespace MetroPolice.EditorTools
             {
                 importer.animationType = ModelImporterAnimationType.None;
                 importer.importAnimation = false;
+                // Static MeshColliders need readable source meshes for reliable cooking.
+                importer.isReadable = true;
             }
         }
 
@@ -53,9 +55,9 @@ namespace MetroPolice.EditorTools
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             CreatePrefab("Assets/Generated/MetroCity_Blockout.fbx",
-                "Assets/Generated/Prefabs/MetroCity_Blockout.prefab");
+                "Assets/Generated/Prefabs/MetroCity_Blockout.prefab", true);
             CreatePrefab("Assets/Generated/Officer_Proxy.fbx",
-                "Assets/Generated/Prefabs/Officer_Proxy.prefab");
+                "Assets/Generated/Prefabs/Officer_Proxy.prefab", false);
 
             const string districtFolder = "Assets/Generated/Districts";
             if (AssetDatabase.IsValidFolder(districtFolder))
@@ -65,7 +67,7 @@ namespace MetroPolice.EditorTools
                     string modelPath = AssetDatabase.GUIDToAssetPath(guid);
                     string prefabPath = "Assets/Generated/Prefabs/" +
                         Path.GetFileNameWithoutExtension(modelPath) + ".prefab";
-                    CreatePrefab(modelPath, prefabPath);
+                    CreatePrefab(modelPath, prefabPath, true);
                 }
             }
 
@@ -74,7 +76,7 @@ namespace MetroPolice.EditorTools
             Debug.Log("[METRO POLICE] FBX import complete. City, officer and available district prefabs were created.");
         }
 
-        private static void CreatePrefab(string modelPath, string prefabPath)
+        private static void CreatePrefab(string modelPath, string prefabPath, bool addStaticMeshColliders)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (model == null)
@@ -86,6 +88,20 @@ namespace MetroPolice.EditorTools
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
             if (instance == null) return;
+
+            if (addStaticMeshColliders)
+            {
+                foreach (var meshFilter in instance.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (meshFilter.sharedMesh == null || meshFilter.GetComponent<Collider>() != null)
+                        continue;
+
+                    var meshCollider = meshFilter.gameObject.AddComponent<MeshCollider>();
+                    meshCollider.sharedMesh = meshFilter.sharedMesh;
+                    meshCollider.convex = false;
+                }
+            }
+
             PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
             Object.DestroyImmediate(instance);
         }
