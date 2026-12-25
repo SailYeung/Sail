@@ -40,6 +40,8 @@ namespace MetroPolice.Traffic
         private Transform detourRoot;
         private int lastAttemptedClosureRevision = -1;
         private bool detouringAroundClosure;
+        private readonly List<Transform> preDetourWaypoints = new List<Transform>();
+        private bool preDetourLoopRoute;
 
         [Header("Vehicle following")]
         [SerializeField, Min(1f)] private float minimumFollowingGap = 5f;
@@ -128,7 +130,13 @@ namespace MetroPolice.Traffic
             int next = waypointIndex + 1;
             if (next >= waypoints.Count)
             {
-                if (!loopRoute) { currentSpeed = 0f; routeFinished = true; return; }
+                if (!loopRoute)
+                {
+                    currentSpeed = 0f;
+                    if (detouringAroundClosure && RestoreOriginalRouteAfterDetour()) return;
+                    routeFinished = true;
+                    return;
+                }
                 next = 0;
             }
             waypointIndex = next;
@@ -146,6 +154,14 @@ namespace MetroPolice.Traffic
             if (!roadGraph.TryFindRouteAvoidingClosures(body.position,
                 destinationTransform.position, route) || route.Count < 2)
                 return false;
+
+            // Keep the authored route so traffic can rejoin it after clearing the closure.
+            if (!detouringAroundClosure)
+            {
+                preDetourWaypoints.Clear();
+                preDetourWaypoints.AddRange(waypoints);
+                preDetourLoopRoute = loopRoute;
+            }
 
             if (detourRoot != null) Destroy(detourRoot.gameObject);
             detourRoot = new GameObject("Traffic_Detour_Route").transform;
@@ -168,6 +184,45 @@ namespace MetroPolice.Traffic
             }
             SetRoute(detourPoints, false);
             detouringAroundClosure = true;
+            return true;
+        }
+
+        private bool RestoreOriginalRouteAfterDetour()
+        {
+            if (preDetourWaypoints.Count < 2) return false;
+
+            int nearestIndex = -1;
+            float nearestDistance = float.PositiveInfinity;
+            for (int i = 0; i < preDetourWaypoints.Count; i++)
+            {
+                Transform point = preDetourWaypoints[i];
+                if (point == null) continue;
+                float distance = (point.position - body.position).sqrMagnitude;
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearestIndex = i;
+                }
+            }
+            if (nearestIndex < 0) return false;
+
+            List<Transform> remainingRoute = new List<Transform>();
+            for (int i = nearestIndex; i < preDetourWaypoints.Count; i++)
+                if (preDetourWaypoints[i] != null) remainingRoute.Add(preDetourWaypoints[i]);
+            if (remainingRoute.Count < 2) return false;
+
+            waypoints.Clear();
+            waypoints.AddRange(remainingRoute);
+            waypointIndex = 0;
+            loopRoute = preDetourLoopRoute;
+            routeFinished = false;
+            detouringAroundClosure = false;
+            preDetourWaypoints.Clear();
+            if (detourRoot != null)
+            {
+                Destroy(detourRoot.gameObject);
+                detourRoot = null;
+            }
             return true;
         }
 
