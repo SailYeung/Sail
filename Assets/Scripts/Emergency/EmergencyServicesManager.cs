@@ -163,7 +163,7 @@ namespace MetroPolice.Emergency
         private void Update()
         {
             if (ambulanceButton != null && ambulanceButton.WasPressedThisFrame) RequestGroundMedical(false);
-            if (doctorButton != null && doctorButton.WasPressedThisFrame) RequestGroundMedical(false);
+            if (doctorButton != null && doctorButton.WasPressedThisFrame) RequestGroundMedical(true);
             if (helicopterButton != null && helicopterButton.WasPressedThisFrame) RequestAirMedical();
             if (coronerButton != null && coronerButton.WasPressedThisFrame) RequestCoroner();
             activeUnits.RemoveAll(unit => unit == null);
