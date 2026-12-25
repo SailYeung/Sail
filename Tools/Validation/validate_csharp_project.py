@@ -70,6 +70,7 @@ police_emitter = read("Assets/Scripts/Traffic/PoliceSignalEmitter.cs")
 pursuit_manager = read("Assets/Scripts/Pursuit/PursuitManager.cs")
 road_closure = read("Assets/Scripts/Traffic/RoadClosureBarrier.cs")
 tow_manager = read("Assets/Scripts/Towing/TowServiceManager.cs")
+road_graph = read("Assets/Scripts/Navigation/RoadNavigationGraph.cs")
 
 contracts = {
     "signal controller exposes active movement state":
@@ -135,6 +136,12 @@ contracts = {
         "Recovery cancelled safely." in tow_manager,
     "tow movement tolerates destroyed service vehicle":
         "if (towTruck == null) break;" in tow_manager,
+    "road graph validates network before replacing active nodes":
+        "ValidateRoadNetworkData(data, out string validationError)" in road_graph and
+        "Road network contains no nodes." in road_graph,
+    "generated turn restrictions are replaced independently of inspector restrictions":
+        "generatedTurnRestrictions.Clear();" in road_graph and
+        "ContainsTurnRestriction(generatedTurnRestrictions, from, via, to)" in road_graph,
 }
 
 failed = [name for name, passed in contracts.items() if not passed]
