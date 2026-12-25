@@ -246,7 +246,7 @@ namespace MetroPolice.Traffic
             AdvanceWaypointIfReached();
             if (routeFinished) return;
 
-            bool mustStop = ShouldStopAtSignal();
+            bool mustStop = ShouldStopAtSignal() || IsBlockedByStaticObstacle();
             // Finish the active detour before restoring the original route. A
             // barrier revision change must not strand the vehicle on detour points.
             bool blockedByClosure = !detouringAroundClosure && IsBlockedByRoadClosure();
@@ -485,7 +485,7 @@ namespace MetroPolice.Traffic
             return targetSpeed;
         }
 
-        private bool ShouldStopAtSignal()
+        public void SetCruiseSpeed(float metresPerSecond)\n        {\n            cruiseSpeed = Mathf.Clamp(metresPerSecond, 2f, 35f);\n        }\n\n        private bool IsBlockedByStaticObstacle()\n        {\n            Vector3 origin = body.position + Vector3.up * 0.65f;\n            Vector3 forward = body.rotation * Vector3.forward;\n            RaycastHit[] hits = Physics.SphereCastAll(origin, obstacleCastRadius, forward,\n                obstacleDetectionDistance, ~0, QueryTriggerInteraction.Ignore);\n            for (int i = 0; i < hits.Length; i++)\n            {\n                Collider hit = hits[i].collider;\n                if (hit == null || hit.transform.IsChildOf(transform)) continue;\n                if (hit.GetComponentInParent<CivilianRoadTrafficAI>() != null) continue;\n                if (hit.GetComponentInParent<PoliceVehicleController>() != null) continue;\n                if (hit.GetComponentInParent<RoadClosureBarrier>() != null) continue;\n                if (hit.isTrigger) continue;\n                return true;\n            }\n            return false;\n        }\n\n        private bool ShouldStopAtSignal()
         {
             float nearestDistance = float.PositiveInfinity;
             Vector3 origin = body.position + Vector3.up * 0.7f;
