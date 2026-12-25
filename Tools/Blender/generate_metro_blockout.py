@@ -278,11 +278,20 @@ def build_city():
         base=cube("Building mass %03d"%parcel_index,(x,y,h/2),(w,d,h),WALLS[parcel_index%len(WALLS)],0.35)
         base.rotation_euler[2]=rng.uniform(-0.35,0.35)
         base["district_cell"]="irregular"
-        # Simple facade glazing on the street-facing side.
+        # Exterior-only architecture: no rooms, furniture, interior walls or walkable interiors.
+        # Facade glazing is placed on all four sides so the shell reads correctly from the street.
         for floor in range(floors):
             z=2.0+floor*3.3
             for wx in (-w*0.28,0,w*0.28):
-                cube("Facade window",(x+wx,y-d/2-0.07,z),(max(1.2,w*0.12),0.12,1.35),GLASS)
+                window_width=max(1.2,w*0.12)
+                cube("Facade window | front",(x+wx,y-d/2-0.07,z),(window_width,0.12,1.35),GLASS)
+                cube("Facade window | rear",(x+wx,y+d/2+0.07,z),(window_width,0.12,1.35),GLASS)
+            for wy in (-d*0.28,0,d*0.28):
+                window_depth=max(1.2,d*0.12)
+                cube("Facade window | left",(x-w/2-0.07,y+wy,z),(0.12,window_depth,1.35),GLASS)
+                cube("Facade window | right",(x+w/2+0.07,y+wy,z),(0.12,window_depth,1.35),GLASS)
+        # A simple roof cap gives the building a finished silhouette without an interior.
+        cube("Building roof cap",(x,y,h+0.12),(w+0.45,d+0.45,0.24),WALLS[parcel_index%len(WALLS)])
         parcel_index+=1
 
     # Sidewalk-like pedestrian strips and street furniture are sampled along
