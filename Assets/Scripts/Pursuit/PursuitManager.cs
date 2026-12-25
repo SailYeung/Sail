@@ -34,6 +34,8 @@ namespace MetroPolice.Pursuit
         private Transform targetVehicle;
         private Rigidbody targetBody;
         private float pursuitStartTime;
+        private Vector3 lastTargetPosition;
+        private float estimatedTargetSpeed;
 
         public PursuitState State { get; private set; } = PursuitState.Inactive;
         public PursuitRisk Risk { get; private set; } = PursuitRisk.Low;
@@ -65,6 +67,8 @@ namespace MetroPolice.Pursuit
 
             targetVehicle = suspectVehicle;
             targetBody = suspectVehicle.GetComponent<Rigidbody>();
+            lastTargetPosition = suspectVehicle.position;
+            estimatedTargetSpeed = 0f;
             pursuitStartTime = Time.time;
             SetRisk(PursuitRisk.Low);
             SetState(PursuitState.Active);
@@ -82,7 +86,11 @@ namespace MetroPolice.Pursuit
             }
 
             float distance = Vector3.Distance(playerVehicle.position, targetVehicle.position);
-            float speed = targetBody != null ? targetBody.velocity.magnitude : 0f;
+            float deltaTime = Mathf.Max(Time.deltaTime, 0.0001f);
+            estimatedTargetSpeed = (targetVehicle.position - lastTargetPosition).magnitude / deltaTime;
+            lastTargetPosition = targetVehicle.position;
+            float rigidbodySpeed = targetBody != null ? targetBody.velocity.magnitude : 0f;
+            float speed = Mathf.Max(rigidbodySpeed, estimatedTargetSpeed);
 
             PursuitRisk next = PursuitRisk.Low;
             if (speed >= criticalRiskSpeed || distance > targetDistanceWarning * 2f)
@@ -120,6 +128,7 @@ namespace MetroPolice.Pursuit
         {
             targetVehicle = null;
             targetBody = null;
+            estimatedTargetSpeed = 0f;
             SetRisk(PursuitRisk.Low);
             SetState(PursuitState.Inactive);
             Notify("Pursuit cleared.");
