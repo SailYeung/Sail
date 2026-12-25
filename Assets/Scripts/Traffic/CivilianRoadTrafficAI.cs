@@ -481,6 +481,8 @@ namespace MetroPolice.Traffic
             if (!mustStop && !blockedByClosure)
                 targetSpeed = Mathf.Min(targetSpeed, GetMergeYieldSpeedLimit());
             if (!mustStop && !blockedByClosure)
+                targetSpeed = Mathf.Min(targetSpeed, GetUncontrolledIntersectionYieldSpeedLimit());
+            if (!mustStop && !blockedByClosure)
                 targetSpeed = Mathf.Min(targetSpeed, GetIntersectionApproachSpeedLimit());
             bool followingBrake = targetSpeed < cruiseSpeed - 0.1f;
             float rate = targetSpeed < currentSpeed ? acceleration * 3f : acceleration;
@@ -686,6 +688,96 @@ namespace MetroPolice.Traffic
             float approachLimit = Mathf.Sqrt(safeCornerSpeed * safeCornerSpeed +
                 2f * deceleration * distanceToCorner);
             return Mathf.Min(cruiseSpeed, approachLimit);
+        }
+
+        private float GetUncontrolledIntersectionYieldSpeedLimit()
+        {
+            if (waypoints == null || waypointIndex < 0 || waypointIndex >= waypoints.Count)
+                return cruiseSpeed;
+
+            Transform intersection = null;
+            RoadTurnDirection ownTurn = RoadTurnDirection.Straight;
+            float ownDistance = 0f;
+            Vector3 previous = body.position;
+            for (int i = waypointIndex; i < waypoints.Count && ownDistance <= 22f; i++)
+            {
+                Transform point = waypoints[i];
+                if (point == null) continue;
+                ownDistance += Vector3.Distance(previous, point.position);
+                previous = point.position;
+                RoadLaneWaypointData lane = point.GetComponent<RoadLaneWaypointData>();
+                if (lane != null && lane.IsIntersection)
+                {
+                    intersection = point;
+                    ownTurn = lane.TurnDirection;
+                    break;
+                }
+            }
+            if (intersection == null || ownDistance > 22f) return cruiseSpeed;
+
+            if (cachedStopLines == null) RefreshStopLines();
+            for (int i = 0; i < cachedStopLines.Length; i++)
+            {
+                TrafficStopLine line = cachedStopLines[i];
+                if (line == null || line.Signal == null || !line.MatchesTurn(ownTurn))
+                    continue;
+                if (Vector3.Distance(line.transform.position, body.position) <=
+                    Mathf.Min(signalLookAhead, line.DetectionRadius))
+                    return cruiseSpeed;
+            }
+
+            Vector3 ownForward = body.rotation * Vector3.forward;
+            Vector3 ownRight = body.rotation * Vector3.right;
+            bool mustYield = false;
+            for (int i = 0; i < ActiveVehicles.Count; i++)
+            {
+                CivilianRoadTrafficAI other = ActiveVehicles[i];
+                if (other == null || other == this || !other.isActiveAndEnabled ||
+                    other.body == null || other.waypoints == null) continue;
+
+                Transform otherIntersection = null;
+                RoadTurnDirection otherTurn = RoadTurnDirection.Straight;
+                float otherDistance = 0f;
+                Vector3 otherPrevious = other.body.position;
+                for (int j = other.waypointIndex;
+                    j < other.waypoints.Count && otherDistance <= 22f; j++)
+                {
+                    Transform otherPoint = other.waypoints[j];
+                    if (otherPoint == null) continue;
+                    otherDistance += Vector3.Distance(otherPrevious, otherPoint.position);
+                    otherPrevious = otherPoint.position;
+                    RoadLaneWaypointData otherLane = otherPoint.GetComponent<RoadLaneWaypointData>();
+                    if (otherLane != null && otherLane.IsIntersection)
+                    {
+                        otherIntersection = otherPoint;
+                        otherTurn = otherLane.TurnDirection;
+                        break;
+                    }
+                }
+
+                if (otherIntersection == null || otherDistance > 22f ||
+                    Vector3.Distance(otherIntersection.position, intersection.position) > 9f)
+                    continue;
+
+                Vector3 toOther = other.body.position - body.position;
+                bool vehicleOnRight = Vector3.Dot(toOther, ownRight) > 0f;
+                Vector3 otherForward = other.body.rotation * Vector3.forward;
+                bool opposingApproach = Vector3.Dot(ownForward, otherForward) < -0.5f;
+                bool yieldToOpposingStraight = ownTurn == RoadTurnDirection.Left &&
+                    opposingApproach && otherTurn == RoadTurnDirection.Straight;
+
+                if (otherDistance < ownDistance - 2f ||
+                    (Mathf.Abs(otherDistance - ownDistance) <= 2f &&
+                     (vehicleOnRight || yieldToOpposingStraight)))
+                {
+                    mustYield = true;
+                    break;
+                }
+            }
+
+            if (!mustYield) return cruiseSpeed;
+            if (ownDistance <= 4.5f) return 0f;
+            return Mathf.Lerp(2f, 4f, Mathf.InverseLerp(4.5f, 22f, ownDistance));
         }
 
         private float GetMergeYieldSpeedLimit()
