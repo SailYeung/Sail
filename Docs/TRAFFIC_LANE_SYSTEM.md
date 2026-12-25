@@ -77,3 +77,11 @@ This remains a prototype traffic model. It does not yet implement full lane-to-l
 - Emergency passage yielding uses the right shoulder only when the lane metadata indicates enough lateral room and a clearance check succeeds.
 - If there is no usable shoulder, the civilian vehicle follows a short in-lane yielding stop rather than crossing the centre line. A blocked rejoin is retried at a throttled interval.
 - These behaviours still require Unity Play Mode testing with multiple traffic vehicles, road closures, and a moving patrol vehicle.
+
+
+## Road-closure topology revision
+
+- Enabling or disabling a barrier increments the shared road-closure revision.
+- Reconfiguring an active barrier's detection envelope or collider dimensions also increments the revision.
+- Moving, rotating, or scaling a deployed barrier is detected in `LateUpdate` and increments the revision, allowing pursuit escape routes to be refreshed against the changed closure layout.
+- These revision notifications are lightweight invalidation signals; the route planner still performs the actual closure-aware graph search. Validate repeated barrier movement and route refresh cost in Unity before using animated or frequently moving barriers.
