@@ -416,202 +416,155 @@ func _process(_delta: float) -> void:
 		var route: Array[Vector3] = RoadNavigation.get_route(_player.global_position, navigation_target) if has_navigation_target else []
 		_minimap.call("set_route", route)
 
+func _hud_button(parent: Control, label_text: String, position_px: Vector2, size_px: Vector2, callback: Callable, group: Control) -> Button:
+	var button := Button.new()
+	button.text = label_text
+	button.position = position_px
+	button.size = size_px
+	button.pressed.connect(callback)
+	group.add_child(button)
+	return button
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MobileHUD"
 	add_child(layer)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(24, 20)
-	panel.custom_minimum_size = Vector2(430, 118)
-	layer.add_child(panel)
-	var stack := VBoxContainer.new()
-	panel.add_child(stack)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	layer.add_child(root)
+	var screen := get_viewport().get_visible_rect().size
+	var sx := screen.x / 2400.0
+	var sy := screen.y / 1080.0
+	var scale_pos := func(v: Vector2) -> Vector2: return Vector2(v.x * sx, v.y * sy)
+	var scale_size := func(v: Vector2) -> Vector2: return Vector2(v.x * sx, v.y * sy)
+
+	var status_panel := PanelContainer.new()
+	status_panel.position = scale_pos.call(Vector2(24, 20))
+	status_panel.size = scale_size.call(Vector2(680, 126))
+	root.add_child(status_panel)
+	var status_stack := VBoxContainer.new()
+	status_panel.add_child(status_stack)
 	var heading := Label.new()
-	heading.text = "METRO POLICE  |  CENTRAL DISTRICT"
-	stack.add_child(heading)
+	heading.text = "METRO POLICE｜中央区"
+	status_stack.add_child(heading)
 	_callout_label = Label.new()
-	_callout_label.text = "DISPATCH: awaiting call"
-	stack.add_child(_callout_label)
+	_callout_label.text = "电台：暂无新警情"
+	status_stack.add_child(_callout_label)
 	_active_callout_label = Label.new()
-	_active_callout_label.text = "STATUS: Available for patrol"
-	stack.add_child(_active_callout_label)
+	_active_callout_label.text = "状态：自由巡逻"
+	status_stack.add_child(_active_callout_label)
+
+	_mdt_input = LineEdit.new()
+	_mdt_input.placeholder_text = "输入车牌号码"
+	_mdt_input.position = scale_pos.call(Vector2(24, 158))
+	_mdt_input.size = scale_size.call(Vector2(300, 58))
+	root.add_child(_mdt_input)
+	var mdt_button := Button.new()
+	mdt_button.text = "查询车牌"
+	mdt_button.position = scale_pos.call(Vector2(334, 158))
+	mdt_button.size = scale_size.call(Vector2(170, 58))
+	mdt_button.pressed.connect(_query_mdt)
+	root.add_child(mdt_button)
+	_mdt_result = Label.new()
+	_mdt_result.text = "警务终端：待命"
+	_mdt_result.position = scale_pos.call(Vector2(24, 220))
+	_mdt_result.size = scale_size.call(Vector2(650, 70))
+	root.add_child(_mdt_result)
+
+	var joystick := Control.new()
+	joystick.name = "MoveJoystick"
+	joystick.set_script(JOYSTICK_SCRIPT)
+	joystick.position = scale_pos.call(Vector2(55, 720))
+	joystick.size = scale_size.call(Vector2(210, 210))
+	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
+	joystick.z_index = 20
+	root.add_child(joystick)
+	_player.set("joystick", joystick)
+
+	var sprint_button := Button.new()
+	sprint_button.text = "冲刺"
+	sprint_button.position = scale_pos.call(Vector2(285, 870))
+	sprint_button.size = scale_size.call(Vector2(150, 82))
+	sprint_button.button_down.connect(func(): Input.action_press("sprint"))
+	sprint_button.button_up.connect(func(): Input.action_release("sprint"))
+	root.add_child(sprint_button)
+
 	_minimap = Control.new()
 	_minimap.name = "Minimap"
 	_minimap.set_script(MINIMAP_SCRIPT)
-	_minimap.position = Vector2(2100, 780)
-	_minimap.size = Vector2(250, 250)
+	_minimap.position = scale_pos.call(Vector2(2100, 780))
+	_minimap.size = scale_size.call(Vector2(250, 250))
 	_minimap.set("world_half_width", 520.0)
 	_minimap.set("world_half_depth", 430.0)
 	_minimap.set("player", _player)
-	layer.add_child(_minimap)
-	_mdt_input = LineEdit.new()
-	_mdt_input.placeholder_text = "Plate / DL lookup"
-	_mdt_input.text = "PLATE-7KPD219"
-	_mdt_input.position = Vector2(24, 155)
-	_mdt_input.size = Vector2(320, 58)
-	layer.add_child(_mdt_input)
-	var mdt_button := Button.new()
-	mdt_button.text = "MDT LOOKUP"
-	mdt_button.position = Vector2(350, 155)
-	mdt_button.size = Vector2(180, 58)
-	mdt_button.pressed.connect(_query_mdt)
-	layer.add_child(mdt_button)
-	_mdt_result = Label.new()
-	_mdt_result.text = "MDT: offline records ready"
-	_mdt_result.position = Vector2(24, 218)
-	_mdt_result.size = Vector2(600, 90)
-	layer.add_child(_mdt_result)
-	var sprint_button := Button.new()
-	sprint_button.text = "SPRINT"
-	sprint_button.position = Vector2(285, 870)
-	sprint_button.size = Vector2(170, 90)
-	sprint_button.button_down.connect(func(): Input.action_press("sprint"))
-	sprint_button.button_up.connect(func(): Input.action_release("sprint"))
-	layer.add_child(sprint_button)
-	var joystick := Control.new()
-	joystick.set_script(JOYSTICK_SCRIPT)
-	joystick.position = Vector2(55, 720)
-	joystick.size = Vector2(210, 210)
-	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
-	layer.add_child(joystick)
-	_player.set("joystick", joystick)
-	var new_button := Button.new()
-	new_button.text = "NEW CALL"
-	new_button.position = Vector2(2050, 38)
-	new_button.size = Vector2(260, 76)
-	new_button.pressed.connect(func(): DispatchManager.create_callout())
-	layer.add_child(new_button)
-	var accept_button := Button.new()
-	accept_button.text = "ACCEPT"
-	accept_button.position = Vector2(2050, 126)
-	accept_button.size = Vector2(125, 68)
-	accept_button.pressed.connect(_accept_current_callout)
-	layer.add_child(accept_button)
-	var decline_button := Button.new()
-	decline_button.text = "DECLINE"
-	decline_button.position = Vector2(2185, 126)
-	decline_button.size = Vector2(125, 68)
-	decline_button.pressed.connect(_decline_current_callout)
-	layer.add_child(decline_button)
-	var enter_button := Button.new()
-	enter_button.text = "ENTER / EXIT"
-	enter_button.position = Vector2(1760, 38)
-	enter_button.size = Vector2(260, 76)
-	enter_button.pressed.connect(func(): _set_vehicle_mode(not _in_vehicle))
-	layer.add_child(enter_button)
-	var throttle_button := Button.new()
-	throttle_button.text = "GAS"
-	throttle_button.position = Vector2(1830, 820)
-	throttle_button.size = Vector2(170, 130)
-	throttle_button.button_down.connect(func(): _set_throttle(1.0))
-	throttle_button.button_up.connect(func(): _set_throttle(0.0))
-	layer.add_child(throttle_button)
-	var brake_button := Button.new()
-	brake_button.text = "BRAKE"
-	brake_button.position = Vector2(2020, 820)
-	brake_button.size = Vector2(250, 130)
-	brake_button.button_down.connect(func(): _set_brake(1.0))
-	brake_button.button_up.connect(func(): _set_brake(0.0))
-	layer.add_child(brake_button)
-	var reverse_button := Button.new()
-	reverse_button.text = "REVERSE"
-	reverse_button.position = Vector2(2020, 675)
-	reverse_button.size = Vector2(250, 130)
-	reverse_button.button_down.connect(func(): _set_throttle(-0.45))
-	reverse_button.button_up.connect(func(): _set_throttle(0.0))
-	layer.add_child(reverse_button)
-	var left_button := Button.new()
-	left_button.text = "LEFT"
-	left_button.position = Vector2(1650, 820)
-	left_button.size = Vector2(150, 130)
-	left_button.button_down.connect(func(): _set_steering(-1.0))
-	left_button.button_up.connect(func(): _set_steering(0.0))
-	layer.add_child(left_button)
-	var right_button := Button.new()
-	right_button.text = "RIGHT"
-	right_button.position = Vector2(1650, 675)
-	right_button.size = Vector2(150, 130)
-	right_button.button_down.connect(func(): _set_steering(1.0))
-	right_button.button_up.connect(func(): _set_steering(0.0))
-	layer.add_child(right_button)
-	var lights_button := Button.new()
-	lights_button.text = "LIGHTS / SIREN"
-	lights_button.position = Vector2(1760, 126)
-	lights_button.size = Vector2(260, 68)
-	lights_button.pressed.connect(func(): _vehicle.call("toggle_emergency_lights"); _vehicle.call("toggle_siren"))
-	layer.add_child(lights_button)
-	var suspect_button := Button.new()
-	suspect_button.text = "DETAIN SUSPECT"
-	suspect_button.position = Vector2(1760, 210)
-	suspect_button.size = Vector2(260, 68)
-	suspect_button.pressed.connect(func(): _suspect.call("command_stop"))
-	layer.add_child(suspect_button)
-	var warning_button := Button.new()
-	warning_button.text = "ISSUE WARNING"
-	warning_button.position = Vector2(1450, 210)
-	warning_button.size = Vector2(260, 68)
-	warning_button.pressed.connect(_issue_warning)
-	layer.add_child(warning_button)
-	var citation_button := Button.new()
-	citation_button.text = "ISSUE CITATION"
-	citation_button.position = Vector2(1450, 286)
-	citation_button.size = Vector2(260, 68)
-	citation_button.pressed.connect(_issue_citation)
-	layer.add_child(citation_button)
-	var detain_button := Button.new()
-	detain_button.text = "DETAIN SUSPECT"
-	detain_button.position = Vector2(1760, 286)
-	detain_button.size = Vector2(260, 68)
-	detain_button.pressed.connect(func(): _suspect.call("detain"))
-	layer.add_child(detain_button)
-	var pursuit_button := Button.new()
-	pursuit_button.text = "START PURSUIT"
-	pursuit_button.position = Vector2(1760, 362)
-	pursuit_button.size = Vector2(260, 68)
-	pursuit_button.pressed.connect(_request_pursuit)
-	layer.add_child(pursuit_button)
-	var air_button := Button.new()
-	air_button.text = "AIR SUPPORT"
-	air_button.position = Vector2(1760, 438)
-	air_button.size = Vector2(260, 68)
-	air_button.pressed.connect(_toggle_air_support)
-	layer.add_child(air_button)
-	var backup_button := Button.new()
-	backup_button.text = "REQUEST BACKUP"
-	backup_button.position = Vector2(1760, 514)
-	backup_button.size = Vector2(260, 68)
-	backup_button.pressed.connect(func(): BackupManager.request_backup(_player.global_position, 2))
-	layer.add_child(backup_button)
-	var traffic_button := Button.new()
-	traffic_button.text = "TRAFFIC STOP / RELEASE"
-	traffic_button.position = Vector2(1760, 590)
-	traffic_button.size = Vector2(300, 68)
-	traffic_button.pressed.connect(_request_traffic_stop)
-	layer.add_child(traffic_button)
-	var trunk_button := Button.new()
-	trunk_button.text = "OPEN / CLOSE TRUNK"
-	trunk_button.position = Vector2(1760, 666)
-	trunk_button.size = Vector2(300, 68)
-	trunk_button.pressed.connect(func(): _trunk.call("close_trunk") if _trunk.get("trunk_open") else _trunk.call("open_trunk"))
-	layer.add_child(trunk_button)
-	var cone_button := Button.new()
-	cone_button.text = "DEPLOY CONE"
-	cone_button.position = Vector2(1760, 742)
-	cone_button.size = Vector2(300, 68)
-	cone_button.pressed.connect(func(): _trunk.call("deploy_cone", _player.global_position + Vector3(0, 0, -2)))
-	layer.add_child(cone_button)
-	var tow_button := Button.new()
-	tow_button.text = "REQUEST TOW"
-	tow_button.position = Vector2(1760, 818)
-	tow_button.size = Vector2(300, 68)
-	tow_button.pressed.connect(func(): TowManager.request_tow(_traffic_vehicle))
-	layer.add_child(tow_button)
-	var resolve_button := Button.new()
-	resolve_button.text = "RESOLVE"
-	resolve_button.position = Vector2(2050, 205)
-	resolve_button.size = Vector2(260, 68)
-	resolve_button.pressed.connect(func(): DispatchManager.resolve_active_callout())
-	layer.add_child(resolve_button)
+	root.add_child(_minimap)
+
+	var tab_bar := HBoxContainer.new()
+	tab_bar.position = scale_pos.call(Vector2(1450, 28))
+	tab_bar.size = scale_size.call(Vector2(860, 72))
+	root.add_child(tab_bar)
+	var content := Control.new()
+	content.position = scale_pos.call(Vector2(1450, 112))
+	content.size = scale_size.call(Vector2(860, 540))
+	root.add_child(content)
+	var patrol_group := Control.new()
+	patrol_group.name = "PatrolActions"
+	patrol_group.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.add_child(patrol_group)
+	var callout_group := Control.new()
+	callout_group.name = "CalloutActions"
+	callout_group.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.add_child(callout_group)
+	var traffic_group := Control.new()
+	traffic_group.name = "TrafficActions"
+	traffic_group.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.add_child(traffic_group)
+
+	var button_w := 390.0
+	var button_h := 76.0
+	var gap := 18.0
+	_hud_button(patrol_group, "上车 / 下车", Vector2(0,0), Vector2(button_w,button_h), func(): _set_vehicle_mode(not _in_vehicle), patrol_group)
+	_hud_button(patrol_group, "警灯 / 警笛", Vector2(button_w+gap,0), Vector2(button_w,button_h), func(): _vehicle.call("toggle_emergency_lights"); _vehicle.call("toggle_siren"), patrol_group)
+	_hud_button(patrol_group, "呼叫新警情", Vector2(0,button_h+gap), Vector2(button_w,button_h), func(): DispatchManager.create_callout(), patrol_group)
+	_hud_button(patrol_group, "请求警员支援", Vector2(button_w+gap,button_h+gap), Vector2(button_w,button_h), func(): BackupManager.request_backup(_player.global_position, 2), patrol_group)
+	_hud_button(patrol_group, "打开 / 关闭后备箱", Vector2(0,(button_h+gap)*2), Vector2(button_w,button_h), func(): _trunk.call("close_trunk") if _trunk.get("trunk_open") else _trunk.call("open_trunk"), patrol_group)
+	_hud_button(patrol_group, "放置交通锥", Vector2(button_w+gap,(button_h+gap)*2), Vector2(button_w,button_h), func(): _trunk.call("deploy_cone", _player.global_position + Vector3(0,0,-2)), patrol_group)
+
+	_hud_button(callout_group, "接受警情", Vector2(0,0), Vector2(button_w,button_h), _accept_current_callout, callout_group)
+	_hud_button(callout_group, "拒绝警情", Vector2(button_w+gap,0), Vector2(button_w,button_h), _decline_current_callout, callout_group)
+	_hud_button(callout_group, "开始追捕", Vector2(0,button_h+gap), Vector2(button_w,button_h), _request_pursuit, callout_group)
+	_hud_button(callout_group, "呼叫直升机", Vector2(button_w+gap,button_h+gap), Vector2(button_w,button_h), _toggle_air_support, callout_group)
+	_hud_button(callout_group, "结束当前警情", Vector2(0,(button_h+gap)*2), Vector2(button_w,button_h), func(): DispatchManager.resolve_active_callout(), callout_group)
+
+	_hud_button(traffic_group, "开始 / 结束拦停", Vector2(0,0), Vector2(button_w,button_h), _request_traffic_stop, traffic_group)
+	_hud_button(traffic_group, "警告驾驶员", Vector2(button_w+gap,0), Vector2(button_w,button_h), _issue_warning, traffic_group)
+	_hud_button(traffic_group, "开具罚单", Vector2(0,button_h+gap), Vector2(button_w,button_h), _issue_citation, traffic_group)
+	_hud_button(traffic_group, "拘留嫌疑人", Vector2(button_w+gap,button_h+gap), Vector2(button_w,button_h), func(): _suspect.call("detain"), traffic_group)
+	_hud_button(traffic_group, "请求拖车", Vector2(0,(button_h+gap)*2), Vector2(button_w,button_h), func(): TowManager.request_tow(_traffic_vehicle), traffic_group)
+
+	var groups := [patrol_group, callout_group, traffic_group]
+	var show_group := func(index: int) -> void:
+		for i in range(groups.size()):
+			groups[i].visible = i == index
+	patrol_group.visible = true
+	callout_group.visible = false
+	traffic_group.visible = false
+	var patrol_tab := Button.new()
+	patrol_tab.text = "巡逻"
+	patrol_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	patrol_tab.pressed.connect(func(): show_group.call(0))
+	tab_bar.add_child(patrol_tab)
+	var callout_tab := Button.new()
+	callout_tab.text = "警情"
+	callout_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	callout_tab.pressed.connect(func(): show_group.call(1))
+	tab_bar.add_child(callout_tab)
+	var traffic_tab := Button.new()
+	traffic_tab.text = "交通执法"
+	traffic_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	traffic_tab.pressed.connect(func(): show_group.call(2))
+	tab_bar.add_child(traffic_tab)
 
 func _accept_current_callout() -> void:
 	if not DispatchManager.pending_callouts.is_empty():
