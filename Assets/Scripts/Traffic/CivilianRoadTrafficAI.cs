@@ -112,12 +112,25 @@ namespace MetroPolice.Traffic
             if (!stoppedForPolice || preStopWaypoints.Count < 2) return;
             waypoints.Clear();
             waypoints.AddRange(preStopWaypoints);
-            waypointIndex = Mathf.Clamp(preStopWaypointIndex, 0, waypoints.Count - 1);
+            int nearestIndex = 0;
+            float nearestDistance = float.PositiveInfinity;
+            for (int i = 0; i < waypoints.Count; i++)
+            {
+                if (waypoints[i] == null) continue;
+                float distance = (waypoints[i].position - body.position).sqrMagnitude;
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearestIndex = i;
+                }
+            }
+            waypointIndex = nearestIndex;
             loopRoute = preStopLoopRoute;
             routeFinished = false;
             currentSpeed = 0f;
             stoppedForPolice = false;
             pullingOverForPolice = false;
+            SetBrakeLights(false);
             hasReceivedPoliceSignal = false;
             preStopWaypoints.Clear();
             if (policePullOverRoot != null)
