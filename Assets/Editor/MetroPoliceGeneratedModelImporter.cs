@@ -26,7 +26,8 @@ namespace MetroPolice.EditorTools
             importer.importMaterials = true;
             importer.meshCompression = ModelImporterMeshCompression.Medium;
 
-            string modelName = Path.GetFileNameWithoutExtension(assetPath);\n            if (modelName == "Officer_Proxy" || modelName == "Civilian_Proxy")
+            string modelName = Path.GetFileNameWithoutExtension(assetPath);
+            if (modelName == "Officer_Proxy" || modelName == "Civilian_Proxy")
             {
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
