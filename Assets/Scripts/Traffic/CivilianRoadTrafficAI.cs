@@ -160,7 +160,7 @@ namespace MetroPolice.Traffic
 
             if (fleeRouteRoot != null) Destroy(fleeRouteRoot.gameObject);
             fleeRouteRoot = new GameObject("Pursuit_Escape_Route").transform;
-            fleeRouteRoot.SetParent(transform, true);
+            fleeRouteRoot.SetParent(roadGraph.transform, true);
             List<Transform> points = new List<Transform>(selectedRoute.Count);
 
             for (int i = 0; i < selectedRoute.Count; i++)
