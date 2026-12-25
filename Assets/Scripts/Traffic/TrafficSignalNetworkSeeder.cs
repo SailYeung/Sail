@@ -104,9 +104,8 @@ namespace MetroPolice.Traffic
                 leastParallel = parallel;
                 axisB = approaches[i].direction;
             }
-            if (axisB.sqrMagnitude < 0.01f || leastParallel > 0.8f)
+            if (axisB.sqrMagnitude < 0.01f || leastParallel > 0.95f)
                 return false; // A straight road node is not a signalized intersection.
-            axisB -= axisA * Vector3.Dot(axisB, axisA);
             axisB.Normalize();
 
             GameObject intersectionObject = new GameObject("Signalized_Intersection_" + nodeIndex.ToString("D4"));
