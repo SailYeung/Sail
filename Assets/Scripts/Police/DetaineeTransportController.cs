@@ -22,6 +22,18 @@ namespace MetroPolice.Police
         private bool loaded;
 
         public bool IsLoaded => loaded;
+        public SuspectBehaviorAI Suspect => suspect;
+
+        public void Configure(SuspectBehaviorAI subject, Transform officerTransform,
+            Transform seat, Rigidbody vehicleBody, Transform station)
+        {
+            suspect = subject;
+            officer = officerTransform;
+            transportSeat = seat;
+            transportVehicleBody = vehicleBody;
+            stationDropOff = station;
+            agent = GetComponent<NavMeshAgent>();
+        }
 
         private void Awake()
         {
@@ -88,6 +100,9 @@ namespace MetroPolice.Police
             if (transportVehicleBody != null &&
                 transportVehicleBody.linearVelocity.magnitude > maximumVehicleSpeed)
                 return Reject("Stop the transport vehicle before unloading.");
+            if (Vector3.Distance(transportVehicleBody != null ? transportVehicleBody.position : transportSeat.position,
+                stationDropOff.position) > 14f)
+                return Reject("Drive to the marked station drop-off before unloading.");
 
             transform.SetParent(null, true);
             transform.SetPositionAndRotation(stationDropOff.position, stationDropOff.rotation);
