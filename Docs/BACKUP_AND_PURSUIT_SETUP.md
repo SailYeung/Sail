@@ -22,6 +22,10 @@ The graybox scene builder creates a basic backup-officer proxy, four candidate s
 - Connect the player's confirmed stop interaction to `ConfirmTargetStopped()`.
 - The player or scenario logic explicitly calls `TerminatePursuit(reason)` or `ClearPursuit()`.
 
+## Police air support
+
+The pursuit HUD includes a Request Air control that is only visible during an active vehicle pursuit. The police helicopter proxy tracks the fleeing vehicle from above, illuminates the target with a searchlight, and searches the last known position briefly if visual contact is lost. It returns after the pursuit ends or the search interval expires. This is a simple prototype follow rig, not a final flight model or pilot simulation.
+
 ## Prototype limits
 Backup navigation and pursuit risk are scaffolding only. NavMeshAgent is not production vehicle AI. Pursuit risk currently uses speed and distance as simple indicators; it does not assess pedestrians, intersections, weather, road geometry, or collision probability. No automated tactical manoeuvres are implemented. Add scene-specific testing before enabling these systems in the open world.
 
