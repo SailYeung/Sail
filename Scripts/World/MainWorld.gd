@@ -58,6 +58,14 @@ func _build_environment() -> void:
 	environment.ambient_light_energy = 0.65
 	world_env.environment = environment
 	add_child(world_env)
+	var city_path := "res://Assets/Generated/MetroCity_Blockout.glb"
+	if ResourceLoader.exists(city_path):
+		var city_scene: PackedScene = load(city_path)
+		var city_instance := city_scene.instantiate()
+		city_instance.name = "MetroCityGeneratedBlockout"
+		add_child(city_instance)
+		_add_city_collisions(city_instance)
+		return
 	_add_box("Ground", Vector3(0, -0.6, 0), Vector3(240, 1, 220), Color(0.16, 0.2, 0.17))
 	_add_box("MainRoad", Vector3(0, -0.02, 0), Vector3(16, 0.08, 220), Color(0.075, 0.08, 0.09))
 	_add_box("CrossRoad", Vector3(0, 0.0, 0), Vector3(240, 0.09, 12), Color(0.075, 0.08, 0.09))
@@ -67,6 +75,13 @@ func _build_environment() -> void:
 			_add_box("ExteriorBuilding", Vector3(x, height * 0.5, z), Vector3(randf_range(15.0, 24.0), height, randf_range(14.0, 22.0)), Color(0.32, 0.34, 0.36))
 	for z in range(-96, 100, 12):
 		_add_box("LaneDash", Vector3(0, 0.06, z), Vector3(0.22, 0.025, 5.0), Color(0.88, 0.78, 0.42))
+
+func _add_city_collisions(node: Node) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D and child.mesh:
+			child.create_trimesh_collision()
+		else:
+			_add_city_collisions(child)
 
 func _add_box(node_name: String, position: Vector3, dimensions: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
@@ -98,15 +113,22 @@ func _build_player() -> void:
 	var collider := CollisionShape3D.new()
 	collider.shape = capsule
 	_player.add_child(collider)
-	var body_mesh := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.38
-	mesh.height = 1.8
-	body_mesh.mesh = mesh
-	var uniform := StandardMaterial3D.new()
-	uniform.albedo_color = Color(0.08, 0.12, 0.2)
-	body_mesh.material_override = uniform
-	_player.add_child(body_mesh)
+	var officer_path := "res://Assets/Generated/Officer_Proxy.glb"
+	if ResourceLoader.exists(officer_path):
+		var officer_scene: PackedScene = load(officer_path)
+		var officer_visual := officer_scene.instantiate()
+		officer_visual.name = "OfficerRiggedVisual"
+		_player.add_child(officer_visual)
+	else:
+		var body_mesh := MeshInstance3D.new()
+		var mesh := CapsuleMesh.new()
+		mesh.radius = 0.38
+		mesh.height = 1.8
+		body_mesh.mesh = mesh
+		var uniform := StandardMaterial3D.new()
+		uniform.albedo_color = Color(0.08, 0.12, 0.2)
+		body_mesh.material_override = uniform
+		_player.add_child(body_mesh)
 	add_child(_player)
 	var camera := Camera3D.new()
 	camera.position = Vector3(0, 4.2, 7.5)
@@ -214,15 +236,20 @@ func _build_suspect() -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	_suspect.add_child(collision)
-	var visual := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.34
-	mesh.height = 1.7
-	visual.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.38, 0.12, 0.09)
-	visual.material_override = material
-	_suspect.add_child(visual)
+	var suspect_path := "res://Assets/Generated/Suspect_Proxy.glb"
+	if ResourceLoader.exists(suspect_path):
+		var suspect_scene: PackedScene = load(suspect_path)
+		_suspect.add_child(suspect_scene.instantiate())
+	else:
+		var visual := MeshInstance3D.new()
+		var mesh := CapsuleMesh.new()
+		mesh.radius = 0.34
+		mesh.height = 1.7
+		visual.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.38, 0.12, 0.09)
+		visual.material_override = material
+		_suspect.add_child(visual)
 	add_child(_suspect)
 
 func _build_traffic() -> void:
@@ -350,6 +377,8 @@ func _build_hud() -> void:
 	_minimap.set_script(MINIMAP_SCRIPT)
 	_minimap.position = Vector2(2100, 780)
 	_minimap.size = Vector2(250, 250)
+	_minimap.set("world_half_width", 520.0)
+	_minimap.set("world_half_depth", 430.0)
 	_minimap.set("player", _player)
 	layer.add_child(_minimap)
 	_mdt_input = LineEdit.new()
