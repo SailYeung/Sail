@@ -204,7 +204,7 @@ contracts = {
             "MetroCity_Blockout.fbx", "RoadNetwork.json", "Officer_Proxy.fbx",
             "Civilian_Alt_Proxy.fbx", "Driver_Proxy.fbx", "Suspect_Proxy.fbx")),
     "first playable build pipeline creates districts, scene and validates them":
-        "MetroPoliceDistrictSceneBuilder.BuildDistrictScenes();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
+        "MetroPoliceDistrictSceneBuilder.BuildDistrictScenesForFirstPlayableBuild()" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "MetroPolicePrototypeSceneBuilder.BuildScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs") and
         "MetroPolicePrototypeSceneValidator.ValidateActiveScene();" in read("Assets/Editor/MetroPoliceFirstPlayableBuildPipeline.cs"),
     "first playable scene is ordered first for Android startup":
