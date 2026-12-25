@@ -203,14 +203,14 @@ namespace MetroPolice.Traffic
             }
             if (nearestIndex < 0) return false;
 
-            List<Transform> remainingRoute = new List<Transform>();
-            for (int i = nearestIndex; i < preDetourWaypoints.Count; i++)
-                if (preDetourWaypoints[i] != null) remainingRoute.Add(preDetourWaypoints[i]);
-            if (remainingRoute.Count < 2) return false;
+            List<Transform> restoredRoute = new List<Transform>();
+            for (int i = 0; i < preDetourWaypoints.Count; i++)
+                if (preDetourWaypoints[i] != null) restoredRoute.Add(preDetourWaypoints[i]);
+            if (restoredRoute.Count < 2) return false;
 
             waypoints.Clear();
-            waypoints.AddRange(remainingRoute);
-            waypointIndex = 0;
+            waypoints.AddRange(restoredRoute);
+            waypointIndex = Mathf.Clamp(nearestIndex, 0, waypoints.Count - 1);
             loopRoute = preDetourLoopRoute;
             routeFinished = false;
             detouringAroundClosure = false;
