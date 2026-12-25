@@ -20,6 +20,16 @@ namespace MetroPolice.EditorTools
         [MenuItem("METRO POLICE/Build Additive District Scenes")]
         public static void BuildDistrictScenes()
         {
+            BuildDistrictScenesInternal();
+        }
+
+        public static bool BuildDistrictScenesForFirstPlayableBuild()
+        {
+            return BuildDistrictScenesInternal();
+        }
+
+        private static bool BuildDistrictScenesInternal()
+        {
             EnsureFolder("Assets/Scenes");
             EnsureFolder(SceneFolder);
 
@@ -27,6 +37,7 @@ namespace MetroPolice.EditorTools
             int created = 0;
             int missing = 0;
             int navMeshFailures = 0;
+            int generationFailures = 0;
 
             for (int x = 0; x < 3; x++)
             for (int z = 0; z < 3; z++)
@@ -50,6 +61,7 @@ namespace MetroPolice.EditorTools
                 {
                     Debug.LogError("[METRO POLICE] Failed to instantiate " + prefabPath);
                     EditorSceneManager.CloseScene(scene, true);
+                    generationFailures++;
                     continue;
                 }
 
@@ -70,6 +82,11 @@ namespace MetroPolice.EditorTools
                     generatedPaths.Add(scenePath);
                     created++;
                 }
+                else
+                {
+                    generationFailures++;
+                    Debug.LogError("[METRO POLICE] Failed to save generated district scene: " + scenePath);
+                }
                 EditorSceneManager.CloseScene(scene, true);
             }
 
@@ -77,10 +94,16 @@ namespace MetroPolice.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log("[METRO POLICE] District scene generation finished. Created: " +
-                created + ", missing prefabs: " + missing +
+            bool success = created == 9 && missing == 0 &&
+                generationFailures == 0 && navMeshFailures == 0;
+            string summary = "[METRO POLICE] District scene generation finished. Created: " +
+                created + "/9, missing prefabs: " + missing +
+                ", scene generation/save failures: " + generationFailures +
                 ", district NavMesh bake failures: " + navMeshFailures +
-                ". Each saved district owns its own NavMeshData for additive loading.");
+                ". Each saved district owns its own NavMeshData for additive loading.";
+            if (success) Debug.Log(summary);
+            else Debug.LogError(summary + " First playable build must stop.");
+            return success;
         }
 
         [MenuItem("METRO POLICE/Validate District Scene Setup")]
