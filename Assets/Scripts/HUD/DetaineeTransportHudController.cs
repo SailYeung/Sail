@@ -120,7 +120,81 @@ namespace MetroPolice.HUD
             textMesh.anchor = TextAnchor.MiddleCenter;
             station = marker.transform;
             station.gameObject.SetActive(false);
+            CreateStationExterior(stationPosition);
             station.gameObject.SetActive(false);
+        }
+
+        private void CreateStationExterior(Vector3 roadPosition)
+        {
+            Vector3 roadDirection = player != null ? player.forward : Vector3.forward;
+            if (roadGraph != null)
+            {
+                float nearest = float.PositiveInfinity;
+                for (int i = 0; i < roadGraph.NodeCount; i++)
+                {
+                    if (!roadGraph.TryGetNodePosition(i, out Vector3 point)) continue;
+                    float distance = (point - roadPosition).sqrMagnitude;
+                    if (distance < nearest) { nearest = distance; }
+                }
+                // The drop-off marker is on a road node; use the player's heading as a
+                // conservative frontage direction until a dedicated station parcel exists.
+            }
+            roadDirection.y = 0f;
+            if (roadDirection.sqrMagnitude < 0.01f) roadDirection = Vector3.forward;
+            roadDirection.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, roadDirection).normalized;
+            Vector3 buildingBase = roadPosition + side * 17f;
+            Vector3 halfExtents = new Vector3(7f, 2.6f, 5.5f);
+            if (Physics.CheckBox(buildingBase + Vector3.up * 2.6f, halfExtents,
+                Quaternion.LookRotation(-side, Vector3.up), ~0, QueryTriggerInteraction.Ignore))
+            {
+                buildingBase = roadPosition - side * 17f;
+                if (Physics.CheckBox(buildingBase + Vector3.up * 2.6f, halfExtents,
+                    Quaternion.LookRotation(side, Vector3.up), ~0, QueryTriggerInteraction.Ignore))
+                    return;
+                side = -side;
+            }
+
+            GameObject root = new GameObject("METRO POLICE - Station Exterior Proxy");
+            root.transform.SetPositionAndRotation(buildingBase, Quaternion.LookRotation(-side, Vector3.up));
+            CreateStationPart(root.transform, "StationMainBuilding", new Vector3(0f, 2.6f, 0f),
+                new Vector3(14f, 5.2f, 11f), new Color(0.34f, 0.39f, 0.43f));
+            CreateStationPart(root.transform, "StationRoof", new Vector3(0f, 5.25f, 0f),
+                new Vector3(14.5f, 0.3f, 11.5f), new Color(0.08f, 0.12f, 0.16f));
+            CreateStationPart(root.transform, "StationEntrance", new Vector3(0f, 1.2f, 5.56f),
+                new Vector3(1.6f, 2.4f, 0.12f), new Color(0.06f, 0.12f, 0.16f));
+            CreateStationPart(root.transform, "StationWindowLeft", new Vector3(-4f, 3f, 5.56f),
+                new Vector3(2.5f, 1.4f, 0.12f), new Color(0.12f, 0.28f, 0.36f));
+            CreateStationPart(root.transform, "StationWindowRight", new Vector3(4f, 3f, 5.56f),
+                new Vector3(2.5f, 1.4f, 0.12f), new Color(0.12f, 0.28f, 0.36f));
+            GameObject sign = new GameObject("StationSign", typeof(TextMesh));
+            sign.transform.SetParent(root.transform, false);
+            sign.transform.localPosition = new Vector3(0f, 4.55f, 5.62f);
+            var signText = sign.GetComponent<TextMesh>();
+            signText.text = "METRO POLICE";
+            signText.fontSize = 72;
+            signText.characterSize = 0.075f;
+            signText.anchor = TextAnchor.MiddleCenter;
+            signText.alignment = TextAlignment.Center;
+            signText.color = Color.white;
+        }
+
+        private static void CreateStationPart(Transform parent, string name, Vector3 localPosition,
+            Vector3 scale, Color color)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = scale;
+            Renderer renderer = part.GetComponent<Renderer>();
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (renderer != null && shader != null)
+            {
+                Material material = new Material(shader);
+                material.color = color;
+                renderer.sharedMaterial = material;
+            }
         }
 
         private void BuildHud()
