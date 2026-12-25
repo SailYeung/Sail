@@ -18,6 +18,8 @@ namespace MetroPolice.Police
         [SerializeField] private Transform officerTransform;
         [SerializeField, Min(5f)] private float fleeDistance = 24f;
         [SerializeField, Min(0.2f)] private float fleeRepathInterval = 1f;
+        [SerializeField, Min(0.5f)] private float escortFollowDistance = 1.8f;
+        [SerializeField, Min(0.1f)] private float escortRefreshInterval = 0.35f;
 
         private NavMeshAgent agent;
         private float nextFleeRepath;
@@ -37,6 +39,22 @@ namespace MetroPolice.Police
         private void Update()
         {
             if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
+            if (state == SuspectState.Escorted)
+            {
+                if (officerTransform == null || Time.time < nextFleeRepath) return;
+                nextFleeRepath = Time.time + escortRefreshInterval;
+                agent.speed = originalAgentSpeed;
+                if (Vector3.Distance(transform.position, officerTransform.position) > escortFollowDistance)
+                {
+                    agent.isStopped = false;
+                    agent.SetDestination(officerTransform.position);
+                }
+                else
+                {
+                    agent.isStopped = true;
+                }
+                return;
+            }
             if (state != SuspectState.Fleeing)
             {
                 if (agent.speed != originalAgentSpeed) agent.speed = originalAgentSpeed;
