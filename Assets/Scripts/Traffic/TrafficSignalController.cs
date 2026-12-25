@@ -52,7 +52,8 @@ namespace MetroPolice.Traffic
         {
             if (externallyControlled) return;
             phaseTimer += Time.deltaTime;
-            float duration = Phase == TrafficSignalPhase.Green ? greenDuration :
+            float duration = Phase == TrafficSignalPhase.Green ||
+                Phase == TrafficSignalPhase.LeftArrowGreen ? greenDuration :
                 Phase == TrafficSignalPhase.Yellow ? yellowDuration : allRedDuration;
             if (phaseTimer < duration) return;
 
