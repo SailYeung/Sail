@@ -105,12 +105,9 @@ namespace MetroPolice.Traffic
                 axisB = approaches[i].direction;
             }
             if (axisB.sqrMagnitude < 0.01f || leastParallel > 0.8f)
-                axisB = Vector3.Cross(Vector3.up, axisA).normalized;
-            else
-            {
-                axisB -= axisA * Vector3.Dot(axisB, axisA);
-                axisB.Normalize();
-            }
+                return false; // A straight road node is not a signalized intersection.
+            axisB -= axisA * Vector3.Dot(axisB, axisA);
+            axisB.Normalize();
 
             GameObject intersectionObject = new GameObject("Signalized_Intersection_" + nodeIndex.ToString("D4"));
             intersectionObject.transform.SetParent(generatedRoot, false);
@@ -138,8 +135,11 @@ namespace MetroPolice.Traffic
                 CreateStopLineMarking(intersectionObject.transform, linePosition,
                     approach.direction, right, approach.width, approach.oneWay);
 
-                Vector3 headPosition = center - approach.direction * 2f +
-                    right * (approach.width * 0.5f + 1.1f) + Vector3.up * 4.2f;
+                Vector3 roadsidePosition = center - approach.direction * 2f +
+                    right * (approach.width * 0.5f + 1.1f);
+                CreateSignalPole(intersectionObject.transform,
+                    roadsidePosition + Vector3.up * 2.1f);
+                Vector3 headPosition = roadsidePosition + Vector3.up * 4.2f;
                 Quaternion headRotation = Quaternion.LookRotation(-approach.direction, Vector3.up);
                 TrafficSignalController through = CreateSignalHead(
                     intersectionObject.transform, "ThroughSignal_" + i, headPosition,
@@ -241,11 +241,22 @@ namespace MetroPolice.Traffic
                 new Vector3(0.28f, -0.09f, 0f), new Vector3(-0.05f, -0.09f, 0f),
                 new Vector3(-0.05f, -0.22f, 0f)
             };
-            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6 };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5 };
             mesh.RecalculateNormals();
             filter.sharedMesh = mesh;
             renderer.sharedMaterial = greenMaterial;
             return renderer;
+        }
+
+        private static void CreateSignalPole(Transform parent, Vector3 position)
+        {
+            GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pole.name = "TrafficSignalPole";
+            pole.transform.SetParent(parent, false);
+            pole.transform.position = position;
+            pole.transform.localScale = new Vector3(0.16f, 2.1f, 0.16f);
+            Object.Destroy(pole.GetComponent<Collider>());
+            pole.GetComponent<Renderer>().sharedMaterial = housingMaterial;
         }
 
         private void CreateStopLine(Transform parent, string name, Vector3 position,
