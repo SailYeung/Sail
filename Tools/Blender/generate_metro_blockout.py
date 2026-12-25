@@ -48,6 +48,28 @@ METAL = mat("Equipment | brushed metal", (0.32,0.35,0.38), 0.28, 0.72)
 HAIR = mat("Character | hair", (0.045,0.035,0.03), 0.88)
 EYE = mat("Character | eyes", (0.055,0.04,0.03), 0.25)
 
+def add_micro_surface(material, scale, strength, distance):
+    """Add restrained procedural micro-surface detail without external textures."""
+    if not material.use_nodes:
+        material.use_nodes = True
+    nodes = material.node_tree.nodes
+    links = material.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    if shader is None:
+        return
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale
+    noise.inputs["Detail"].default_value = 2.0
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = strength
+    bump.inputs["Distance"].default_value = distance
+    links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+for fabric in (DARK, VEST, PATCH, BLACK):
+    add_micro_surface(fabric, 185.0, 0.12, 0.012)
+add_micro_surface(SKIN, 72.0, 0.035, 0.006)
+
 def cube(name, loc, scale, material, bevel=0):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o=bpy.context.object; o.name=name; o.dimensions=scale
@@ -586,29 +608,46 @@ def build_civilian_proxy(source_armature):
     # Keep the armature object name identical so generated animation binding paths match.
     arm=bpy.data.objects.new("MP_Officer_HumanoidRig",arm_data)
     bpy.context.collection.objects.link(arm)
-    deform_bones=["Hips","Spine","Chest","Neck","Head",
-        "UpperArm.L","LowerArm.L","Hand.L","UpperArm.R","LowerArm.R","Hand.R",
-        "UpperLeg.L","LowerLeg.L","Foot.L","UpperLeg.R","LowerLeg.R","Foot.R"]
-    groups={name:civilian.vertex_groups.new(name=name) for name in deform_bones}
+    deform_bones=[bone for bone in arm_data.bones if bone.use_deform]
+    groups={bone.name:civilian.vertex_groups.new(name=bone.name) for bone in deform_bones}
     segments=[]
-    for name in deform_bones:
-        bone=arm_data.bones.get(name)
-        if bone is not None:
-            segments.append((name,Vector(bone.head_local),Vector(bone.tail_local)))
-    if len(segments)!=len(deform_bones):
-        raise RuntimeError("Civilian rig does not match the shared Humanoid skeleton")
+    parent_of={}
+    for bone in deform_bones:
+        segments.append((bone.name,Vector(bone.head_local),Vector(bone.tail_local)))
+        parent_of[bone.name]=bone.parent.name if bone.parent else None
+    if len(segments)<30:
+        raise RuntimeError("Civilian rig does not contain the complete shared Humanoid skeleton")
+
+    def distance_to_bone(point, head, tail):
+        delta=tail-head
+        t=max(0.0,min(1.0,(point-head).dot(delta)/(delta.length_squared or 1.0)))
+        return (point-(head+t*delta)).length
+
     for vertex in civilian.data.vertices:
         point=civilian.matrix_world @ vertex.co
-        best_name=None
-        best_distance=float("inf")
-        for name,head,tail in segments:
-            delta=tail-head
-            t=max(0.0,min(1.0,(point-head).dot(delta)/(delta.length_squared or 1.0)))
-            distance=(point-(head+t*delta)).length
-            if distance<best_distance:
-                best_distance=distance
-                best_name=name
-        groups[best_name].add([vertex.index],1.0,'REPLACE')
+        ranked=sorted(
+            ((distance_to_bone(point,head,tail),name) for name,head,tail in segments),
+            key=lambda item:item[0])
+        best_distance,best_name=ranked[0]
+        second_distance,second_name=ranked[1]
+        weights=[(best_name,1.0)]
+        connected=(parent_of.get(best_name)==second_name or
+                   parent_of.get(second_name)==best_name)
+        if connected and best_distance<0.13 and second_distance<best_distance+0.035:
+            inv_best=1.0/max(best_distance*best_distance,0.0004)
+            inv_second=1.0/max(second_distance*second_distance,0.0004)
+            second_weight=max(0.0,min(0.35,inv_second/(inv_best+inv_second)))
+            weights=[(best_name,1.0-second_weight),(second_name,second_weight)]
+        for group_name,weight in weights:
+            groups[group_name].add([vertex.index],weight,'REPLACE')
+
+    for vertex in civilian.data.vertices:
+        influences=[entry.weight for entry in vertex.groups]
+        if not influences or len(influences)>2:
+            raise RuntimeError("Civilian skinning: invalid influence count on vertex %d" % vertex.index)
+        total=sum(influences)
+        if not math.isfinite(total) or abs(total-1.0)>0.001:
+            raise RuntimeError("Civilian skinning: vertex %d weights sum to %.6f" % (vertex.index,total))
     modifier=civilian.modifiers.new("Shared Humanoid skin","ARMATURE")
     modifier.object=arm
     civilian.parent=arm
