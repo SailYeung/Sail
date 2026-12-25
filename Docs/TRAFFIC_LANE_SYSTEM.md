@@ -27,7 +27,7 @@ The arrays use the same sorted order as `connections`. Two-way roads expose the 
 - the vehicle is not detouring around a closure or pulling over for police;
 - the lane-change cooldown has elapsed.
 
-The route transition is eased over distance rather than moving all waypoints in one frame. On two-way roads, passing is only allowed from the outer/right lane into the inner/left lane; it never passes onto the shoulder. On one-way roads, a vehicle may use the adjacent lane in either direction. Intersection waypoints are centred, and route generation selects an inner lane for left turns and an outer lane for right turns (reversed lane indices on one-way roads). Narrow roads and old graphs without lane metadata retain safe following/braking behaviour.
+The route transition is eased over distance rather than moving all waypoints in one frame. On two-way roads, passing is only allowed from the outer/right lane into the inner/left lane; it never passes onto the shoulder. On one-way roads, a vehicle may use the adjacent lane in either direction. Intersection waypoints are centred, and route generation selects an inner lane for left turns and an outer lane for right turns (reversed lane indices on one-way roads). `TrafficStopLine` can optionally be restricted to Left, Straight or Right, allowing a dedicated turn-movement stop line to ignore unrelated lanes. Assign a separate signal controller to that stop line when a dedicated movement signal is authored. The default remains one shared approach signal. Protected left-turn arrow phasing and automatic signal-head authoring are not yet implemented. Narrow roads and old graphs without lane metadata retain safe following/braking behaviour.
 
 ## Lane-reduction merges
 
@@ -43,8 +43,9 @@ Road route waypoints are tagged when a road segment reduces its same-direction l
 6. Place another vehicle beside or ahead in the adjacent lane; confirm the passing vehicle brakes and waits.
 7. Confirm a two-way vehicle never passes from the inner/left lane to the outer/right lane, and never crosses into opposing traffic.
 8. Test left and right turns; verify lane metadata selects the correct approach lane and intersection waypoints remain centred.
-9. Create a two-lane-to-one-lane road transition with two vehicles; verify the first vehicle proceeds and the second yields without deadlocking.
-10. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
-11. Test road closures and police pull-over interactions; lane changing must not override either system.
+9. Configure a turn-specific stop line and verify only vehicles making that movement obey its signal.
+10. Create a two-lane-to-one-lane road transition with two vehicles; verify the first vehicle proceeds and the second yields without deadlocking.
+11. Repeat on a narrow road and at an intersection; confirm no lane change occurs where a second same-direction lane is unavailable.
+12. Test road closures and police pull-over interactions; lane changing must not override either system.
 
 This is a first lane-aware traffic pass. It does not yet implement full lane connectivity through complex junctions, lane-specific turn arrows, zipper merging, dedicated passing lanes, or multi-vehicle negotiation.
