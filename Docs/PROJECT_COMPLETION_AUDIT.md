@@ -125,3 +125,16 @@ An Editor menu now configures Android landscape/IL2CPP/ARM64 and can invoke the 
 - The target vehicle is reserved while loaded so the traffic spawner cannot delete it before the flatbed finishes its departure. A cancelled dispatch restores the original civilian route after a police stop, or leaves an explicitly disabled vehicle immobilized, and restores its traffic Rigidbody state.
 - This is a first-pass gameplay prototype, not a production LSPDFR-equivalent tow implementation. The tow truck uses direct transform movement rather than road-graph navigation, and has no winch/bed tilt, animated operator, collision-aware maneuvering, persistent impound storage or evidence/fee flow.
 - Validation status: source committed only. Unity compilation, generated scene construction, runtime tow sequence, touch layout, vehicle attachment physics and Android build remain unverified.
+
+
+## 2026-12-25 — EMS, doctors, medical examiner and air medical
+
+- Added `MedicalPatient` with injured, critical, deceased, stabilized, transported and examined states.
+- Added two dispatch incident types: medical emergency and fatal collision. Generated incidents create a basic patient actor; fatal collision creates a deceased patient for the medical examiner workflow.
+- Added an ambulance response unit. It travels to the incident, stabilizes eligible nearby patients and marks them transported.
+- Added a doctor response unit that stabilizes eligible nearby patients without automatically transporting them.
+- Added a coroner / medical examiner response. It is only dispatched when a deceased patient is recorded near the selected scene, then marks that patient examined.
+- Added an air-medical helicopter proxy with elevated approach, rotor animation, scene hover and departure phases.
+- Added four mobile dispatch controls: ambulance, doctor, helicopter and coroner. Scene builder wiring and Editor reference validation were updated.
+- These are first-pass gameplay proxies. Ground units move directly rather than using road/NavMesh routing; the helicopter uses a simple transform flight profile and does not validate landing zones or load patients; no realistic medical personnel, stretcher, hospital or forensic evidence workflow is present.
+- Validation status: source committed only. Unity compilation, generated scene construction, EMS/doctor/coroner workflow, aircraft flight, touch layout and Android build remain unverified.
