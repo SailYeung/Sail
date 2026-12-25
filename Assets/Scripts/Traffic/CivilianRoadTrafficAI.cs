@@ -867,9 +867,24 @@ namespace MetroPolice.Traffic
             bool shouldStop = false;
 
             if (cachedStopLines == null) RefreshStopLines();
+
+            RoadTurnDirection approachTurn = RoadTurnDirection.Straight;
+            for (int i = waypointIndex; waypoints != null && i < waypoints.Count; i++)
+            {
+                Transform routePoint = waypoints[i];
+                if (routePoint == null) continue;
+                RoadLaneWaypointData lane = routePoint.GetComponent<RoadLaneWaypointData>();
+                if (lane != null && lane.IsIntersection)
+                {
+                    approachTurn = lane.TurnDirection;
+                    break;
+                }
+            }
+
             foreach (TrafficStopLine line in cachedStopLines)
             {
-                if (line == null || line.Signal == null) continue;
+                if (line == null || line.Signal == null ||
+                    !line.MatchesTurn(approachTurn)) continue;
                 if ((stopLineLayer.value & (1 << line.gameObject.layer)) == 0) continue;
                 Vector3 offset = line.transform.position - origin;
                 float distance = offset.magnitude;
