@@ -106,9 +106,11 @@ namespace MetroPolice.Police
 
             transform.SetParent(null, true);
             transform.SetPositionAndRotation(stationDropOff.position, stationDropOff.rotation);
-            agent.enabled = true;
             if (NavMesh.SamplePosition(stationDropOff.position, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            {
+                agent.enabled = true;
                 agent.Warp(hit.position);
+            }
             loaded = false;
             suspect.SetAtStation();
             return true;
