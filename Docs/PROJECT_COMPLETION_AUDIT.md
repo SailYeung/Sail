@@ -200,3 +200,11 @@ Run **METRO POLICE / Build Graybox Prototype Scene**, then **METRO POLICE / Vali
 - The mobile transport HUD disables the station action if the station marker or transport vehicle reference is unavailable.
 - The prototype scene validator now checks for actual baked NavMesh triangulation, not only the presence of a NavMeshSurface component.
 - Validation status: source review and structural checks only. A real bake, agent placement, station unload, and booking run still require Unity Editor execution.
+
+
+## Detainee station navigation integration
+
+- The detainee transport HUD now requests a closure-aware road-graph route from the patrol vehicle to the station drop-off while a subject is loaded.
+- The station waypoint and route are displayed through the existing top-right minimap. The HUD reports when no open road route is available and clears its station waypoint after unloading/booking.
+- The prototype scene builder binds the existing minimap to the transport HUD, and the scene validator checks this reference.
+- Validation status: code and serialized builder wiring committed; Unity scene generation, minimap rendering and route-following remain untested.
