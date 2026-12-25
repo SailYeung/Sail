@@ -15,16 +15,18 @@ namespace MetroPolice.Traffic
         public float LaneWidth { get; private set; }
         public bool OneWay { get; private set; }
         public bool IsIntersection { get; private set; }
+        public bool IsMerge { get; private set; }
         public bool IsValid { get; private set; }
 
         public void Configure(float roadWidth, int laneCount, int laneIndex, bool oneWay,
-            bool isIntersection = false)
+            bool isIntersection = false, bool isMerge = false)
         {
             RoadWidth = Mathf.Max(4f, roadWidth);
             LaneCount = Mathf.Clamp(laneCount, 1, 4);
             LaneIndex = Mathf.Clamp(laneIndex, 0, LaneCount - 1);
             OneWay = oneWay;
             IsIntersection = isIntersection;
+            IsMerge = isMerge;
             LaneWidth = OneWay ? RoadWidth / LaneCount : RoadWidth / (LaneCount * 2f);
             IsValid = true;
         }
@@ -44,7 +46,15 @@ namespace MetroPolice.Traffic
         {
             adjacentLane = LaneIndex;
             if (!IsValid || LaneCount < 2) return false;
-            adjacentLane = LaneIndex == 0 ? 1 : LaneIndex - 1;
+            if (OneWay)
+                adjacentLane = LaneIndex == 0 ? 1 : LaneIndex - 1;
+            else
+            {
+                // On a two-way road, only move from the outer/right lane
+                // into the inner/left passing lane. Never pass on the shoulder.
+                if (LaneIndex != 1) return false;
+                adjacentLane = 0;
+            }
             return true;
         }
 
