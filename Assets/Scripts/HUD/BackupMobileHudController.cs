@@ -25,8 +25,8 @@ namespace MetroPolice.HUD
             if (backup == null) return;
             if (requestButton != null && requestButton.WasPressedThisFrame)
             {
-                if (player != null) backup.RequestBackup(player.position);
-                SetStatus("BACKUP REQUEST SENT");
+                BackupUnitAI unit = player != null ? backup.RequestBackup(player.position) : null;
+                SetStatus(unit != null ? "BACKUP UNIT DISPATCHED" : "BACKUP UNAVAILABLE — CHECK NAVMESH / SPAWN SETUP");
             }
             if (followButton != null && followButton.WasPressedThisFrame)
             {
