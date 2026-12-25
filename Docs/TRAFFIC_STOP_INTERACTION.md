@@ -21,5 +21,9 @@
 ## Player-controlled sequence
 The player activates emergency lights/siren, the NPC reacts, and the player initiates the stop with a reason. Once the NPC vehicle is stopped, the player physically approaches and chooses when to make contact. The player then requests documents, runs the fictional in-game record check, chooses an outcome, and submits the report. Dispatch notification is optional. No step is auto-completed by the NPC.
 
+## Prototype scene integration
+
+The graybox scene builder automatically discovers a nearby pulled-over civilian sedan and displays the mobile traffic-stop panel. The panel now exposes four player-selected outcomes after the record check: verbal warning, citation, further investigation, and no action. The player then files the report to release the compliant driver.
+
 ## Data and simulation boundaries
 Driver records and alerts are authored fictional scenario data; this prototype does not connect to real law-enforcement databases and does not encode jurisdiction-specific legal advice. The current document check is a single summary string. Separate license, registration, insurance, warrant, and vehicle-alert MDT panels are a planned UI task.
