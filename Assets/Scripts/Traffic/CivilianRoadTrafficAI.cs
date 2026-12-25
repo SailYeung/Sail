@@ -33,6 +33,7 @@ namespace MetroPolice.Traffic
         private bool stoppedForSignal;
         private bool routeFinished;
         private bool beingRecovered;
+        private bool recoveryEligible;
         private TrafficStopLine[] cachedStopLines;
         private static readonly List<CivilianRoadTrafficAI> ActiveVehicles = new List<CivilianRoadTrafficAI>(64);
         [Header("Road closure detours")]
@@ -70,6 +71,7 @@ namespace MetroPolice.Traffic
         public bool IsPulledOverForPolice => stoppedForPolice;
         public bool IsRouteFinished => routeFinished && !stoppedForPolice && !beingRecovered;
         public bool IsBeingRecovered => beingRecovered;
+        public bool CanBeRecovered => recoveryEligible || stoppedForPolice;
         public bool HasRefusedPoliceStop => refusedPoliceStop;
 
         public void ReceivePoliceSignal(bool emergencyLightsOn, bool sirenOn)
@@ -145,6 +147,23 @@ namespace MetroPolice.Traffic
                 Destroy(policePullOverRoot.gameObject);
                 policePullOverRoot = null;
             }
+        }
+
+        public void MarkDisabledForRecovery()
+        {
+            if (body == null) body = GetComponent<Rigidbody>();
+            recoveryEligible = true;
+            currentSpeed = 0f;
+            if (body != null)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
+        }
+
+        public void ClearRecoveryEligibility()
+        {
+            recoveryEligible = false;
         }
 
         public bool BeginRecoveryTransport()
