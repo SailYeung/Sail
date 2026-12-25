@@ -1,0 +1,104 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace MetroPolice.EditorTools
+{
+    /// <summary>
+    /// Converts the nine imported district FBX prefabs into additive Unity scenes.
+    /// District geometry keeps its authored world-space coordinates; do not offset
+    /// the prefab roots or adjacent sectors will no longer meet at their boundaries.
+    /// </summary>
+    public static class MetroPoliceDistrictSceneBuilder
+    {
+        private const string PrefabFolder = "Assets/Generated/Prefabs";
+        private const string SceneFolder = "Assets/Scenes/World";
+
+        [MenuItem("METRO POLICE/Build Additive District Scenes")]
+        public static void BuildDistrictScenes()
+        {
+            EnsureFolder("Assets/Scenes");
+            EnsureFolder(SceneFolder);
+
+            var generatedPaths = new List<string>();
+            int created = 0;
+            int missing = 0;
+
+            for (int x = 0; x < 3; x++)
+            for (int z = 0; z < 3; z++)
+            {
+                string districtName = "District_" + x + "_" + z;
+                string prefabPath = PrefabFolder + "/" + districtName + ".prefab";
+                string scenePath = SceneFolder + "/" + districtName + ".unity";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab == null)
+                {
+                    Debug.LogWarning("[METRO POLICE] Missing " + prefabPath +
+                        ". Run Import Generated FBX Assets & Create Prefabs first.");
+                    missing++;
+                    continue;
+                }
+
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                SceneManager.SetActiveScene(scene);
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                if (instance == null)
+                {
+                    Debug.LogError("[METRO POLICE] Failed to instantiate " + prefabPath);
+                    EditorSceneManager.CloseScene(scene, true);
+                    continue;
+                }
+
+                instance.name = "DistrictGeometry_" + x + "_" + z;
+                // District FBX objects already carry global X/Z positions.
+                // Keep the root at identity so neighboring scenes share exact coordinates.
+                instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                instance.transform.localScale = Vector3.one;
+
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (EditorSceneManager.SaveScene(scene, scenePath))
+                {
+                    generatedPaths.Add(scenePath);
+                    created++;
+                }
+                EditorSceneManager.CloseScene(scene, true);
+            }
+
+            AddScenesToBuildSettings(generatedPaths);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log("[METRO POLICE] District scene generation finished. Created: " +
+                created + ", missing prefabs: " + missing +
+                ". Scenes are additive-ready; the prototype bootstrap scene is unchanged.");
+        }
+
+        private static void AddScenesToBuildSettings(List<string> newPaths)
+        {
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            var known = new HashSet<string>();
+            foreach (var scene in scenes) known.Add(scene.path);
+
+            foreach (string path in newPaths)
+            {
+                if (known.Add(path))
+                    scenes.Add(new EditorBuildSettingsScene(path, true));
+            }
+
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = System.IO.Path.GetDirectoryName(path).Replace("\\\\", "/");
+            string folder = System.IO.Path.GetFileName(path);
+            if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, folder);
+        }
+    }
+}
+#endif
