@@ -85,6 +85,12 @@ namespace MetroPolice.EditorTools
 
             AssignControllerToPrefab("Assets/Generated/Prefabs/Civilian_Proxy.prefab",
                 "Assets/Generated/Civilian_Proxy.fbx", controller);
+            AssignControllerToPrefab("Assets/Generated/Prefabs/Civilian_Alt_Proxy.prefab",
+                "Assets/Generated/Civilian_Alt_Proxy.fbx", controller);
+            AssignControllerToPrefab("Assets/Generated/Prefabs/Driver_Proxy.prefab",
+                "Assets/Generated/Driver_Proxy.fbx", controller);
+            AssignControllerToPrefab("Assets/Generated/Prefabs/Suspect_Proxy.prefab",
+                "Assets/Generated/Suspect_Proxy.fbx", controller);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
