@@ -90,6 +90,9 @@ namespace MetroPolice.Traffic
         [SerializeField, Min(20f)] private float fleeRouteMinimumDistance = 100f;
         [SerializeField, Range(1, 32)] private int fleeRouteAttempts = 12;
         [SerializeField, Min(0f)] private float fleeLaneOffset = 1.8f;
+        [SerializeField, Min(3f)] private float fleeRouteRefreshInterval = 10f;
+        private float nextFleeRouteRefreshTime;
+        private int lastFleeClosureRevision = -1;
         private Transform fleeRouteRoot;
 
         [Header("Lane changes")]
@@ -379,6 +382,8 @@ namespace MetroPolice.Traffic
             }
 
             SetRoute(points, false);
+            lastFleeClosureRevision = RoadClosureBarrier.Revision;
+            nextFleeRouteRefreshTime = Time.time + fleeRouteRefreshInterval;
             return true;
         }
 
@@ -507,6 +512,10 @@ namespace MetroPolice.Traffic
         private void FixedUpdate()
         {
             if (beingRecovered) return;
+            if (refusedPoliceStop && !routeFinished && roadGraph != null &&
+                (Time.time >= nextFleeRouteRefreshTime ||
+                 lastFleeClosureRevision != RoadClosureBarrier.Revision))
+                TryBeginFleeRoute();
             if (yieldingForEmergency && Time.time >= emergencyYieldReleaseTime)
                 EndEmergencyYield();
             if (routeFinished)
