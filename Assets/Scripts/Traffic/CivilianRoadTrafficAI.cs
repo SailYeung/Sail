@@ -32,6 +32,7 @@ namespace MetroPolice.Traffic
         private float currentSpeed;
         private bool stoppedForSignal;
         private bool routeFinished;
+        private bool beingRecovered;
         private TrafficStopLine[] cachedStopLines;
         private static readonly List<CivilianRoadTrafficAI> ActiveVehicles = new List<CivilianRoadTrafficAI>(64);
         [Header("Road closure detours")]
@@ -67,7 +68,8 @@ namespace MetroPolice.Traffic
         public float CurrentSpeed => currentSpeed;
         public bool IsStoppedForSignal => stoppedForSignal;
         public bool IsPulledOverForPolice => stoppedForPolice;
-        public bool IsRouteFinished => routeFinished && !stoppedForPolice;
+        public bool IsRouteFinished => routeFinished && !stoppedForPolice && !beingRecovered;
+        public bool IsBeingRecovered => beingRecovered;
         public bool HasRefusedPoliceStop => refusedPoliceStop;
 
         public void ReceivePoliceSignal(bool emergencyLightsOn, bool sirenOn)
@@ -143,6 +145,28 @@ namespace MetroPolice.Traffic
                 Destroy(policePullOverRoot.gameObject);
                 policePullOverRoot = null;
             }
+        }
+
+        public bool BeginRecoveryTransport()
+        {
+            if (beingRecovered || body == null) return false;
+            beingRecovered = true;
+            currentSpeed = 0f;
+            stoppedForPolice = false;
+            stoppedForSignal = false;
+            pullingOverForPolice = false;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.isKinematic = true;
+            return true;
+        }
+
+        public void CompleteRecoveryTransport()
+        {
+            beingRecovered = false;
+            routeFinished = true;
+            stoppedForPolice = false;
+            if (body != null) body.isKinematic = true;
         }
 
         public void SetRoadGraph(RoadNavigationGraph graph)
