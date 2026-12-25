@@ -13,13 +13,19 @@ namespace MetroPolice.EditorTools
         private static readonly string[] CharacterModels =
         {
             "Assets/Generated/Officer_Proxy.fbx",
-            "Assets/Generated/Civilian_Proxy.fbx"
+            "Assets/Generated/Civilian_Proxy.fbx",
+            "Assets/Generated/Civilian_Alt_Proxy.fbx",
+            "Assets/Generated/Driver_Proxy.fbx",
+            "Assets/Generated/Suspect_Proxy.fbx"
         };
 
         private static readonly string[] CharacterPrefabs =
         {
             "Assets/Generated/Prefabs/Officer_Proxy.prefab",
-            "Assets/Generated/Prefabs/Civilian_Proxy.prefab"
+            "Assets/Generated/Prefabs/Civilian_Proxy.prefab",
+            "Assets/Generated/Prefabs/Civilian_Alt_Proxy.prefab",
+            "Assets/Generated/Prefabs/Driver_Proxy.prefab",
+            "Assets/Generated/Prefabs/Suspect_Proxy.prefab"
         };
 
         [MenuItem("METRO POLICE/Characters/Build All Character Assets")]
