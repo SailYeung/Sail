@@ -65,8 +65,8 @@ namespace MetroPolice.HUD
                     "  |  RISK: " + trackedPursuit.Risk.ToString().ToUpperInvariant();
             if (details != null)
             {
-                float distance = trackedPursuit.TargetVehicle != null
-                    ? Vector3.Distance(transform.position, trackedPursuit.TargetVehicle.position)
+                float distance = trackedPursuit.TargetVehicle != null && trackedPursuit.PlayerVehicle != null
+                    ? Vector3.Distance(trackedPursuit.PlayerVehicle.position, trackedPursuit.TargetVehicle.position)
                     : 0f;
                 details.text = "ELAPSED " + trackedPursuit.ElapsedSeconds.ToString("0") +
                     " SEC   |   TARGET DISTANCE " + distance.ToString("0") + " M";
