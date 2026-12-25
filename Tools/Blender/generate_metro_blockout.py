@@ -478,18 +478,37 @@ def build_officer_proxy():
         if parent: bone.parent=arm_data.edit_bones.get(parent)
         bones[name]=bone
     bpy.ops.object.mode_set(mode='OBJECT')
-    # Assign each vertex to the closest bone segment for a stable first-pass skin.
-    import mathutils
+    # Distance-based skinning with a conservative parent/child blend.
+    # Most proxy parts remain rigid; only vertices close to a connected joint
+    # receive two-bone weights. This avoids unrelated nearby limbs stealing
+    # weights while softening the elbow, shoulder, wrist, hip and knee seams.
     groups={name:officer.vertex_groups.new(name=name) for name,_,_,_ in specs}
+    parent_of={name:parent for name,_,_,parent in specs}
+    def segment_distance(point, head, tail):
+        a=Vector(head); b=Vector(tail); ab=b-a
+        t=max(0.0,min(1.0,(point-a).dot(ab)/(ab.length_squared or 1.0)))
+        return (point-(a+t*ab)).length
     for v in officer.data.vertices:
-        p=officer.matrix_world @ v.co
-        best_name=None; best_dist=1e9
-        for name,head,tail,parent in specs:
-            a=Vector(head); b=Vector(tail); ab=b-a
-            t=max(0.0,min(1.0,(p-a).dot(ab)/(ab.length_squared or 1.0)))
-            d=(p-(a+t*ab)).length
-            if d<best_dist: best_dist=d; best_name=name
-        groups[best_name].add([v.index],1.0,'REPLACE')
+        point=officer.matrix_world @ v.co
+        ranked=sorted(
+            ((segment_distance(point,head,tail),name)
+             for name,head,tail,parent in specs),
+            key=lambda item:item[0])
+        best_dist,best_name=ranked[0]
+        second_dist,second_name=ranked[1]
+        weights=[(best_name,1.0)]
+        connected=(parent_of.get(best_name)==second_name or
+                   parent_of.get(second_name)==best_name)
+        # Blend only in a narrow joint envelope and only across a direct
+        # hierarchy link. Keep distant accessory geometry rigidly attached.
+        if connected and best_dist < 0.13 and second_dist < best_dist+0.035:
+            inv_best=1.0/max(best_dist*best_dist,0.0004)
+            inv_second=1.0/max(second_dist*second_dist,0.0004)
+            total=inv_best+inv_second
+            second_weight=max(0.0,min(0.35,inv_second/total))
+            weights=[(best_name,1.0-second_weight),(second_name,second_weight)]
+        for group_name,weight in weights:
+            groups[group_name].add([v.index],weight,'REPLACE')
     mod=officer.modifiers.new("Humanoid skin","ARMATURE"); mod.object=arm
     officer.parent=arm
     arm.show_in_front=True
