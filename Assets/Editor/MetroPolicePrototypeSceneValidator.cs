@@ -7,6 +7,7 @@ using MetroPolice.UI;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.AI;
 
 namespace MetroPolice.EditorTools
 {
@@ -81,6 +82,19 @@ namespace MetroPolice.EditorTools
             {
                 warnings++;
                 Debug.LogWarning("[METRO POLICE] NavMeshSurface is missing. Run METRO POLICE/Build Navigation Mesh before testing suspect escort and backup pathfinding.");
+            }
+            else
+            {
+                int bakedVertices = NavMesh.CalculateTriangulation().vertices.Length;
+                if (bakedVertices < 3)
+                {
+                    warnings++;
+                    Debug.LogWarning("[METRO POLICE] NavMeshSurface exists but no baked NavMesh triangles were found. Run METRO POLICE/Build Navigation Mesh and verify walkable geometry.");
+                }
+                else
+                {
+                    Debug.Log("[METRO POLICE] Baked NavMesh geometry detected (" + bakedVertices + " vertices). This does not guarantee every suspect/backup spawn point is reachable.");
+                }
             }
 
             if (player != null)
