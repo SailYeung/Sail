@@ -478,6 +478,7 @@ func _build_hud() -> void:
 	joystick.position = scale_pos.call(Vector2(55, 720))
 	joystick.size = scale_size.call(Vector2(210, 210))
 	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
+	joystick.set("radius", 86.0 * minf(sx, sy))
 	joystick.z_index = 20
 	root.add_child(joystick)
 	_player.set("joystick", joystick)
@@ -521,9 +522,9 @@ func _build_hud() -> void:
 	traffic_group.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content.add_child(traffic_group)
 
-	var button_w := 390.0
-	var button_h := 76.0
-	var gap := 18.0
+	var button_w := 390.0 * sx
+	var button_h := 76.0 * sy
+	var gap := 18.0 * sx
 	_hud_button(patrol_group, "上车 / 下车", Vector2(0,0), Vector2(button_w,button_h), func(): _set_vehicle_mode(not _in_vehicle), patrol_group)
 	_hud_button(patrol_group, "警灯 / 警笛", Vector2(button_w+gap,0), Vector2(button_w,button_h), func(): _vehicle.call("toggle_emergency_lights"); _vehicle.call("toggle_siren"), patrol_group)
 	_hud_button(patrol_group, "呼叫新警情", Vector2(0,button_h+gap), Vector2(button_w,button_h), func(): DispatchManager.create_callout(), patrol_group)
