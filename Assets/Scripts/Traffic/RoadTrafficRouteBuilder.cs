@@ -74,8 +74,9 @@ namespace MetroPolice.Traffic
                     laneCount = 1;
                     oneWay = false;
                 }
+                bool isIntersection = roadGraph.IsIntersectionNode(path[i]);
                 RoadTurnDirection turnDirection = RoadTurnDirection.Straight;
-                if (i > 0 && i < path.Count - 1 &&
+                if (isIntersection && i > 0 && i < path.Count - 1 &&
                     roadGraph.TryGetNodePosition(path[i - 1], out Vector3 turnPrevious) &&
                     roadGraph.TryGetNodePosition(path[i + 1], out Vector3 turnNext))
                 {
@@ -121,7 +122,6 @@ namespace MetroPolice.Traffic
                 Vector3 right = Vector3.Cross(Vector3.up, tangent.normalized);
                 GameObject point = new GameObject("TrafficLanePoint_" + i.ToString("D2"));
                 point.transform.SetParent(routeParent, false);
-                bool isIntersection = roadGraph.IsIntersectionNode(path[i]);
                 bool isMerge = false;
                 if (i > 0 && roadGraph.TryGetConnectionLaneInfo(path[i - 1], path[i],
                     out float incomingWidth, out int incomingLaneCount, out bool incomingOneWay))
