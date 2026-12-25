@@ -200,7 +200,7 @@ contracts = {
         "CreateWorldChunkStreamer(player);" in character_scene_builder and
         'chunk.FindPropertyRelative("sceneName").stringValue = "District_" + x + "_" + z;' in character_scene_builder and
         "chunk.FindPropertyRelative(\"worldCenter\").vector2Value" in character_scene_builder and
-        "Full-city FBX is an import source only" in character_scene_builder and
+        "full-city FBX is an import source only" in character_scene_builder and
         "PrefabUtility.InstantiatePrefab(cityPrefab)" not in character_scene_builder,
     "prototype scene validates complete district streamer configuration":
         "WorldChunkStreamer exists in prototype scene" in character_scene_validator and
